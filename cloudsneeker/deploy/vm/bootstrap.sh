@@ -27,6 +27,8 @@ CHECKOUT="$HOME/cloudsneeker"
 SOURCE="$HOME/cloudsneeker-src"
 DEPLOY="$CHECKOUT/cloudsneeker/deploy"
 COMPOSE=(docker compose -f docker-compose.yml -f vm/compose.yml)
+# pg_dump client for the managed server; same image as the local container.
+PG_CLIENT_IMAGE="postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
 
 log() { printf '\n==> %s\n' "$*"; }
 
@@ -132,6 +134,12 @@ if [[ -n "${OPERATOR_EMAILS:-}" ]]; then
   echo "CLOUDSNEEKER_BOOTSTRAP_OPERATOR_EMAILS=$OPERATOR_EMAILS" >> "$DEPLOY/.env"
 fi
 
+# The local PostgreSQL container runs only while .env points at it. A managed
+# server (POSTGRES_HOST set to its name, PGSSLMODE=require) leaves it off.
+if grep -q '^POSTGRES_HOST=postgres-db' "$DEPLOY/.env" && ! grep -q '^COMPOSE_PROFILES=' "$DEPLOY/.env"; then
+  echo "COMPOSE_PROFILES=local-db" >> "$DEPLOY/.env"
+fi
+
 log "Starting the stack"
 cd "$DEPLOY"
 mkdir -p _data/api _data/caddy
@@ -148,10 +156,19 @@ cd "$DEPLOY"
 env_value() { grep -m1 "^\$1=" .env | cut -d= -f2- | tr -d '"'; }
 POSTGRES_ADMIN_USER="\$(env_value POSTGRES_ADMIN_USER)"
 POSTGRES_DB="\$(env_value POSTGRES_DB)"
+POSTGRES_HOST="\$(env_value POSTGRES_HOST)"
 mkdir -p /var/backups/cloudsneeker
 file="/var/backups/cloudsneeker/cloudsneeker-\$(date -u +%Y%m%dT%H%M%SZ).dump"
-docker compose -f docker-compose.yml -f vm/compose.yml exec -T postgres \
-  pg_dump -U "\$POSTGRES_ADMIN_USER" -Fc "\$POSTGRES_DB" > "\$file"
+if [[ "\$POSTGRES_HOST" == postgres-db ]]; then
+  docker compose -f docker-compose.yml -f vm/compose.yml exec -T postgres \
+    pg_dump -U "\$POSTGRES_ADMIN_USER" -Fc "\$POSTGRES_DB" > "\$file"
+else
+  # Managed server: dump over TLS with the same client image as the old container.
+  PGPASSWORD="\$(env_value POSTGRES_ADMIN_PASSWORD)" docker run --rm --network host \
+    -e PGPASSWORD -e PGSSLMODE=require $PG_CLIENT_IMAGE \
+    pg_dump -h "\$POSTGRES_HOST" -p "\$(env_value POSTGRES_PORT)" \
+    -U "\$POSTGRES_ADMIN_USER" -Fc "\$POSTGRES_DB" > "\$file"
+fi
 token="\$(curl -fsS -H Metadata:true \
   'http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://storage.azure.com/' \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')"

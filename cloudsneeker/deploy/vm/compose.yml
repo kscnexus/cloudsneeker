@@ -17,6 +17,18 @@ services:
   cloudsneeker-api:
     ports: !override
       - "127.0.0.1:${DJANGO_PORT:-8080}:${DJANGO_PORT:-8080}"
+    # PostgreSQL is Azure Database for PostgreSQL (POSTGRES_HOST in .env), so
+    # the local container is optional (see postgres below).
+    depends_on: !override
+      api-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+        required: false
+      valkey:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
 
   cloudsneeker-mcp:
     ports: !override
@@ -29,7 +41,11 @@ services:
     mem_limit: 10g
     memswap_limit: 10g
 
+  # Runs only with COMPOSE_PROFILES=local-db in .env, which bootstrap.sh sets
+  # while POSTGRES_HOST is the local postgres-db. The live host uses the
+  # managed server; its old container and ./_data/postgres are kept, stopped.
   postgres:
+    profiles: ["local-db"]
     ports: !override
       - "127.0.0.1:${POSTGRES_PORT:-5432}:${POSTGRES_PORT:-5432}"
 
