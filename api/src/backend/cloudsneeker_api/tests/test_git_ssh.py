@@ -5,7 +5,13 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from api.v1.serializers import IacProviderSecret
-from cloudsneeker_api.secret_extras import iac_ssh_kwargs, validate_iac_ssh_secret
+from cloudsneeker.git_ssh import ls_remote as git_ls_remote
+from cloudsneeker.git_ssh import ssh_connect_url
+from cloudsneeker_api.secret_extras import (
+    PINNED_HOSTS,
+    iac_ssh_kwargs,
+    validate_iac_ssh_secret,
+)
 from cloudsneeker_api.services.sast import clone_repository
 from cloudsneeker_api.services.trivy import (
     TrivyHubError,
@@ -17,6 +23,7 @@ from cryptography.hazmat.primitives.asymmetric import ed25519
 from rest_framework import serializers
 
 SSH_URL = "git@bitbucket.org:acme/app.git"
+SSH_CONNECT_URL = "git@ssh.bitbucket.org:acme/app.git"
 SELF_HOSTED_URL = "ssh://git@git.example.com:7999/ops/app.git"
 HOST_LINE = "[git.example.com]:7999 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjqu"
 
@@ -165,7 +172,7 @@ class TestTrivyRepoOverSsh:
         assert clone_dir == tmp_path / "repository"
         assert (clone_dir / "main.tf").exists()
         assert not (clone_dir / ".git").exists()
-        assert mock_clone.call_args.args[0] == SSH_URL
+        assert mock_clone.call_args.args[0] == SSH_CONNECT_URL
         assert "key_filename" in mock_clone.call_args.kwargs
 
     def test_ssh_repo_without_key_fails(self, tmp_path):
@@ -213,7 +220,7 @@ class TestSastCloneOverSsh:
             secrets = clone_repository(SSH_URL, provider, tmp_path)
 
         assert secrets == ()
-        assert mock_clone.call_args.args[0] == SSH_URL
+        assert mock_clone.call_args.args[0] == SSH_CONNECT_URL
         assert "ssh_command" in mock_clone.call_args.kwargs
         assert not (tmp_path / ".git").exists()
 
@@ -221,3 +228,40 @@ class TestSastCloneOverSsh:
         provider = _iac_provider({"repository_url": SSH_URL})
         with pytest.raises(TrivyHubError, match="SSH private key"):
             clone_repository(SSH_URL, provider, tmp_path)
+
+
+class TestBitbucketSshHost:
+    @pytest.mark.parametrize(
+        "url, expected",
+        [
+            (SSH_URL, SSH_CONNECT_URL),
+            (
+                "ssh://git@bitbucket.org/acme/app.git",
+                "ssh://git@ssh.bitbucket.org/acme/app.git",
+            ),
+            (
+                "ssh://git@Bitbucket.org:22/acme/app.git",
+                "ssh://git@ssh.bitbucket.org:22/acme/app.git",
+            ),
+            (SSH_CONNECT_URL, SSH_CONNECT_URL),
+            ("git@github.com:acme/app.git", "git@github.com:acme/app.git"),
+            (SELF_HOSTED_URL, SELF_HOSTED_URL),
+            (
+                "https://bitbucket.org/acme/app.git",
+                "https://bitbucket.org/acme/app.git",
+            ),
+        ],
+    )
+    def test_ssh_connect_url(self, url, expected):
+        assert ssh_connect_url(url) == expected
+
+    def test_ssh_bitbucket_host_is_pinned(self):
+        assert "ssh.bitbucket.org" in PINNED_HOSTS
+        validate_iac_ssh_secret(
+            {"repository_url": SSH_CONNECT_URL, "ssh_private_key": _key()}
+        )
+
+    def test_ls_remote_uses_ssh_bitbucket_host(self):
+        with patch("dulwich.porcelain.ls_remote") as mock_ls_remote:
+            git_ls_remote(SSH_URL, _key())
+        assert mock_ls_remote.call_args.args[0] == SSH_CONNECT_URL

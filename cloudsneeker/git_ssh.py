@@ -15,6 +15,8 @@ How a clone runs:
   keys of github.com, gitlab.com, bitbucket.org and Azure DevOps plus any
   lines the user stored with the key. An unknown host key fails the clone;
   nothing is trusted on first use.
+* Bitbucket Cloud SSH connects to ``ssh.bitbucket.org`` (see
+  :func:`ssh_connect_url`). Stored repository URLs keep ``bitbucket.org``.
 * Dulwich's subprocess SSH vendor needs the ``ssh`` client
   (``openssh-client`` in the API image).
 
@@ -38,9 +40,13 @@ SSH_KEY_PASSPHRASE = "ssh_key_passphrase"
 
 CONNECT_TIMEOUT_SECONDS = 20
 
+BITBUCKET_HOST = "bitbucket.org"
+BITBUCKET_SSH_HOST = "ssh.bitbucket.org"
+
 # Fingerprints checked on 2026-11-01 against each host's published values
 # (GitHub: api.github.com/meta; GitLab, Bitbucket and Azure DevOps: their
-# SSH documentation). Update when a host rotates its keys.
+# SSH documentation). Update when a host rotates its keys. ssh.bitbucket.org
+# serves the same keys as bitbucket.org (checked with ssh-keyscan 2026-12-02).
 PINNED_KNOWN_HOSTS = """\
 github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
 github.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=
@@ -49,8 +55,11 @@ gitlab.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAfuCHKVTjquxvt6CM6tdG4SLp1Btn/nO
 gitlab.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBFSMqzJeV9rUzU4kWitGjeR4PWSa29SPqJ1fVkhtj3Hw9xjLVXVYrU9QlYWrOLXBpQ6KWjbjTDTdDkoohFzgbEY=
 gitlab.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCsj2bNKTBSpIYDEGk9KxsGh3mySTRgMtXL583qmBpzeQ+jqCMRgBqB98u3z++J1sKlXHWfM9dyhSevkMwSbhoR8XIq/U0tCNyokEi/ueaBMCvbcTHhO7FcwzY92WK4Yt0aGROY5qX2UKSeOvuP4D6TPqKF1onrSzH9bx9XUf2lEdWT/ia1NEKjunUqu1xOB/StKDHMoX4/OKyIzuS0q/T1zOATthvasJFoPrAjkohTyaDUz2LN5JoH839hViyEG82yB+MjcFV5MU3N1l1QL3cVUCh93xSaua1N85qivl+siMkPGbO5xR/En4iEY6K2XPASUEMaieWVNTRCtJ4S8H+9
 bitbucket.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIazEu89wgQZ4bqs3d63QSMzYVa0MuJ2e2gKTKqu+UUO
+ssh.bitbucket.org ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIazEu89wgQZ4bqs3d63QSMzYVa0MuJ2e2gKTKqu+UUO
 bitbucket.org ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBPIQmuzMBuKdWeF4+a2sjSSpBK0iqitSQ+5BM9KhpexuGt20JpTVM7u5BDZngncgrqDMbWdxMWWOGtZ9UgbqgZE=
+ssh.bitbucket.org ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBPIQmuzMBuKdWeF4+a2sjSSpBK0iqitSQ+5BM9KhpexuGt20JpTVM7u5BDZngncgrqDMbWdxMWWOGtZ9UgbqgZE=
 bitbucket.org ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDQeJzhupRu0u0cdegZIa8e86EG2qOCsIsD1Xw0xSeiPDlCr7kq97NLmMbpKTX6Esc30NuoqEEHCuc7yWtwp8dI76EEEB1VqY9QJq6vk+aySyboD5QF61I/1WeTwu+deCbgKMGbUijeXhtfbxSxm6JwGrXrhBdofTsbKRUsrN1WoNgUa8uqN1Vx6WAJw1JHPhglEGGHea6QICwJOAr/6mrui/oB7pkaWKHj3z7d1IC4KWLtY47elvjbaTlkN04Kc/5LFEirorGYVbt15kAUlqGM65pk6ZBxtaO3+30LVlORZkxOh+LKL/BvbZ/iRNhItLqNyieoQj/uh/7Iv4uyH/cV/0b4WDSd3DptigWq84lJubb9t/DnZlrJazxyDCulTmKdOR7vs9gMTo+uoIrPSb8ScTtvw65+odKAlBj59dhnVp9zd7QUojOpXlL62Aw56U4oO+FALuevvMjiWeavKhJqlR7i5n9srYcrNV7ttmDw7kf/97P5zauIhxcjX+xHv4M=
+ssh.bitbucket.org ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDQeJzhupRu0u0cdegZIa8e86EG2qOCsIsD1Xw0xSeiPDlCr7kq97NLmMbpKTX6Esc30NuoqEEHCuc7yWtwp8dI76EEEB1VqY9QJq6vk+aySyboD5QF61I/1WeTwu+deCbgKMGbUijeXhtfbxSxm6JwGrXrhBdofTsbKRUsrN1WoNgUa8uqN1Vx6WAJw1JHPhglEGGHea6QICwJOAr/6mrui/oB7pkaWKHj3z7d1IC4KWLtY47elvjbaTlkN04Kc/5LFEirorGYVbt15kAUlqGM65pk6ZBxtaO3+30LVlORZkxOh+LKL/BvbZ/iRNhItLqNyieoQj/uh/7Iv4uyH/cV/0b4WDSd3DptigWq84lJubb9t/DnZlrJazxyDCulTmKdOR7vs9gMTo+uoIrPSb8ScTtvw65+odKAlBj59dhnVp9zd7QUojOpXlL62Aw56U4oO+FALuevvMjiWeavKhJqlR7i5n9srYcrNV7ttmDw7kf/97P5zauIhxcjX+xHv4M=
 ssh.dev.azure.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H
 vs-ssh.visualstudio.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7Hr1oTWqNqOlzGJOfGJ4NakVyIzf1rXYd4d7wo6jBlkLvCA4odBlL0mDUyZ0/QUfTTqeu+tm22gOsv+VrVTMk6vwRU75gY/y9ut5Mb3bR5BV58dKXyq9A9UeB5Cakehn5Zgm6x1mKoVyf+FFn26iYqXJRgzIZZcZ5V6hrE0Qg39kZm4az48o0AUbf6Sp4SLdvnuMa2sVNwHBboS7EJkm57XQPVU3/QpyNLHbWDdzwtrlS+ez30S3AdYhLKEOxAG8weOnyrtLJAUen9mTkol8oII1edf7mWWbWVf0nBmly21+nZcmCTISQBtdcyPaEno7fFQMDD26/s0lfKob4Kw8H
 """
@@ -107,6 +116,30 @@ def ssh_host(repository_url: str) -> str:
         return (urlsplit(value).hostname or "").lower()
     except ValueError:
         return ""
+
+
+def ssh_connect_url(repository_url: str) -> str:
+    """Return the URL an SSH connection uses for ``repository_url``.
+
+    Bitbucket Cloud SSH goes to ``ssh.bitbucket.org`` instead of
+    ``bitbucket.org``. Every other URL is returned unchanged.
+
+    Args:
+        repository_url: Repository URL.
+
+    Returns:
+        The URL to clone or list over SSH.
+    """
+    value = (repository_url or "").strip()
+    if not is_ssh_url(value) or ssh_host(value) != BITBUCKET_HOST:
+        return repository_url
+    match = _SCP_LIKE.match(value)
+    if match:
+        return f"{match.group('user')}@{BITBUCKET_SSH_HOST}:{match.group('path')}"
+    parts = urlsplit(value)
+    userinfo, at, hostport = parts.netloc.rpartition("@")
+    port = hostport[len(BITBUCKET_HOST) :]
+    return parts._replace(netloc=f"{userinfo}{at}{BITBUCKET_SSH_HOST}{port}").geturl()
 
 
 def load_private_key(private_key: str, passphrase: str | None = None) -> bytes:
@@ -333,7 +366,9 @@ def clone(
         if not transport:
             return porcelain.clone(repository_url, target, **kwargs)
         try:
-            return porcelain.clone(repository_url, target, **kwargs, **transport)
+            return porcelain.clone(
+                ssh_connect_url(repository_url), target, **kwargs, **transport
+            )
         except Exception as error:  # noqa: BLE001 - dulwich/ssh raise many types
             raise GitSshError(clone_error_message(error)) from None
 
@@ -366,7 +401,7 @@ def ls_remote(
         if not transport:
             return porcelain.ls_remote(repository_url)
         try:
-            return porcelain.ls_remote(repository_url, **transport)
+            return porcelain.ls_remote(ssh_connect_url(repository_url), **transport)
         except Exception as error:  # noqa: BLE001
             raise GitSshError(clone_error_message(error)) from None
 
