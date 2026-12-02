@@ -276,7 +276,8 @@ class TestIacProviderSshHooks:
         provider.git_ssh = (_openssh_key(), None, None)
         with mock.patch.object(provider, "_detect_branch_name", return_value="main"):
             provider._clone_repository(SSH_URL)
-        assert mock_clone.call_args.args[0] == SSH_URL
+        # Bitbucket Cloud SSH connects through ssh.bitbucket.org.
+        assert mock_clone.call_args.args[0] == "git@ssh.bitbucket.org:acme/app.git"
         assert "key_filename" in mock_clone.call_args.kwargs
 
     def test_ssh_url_without_key_fails_cleanly(self):
