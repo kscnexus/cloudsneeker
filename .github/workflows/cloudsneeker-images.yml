@@ -150,7 +150,7 @@ jobs:
           az login --service-principal -u "$AZURE_CLIENT_ID" --tenant "$AZURE_TENANT_ID"             --federated-token "$token" --allow-no-subscriptions -o none
           az account set --subscription "$AZURE_SUBSCRIPTION_ID"
           az acr login -n "$ACR_NAME"
-          target="$ACR_NAME.azurecr.io/cloudsneeker/${IMAGE_NAME}:${TAG}"
+          target="$(az acr show -n "$ACR_NAME" --query loginServer -o tsv)/cloudsneeker/${IMAGE_NAME}:${TAG}"
           docker tag "cloudsneeker-${IMAGE_NAME}:${TAG}" "$target"
           docker push "$target"
 
@@ -254,7 +254,7 @@ jobs:
           az account set --subscription "$AZURE_SUBSCRIPTION_ID"
           az extension add -n containerapp --upgrade -y --only-show-errors
           tag="$(printf '%s' "$HEAD_SHA" | cut -c1-12)"
-          registry="$ACR_NAME.azurecr.io/cloudsneeker"
+          registry="$(az acr show -n "$ACR_NAME" --query loginServer -o tsv)/cloudsneeker"
           # The API first: its start-up runs the migrations the workers expect.
           az containerapp update -g "$AZURE_RESOURCE_GROUP" -n cloudsneeker-api             --image "$registry/api:$tag" -o none
           for _ in $(seq 1 40); do
