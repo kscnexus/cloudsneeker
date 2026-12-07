@@ -59,7 +59,10 @@ services:
       - "/home/prowler/docker-entrypoint.sh"
       - "prod"
 
-  cloudsneeker-worker:
+  # Two workers so short jobs (alerts, overviews, integrations, the CVE
+  # database refresh) never wait behind a long scan. The heavy queues match
+  # the scan jobs of the Container Apps deploy (cloudsneeker/deploy/aca).
+  cloudsneeker-worker: &worker
     <<: [*api-image, *env]
     restart: unless-stopped
     stop_grace_period: 120s
@@ -69,6 +72,7 @@ services:
       - ./_data/vuln-db:/var/cache/cloudsneeker/vuln-db
     environment:
       CLOUDSNEEKER_VULN_DB_CACHE_DIR: /var/cache/cloudsneeker/vuln-db
+      DJANGO_APP_COMPONENT: worker
     depends_on:
       cloudsneeker-api:
         condition: service_healthy
@@ -77,8 +81,43 @@ services:
         soft: 65536
         hard: 65536
     entrypoint:
-      - "/home/prowler/docker-entrypoint.sh"
-      - "worker"
+      - uv
+      - run
+      - python
+      - -m
+      - celery
+      - -A
+      - config.celery
+      - worker
+      - -n
+      - heavy@%h
+      - -Q
+      - scans,scan-reports,compliance,attack-paths-scans
+      - -E
+      - --max-tasks-per-child
+      - "1"
+
+  cloudsneeker-worker-light:
+    <<: *worker
+    stop_grace_period: 30s
+    entrypoint:
+      - uv
+      - run
+      - python
+      - -m
+      - celery
+      - -A
+      - config.celery
+      - worker
+      - -n
+      - light@%h
+      - -Q
+      - celery,overview,integrations,deletion,backfill
+      - -E
+      - --concurrency
+      - "2"
+      - --max-tasks-per-child
+      - "20"
 
   cloudsneeker-worker-beat:
     <<: [*api-image, *env]

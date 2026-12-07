@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from uuid import UUID
 
+from cloudsneeker_api.attack_paths import attack_paths_enabled  # cloudsneeker-hook
 from config.env import env
 from tasks.jobs.attack_paths import provider_config as _provider_config
 
@@ -63,7 +64,9 @@ INTERNAL_PROPERTIES: list[str] = [
 
 def is_provider_available(provider_type: str) -> bool:
     """Check if a provider type is available for Attack Paths scans."""
-    return provider_type in PROVIDER_CONFIGS
+    return (
+        provider_type in PROVIDER_CONFIGS and attack_paths_enabled()
+    )  # cloudsneeker-hook
 
 
 def get_cartography_ingestion_function(provider_type: str) -> Callable | None:

@@ -38,6 +38,11 @@ services:
     mem_limit: 10g
     memswap_limit: 10g
 
+  # Alerts, overviews, integrations and the CVE database refresh.
+  cloudsneeker-worker-light:
+    mem_limit: 2g
+    memswap_limit: 2g
+
   # The image defaults (100 connections, 128 MB shared buffers) were too small
   # after the December 2026 restore: the dashboard opened 70+ connections and
   # findings counts read from disk for over a minute. These are the settings
