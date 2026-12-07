@@ -21,6 +21,7 @@ Branch `claude/cloudsneeker-integration-consistency-0376b7`, started from `main`
 | #7 | API, UI | PI-023 | Alert history: `AlertEvent` (migration `0027`), dedup per firing, `GET/PATCH alerts/events`, History tab on `/alerts` |
 | #8 | UI | PI-028 | Multiple Scans default pair skips scans without results; a chosen one hides the misleading table |
 | #9 | UI | PI-026 | Select all findings matching the filters (up to 500) across pages |
+| #60 | API, deploy | 2026-12-07 audit | Stuck AppSec and Custodian runs fail on a heartbeat or age (`services/stale_runs.py`, run every 5 minutes by the orphan sweep); a run starts once (`claim_run`); uploaded archives go through `safe_extract` and OpenGrep gets a minimal environment; light and heavy workers in the deploy compose; `CLOUDSNEEKER_ATTACK_PATHS_ENABLED`; one-shot worker mode for scale-to-zero scan jobs. Live 2026-12-07: both workers up, sweep results stored, live probe 132 pass / 0 fail |
 
 ## New Files
 
