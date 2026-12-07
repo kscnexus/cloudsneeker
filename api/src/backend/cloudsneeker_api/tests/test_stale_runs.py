@@ -16,7 +16,7 @@ def _sweep(trivy_counts=(0, 0), custodian_counts=(0, 0), env=None):
     custodian.filter.return_value.update.side_effect = list(custodian_counts)
     with (
         patch(f"{MODULE}._managers", return_value=(trivy, custodian)),
-        patch(f"{MODULE}.longest_run_seconds", return_value=3600),
+        patch(f"{MODULE}.stale_after_seconds", return_value=3600),
         patch.dict("os.environ", env or {}, clear=False),
     ):
         result = stale_runs.fail_stale_runs(now=NOW)
@@ -38,13 +38,13 @@ class TestFailStaleRuns:
             "custodian_pending": 0,
         }
 
-    def test_trivy_running_cutoff_is_the_longest_a_scan_may_take(self):
+    def test_trivy_running_cutoff_is_the_missing_heartbeat(self):
         _, trivy, _ = _sweep()
 
         running, pending = _filters(trivy)
         assert running == {
             "status": "running",
-            "started_at__lt": NOW - timedelta(seconds=3600),
+            "updated_at__lt": NOW - timedelta(seconds=3600),
         }
         assert pending == {
             "status": "pending",

@@ -4,8 +4,9 @@ A worker killed mid-run (out of memory, a deploy, or a scan job hitting its
 time limit) leaves the run ``running``. Schedules skip a target while it has an
 active run, and the per-target and per-tenant limits count it, so one dead run
 blocks that target for good. A ``pending`` run whose queue message was lost
-never starts either. This sweep fails both once they are older than any run
-could legitimately be.
+never starts either. This sweep fails an AppSec run once its heartbeat stops,
+a Custodian run once it outlives its dry-run timeout, and a pending run after
+a day.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from __future__ import annotations
 import os
 from datetime import UTC, datetime, timedelta
 
-from cloudsneeker_api.appsec.engine import longest_run_seconds
+from cloudsneeker_api.appsec.engine import stale_after_seconds
 
 MARGIN_SECONDS = 900
 # Deferred runs are re-queued every 30 s while the tenant's slots are full, so
@@ -74,8 +75,9 @@ def fail_stale_runs(now: datetime | None = None) -> dict[str, int]:
         "trivy_running": _fail(
             trivy,
             status="running",
-            cutoff_field="started_at__lt",
-            cutoff=now - timedelta(seconds=longest_run_seconds()),
+            # Running AppSec scans write a heartbeat (engine.make_check_in).
+            cutoff_field="updated_at__lt",
+            cutoff=now - timedelta(seconds=stale_after_seconds()),
             now=now,
             error=STALE_RUNNING_ERROR,
         ),

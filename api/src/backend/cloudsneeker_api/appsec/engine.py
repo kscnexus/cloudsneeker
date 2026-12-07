@@ -1178,18 +1178,41 @@ OFFLINE_FALLBACK_REASON = (
 DEFER_SECONDS = 30
 
 
-def longest_run_seconds() -> int:
-    """The longest a run can take: timeout times attempts, plus a margin."""
-    limits = engine_limits()
-    return limits["default_timeout_seconds"] * limits["max_attempts"] + 600
+# A running scan writes ``updated_at`` this often (see :func:`make_check_in`).
+HEARTBEAT_SECONDS = 60
+STALE_MARGIN_SECONDS = 900
+
+
+def stale_after_seconds() -> int:
+    """How long a running run may go without a heartbeat before it counts as dead.
+
+    The heartbeat is written while a scan process runs. The longest gap is one
+    step outside a process (clone, import), bounded by the largest timeout a
+    scan profile may set.
+    """
+    return caps.OPTION_SPECS["timeout_seconds"]["max"] + STALE_MARGIN_SECONDS
+
+
+def make_check_in(run, using: str, clock=time.monotonic):
+    """Return the ``is_cancelled`` poll for a run; it also writes the heartbeat."""
+    last_beat = clock()
+
+    def check_in() -> bool:
+        nonlocal last_beat
+        now = clock()
+        if now - last_beat >= HEARTBEAT_SECONDS:
+            _update_run(run, using)
+            last_beat = now
+        return cancel_requested(run, using)
+
+    return check_in
 
 
 def running_slots_full(tenant_id: str, *, using: str | None = None) -> bool:
     """Whether the organization already runs as many scans as it may.
 
-    A run still marked running after :func:`longest_run_seconds` is treated as
-    dead: a worker restart can leave one behind, and it must not hold a slot
-    forever.
+    A run with no heartbeat for :func:`stale_after_seconds` is treated as dead:
+    a worker restart can leave one behind, and it must not hold a slot forever.
     """
     from datetime import timedelta
 
@@ -1201,7 +1224,7 @@ def running_slots_full(tenant_id: str, *, using: str | None = None) -> bool:
     running = manager.filter(
         tenant_id=tenant_id,
         status=TrivyRun.Status.RUNNING,
-        started_at__gte=timezone.now() - timedelta(seconds=longest_run_seconds()),
+        updated_at__gte=timezone.now() - timedelta(seconds=stale_after_seconds()),
     ).count()
     return running >= limits["max_active_runs_per_tenant"]
 
@@ -1252,6 +1275,7 @@ def execute_run(*, tenant_id: str, run_id: str) -> dict[str, str]:
         engine=ENGINE_OPENGREP if mode == "sast" else caps.ENGINE_NAME,
     ):
         return {"status": "already_started", "run_id": str(run_id)}
+    check_in = make_check_in(run, using)
 
     work_dir = Path(tempfile.mkdtemp(prefix="cloudsneeker-appsec-"))
     try:
@@ -1315,14 +1339,12 @@ def execute_run(*, tenant_id: str, run_id: str) -> dict[str, str]:
                 work_dir=work_dir,
                 artifact_dir=artifact_dir,
                 limits=limits,
-                is_cancelled=lambda: cancel_requested(run, using),
+                is_cancelled=check_in,
                 binary=binary,
             )
             for index, unit in enumerate(units)
         ]
-        code = run_code_step(
-            config, provider, outcomes, lambda: cancel_requested(run, using)
-        )
+        code = run_code_step(config, provider, outcomes, check_in)
         return _finish_engine_run(
             run, target, provider, options, outcomes, artifact_dir, using, code=code
         )

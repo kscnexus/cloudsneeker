@@ -105,13 +105,18 @@ def target(iac_provider):
 
 
 def _run(target, at=None) -> TrivyRun:
-    return TrivyRun.objects.create(
+    run = TrivyRun.objects.create(
         tenant_id=target.tenant_id,
         target=target,
         provider=target.provider,
         status=TrivyRun.Status.RUNNING,
         started_at=at or timezone.now(),
     )
+    if at is not None:
+        # ``updated_at`` is the run's heartbeat; auto_now cannot be set on create.
+        TrivyRun.objects.filter(id=run.id).update(updated_at=at)
+        run.updated_at = at
+    return run
 
 
 def _scan(target, report, *, options=None, complete=True, at=None):
