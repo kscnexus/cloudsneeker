@@ -161,10 +161,20 @@ cd "$DEPLOY"
 env_value() { grep -m1 "^\$1=" .env | cut -d= -f2- | tr -d '"'; }
 POSTGRES_ADMIN_USER="\$(env_value POSTGRES_ADMIN_USER)"
 POSTGRES_DB="\$(env_value POSTGRES_DB)"
+# This dumps the compose postgres service. If the API points at another
+# database host, fail loudly instead of backing up a stale local copy.
+case "\$(env_value POSTGRES_HOST)" in
+  postgres|postgres-db|"") ;;
+  *) echo "POSTGRES_HOST is not the compose postgres service; back up that host instead" >&2; exit 1 ;;
+esac
 mkdir -p /var/backups/cloudsneeker
 file="/var/backups/cloudsneeker/cloudsneeker-\$(date -u +%Y%m%dT%H%M%SZ).dump"
 docker compose -f docker-compose.yml -f vm/compose.yml exec -T postgres \
-  pg_dump -U "\$POSTGRES_ADMIN_USER" -Fc "\$POSTGRES_DB" > "\$file"
+  pg_dump -U "\$POSTGRES_ADMIN_USER" -Fc "\$POSTGRES_DB" > "\$file.partial"
+# A full read catches a truncated dump (for example from a full disk).
+docker compose -f docker-compose.yml -f vm/compose.yml exec -T postgres \
+  pg_restore -f /dev/null < "\$file.partial"
+mv "\$file.partial" "\$file"
 token="\$(curl -fsS -H Metadata:true \
   'http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://storage.azure.com/' \
   | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')"

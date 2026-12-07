@@ -88,7 +88,8 @@ then portal.azure.com):
    - Authentication: SSH public key, user `azureuser`, generate a new key
      pair (download the `.pem` when asked).
    - Inbound ports: allow HTTP (80), HTTPS (443), and SSH (22).
-   - Disks: OS disk 128 GiB, Standard SSD.
+   - Disks: OS disk 256 GiB, Standard SSD (128 GiB filled up with scan
+     outputs and build cache).
    - Networking: keep the new public IP (Standard SKU, which is static).
 2. Review + create, Create, download the private key, and note the public IP
    address on the VM's Overview page.

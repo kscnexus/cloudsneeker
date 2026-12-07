@@ -43,8 +43,24 @@ write_files:
       {
         "log-driver": "json-file",
         "log-opts": {"max-size": "50m", "max-file": "3"},
-        "live-restore": true
+        "live-restore": true,
+        "mtu": 1400
       }
+  # On the South India D4as_v5 VM (December 2026) 1500-byte packets were
+  # dropped on the way out: pip downloads timed out during image builds and
+  # long scp uploads reset. MTU 1400 on eth0 and Docker fixed both.
+  - path: /etc/systemd/system/eth0-mtu.service
+    content: |
+      [Unit]
+      Description=Lower eth0 MTU to 1400
+      After=network-online.target
+      Wants=network-online.target
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/sbin/ip link set dev eth0 mtu 1400
+      RemainAfterExit=yes
+      [Install]
+      WantedBy=multi-user.target
   - path: /etc/sysctl.d/90-cloudsneeker.conf
     content: |
       net.ipv4.conf.all.accept_redirects = 0
@@ -56,6 +72,7 @@ write_files:
 
 runcmd:
   - [sysctl, --system]
+  - systemctl daemon-reload && systemctl enable --now eth0-mtu.service
   - fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab
   - ufw default deny incoming
   - ufw default allow outgoing
