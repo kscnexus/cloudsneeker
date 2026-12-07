@@ -178,7 +178,9 @@ def _aws_regions_for_provider(cloud_provider: Any, provider: Provider) -> list[s
     scanner_args = provider.scanner_args or {}
     configured = scanner_args.get("regions") or scanner_args.get("aws_regions")
     if isinstance(configured, (list, tuple, set)) and configured:
-        return sorted({str(region).strip() for region in configured if str(region).strip()})
+        return sorted(
+            {str(region).strip() for region in configured if str(region).strip()}
+        )
 
     regions: set[str] = set()
     enabled = getattr(cloud_provider, "_enabled_regions", None)
@@ -255,8 +257,10 @@ def _gcp_credentials(
             cred_path.write_text(key, encoding="utf-8")
         else:
             cred_path.write_text(json.dumps(key), encoding="utf-8")
-    elif secret.get("client_id") and secret.get("client_secret") and secret.get(
-        "refresh_token"
+    elif (
+        secret.get("client_id")
+        and secret.get("client_secret")
+        and secret.get("refresh_token")
     ):
         payload = {
             "type": "authorized_user",
@@ -296,9 +300,7 @@ def _kubernetes_credentials(
     return CustodianCredentialBundle(env=env, cleanup_paths=[kubeconfig_path])
 
 
-_AWS_REGION_RE = re.compile(
-    r"^(?:af|ap|ca|eu|il|me|sa|us|cn|us-gov)-[a-z0-9-]+$"
-)
+_AWS_REGION_RE = re.compile(r"^(?:af|ap|ca|eu|il|me|sa|us|cn|us-gov)-[a-z0-9-]+$")
 
 
 def _infer_region_from_path(resources_file: Path, output_dir: Path) -> str | None:
@@ -419,9 +421,7 @@ def regions_for_policy(policy_yaml: str, regions: list[str]) -> list[str]:
     if not isinstance(entries, list) or not entries:
         return regions
     resources = {
-        str(entry.get("resource") or "")
-        for entry in entries
-        if isinstance(entry, dict)
+        str(entry.get("resource") or "") for entry in entries if isinstance(entry, dict)
     }
     if not resources or not resources <= GLOBAL_AWS_RESOURCES:
         return regions
@@ -527,7 +527,13 @@ def run_custodian_dryrun(
         bundle = credentials_from_provider(provider, work_dir=tmp_path)
         try:
             regions = (
-                sorted({str(region).strip() for region in regions_override if str(region).strip()})
+                sorted(
+                    {
+                        str(region).strip()
+                        for region in regions_override
+                        if str(region).strip()
+                    }
+                )
                 if regions_override
                 else regions_for_policy(policy_yaml, bundle.regions)
             )
@@ -611,9 +617,7 @@ def cancel_custodian_dry_run(*, tenant_id: str, run_id: str) -> CustodianRun:
         if run is None:
             raise CustodianDryRunError(f"Custodian run {run_id} was not found.")
         if run.status != CustodianRun.Status.PENDING:
-            raise CustodianDryRunError(
-                "Only pending dry-runs can be cancelled."
-            )
+            raise CustodianDryRunError("Only pending dry-runs can be cancelled.")
         run.status = CustodianRun.Status.FAILED
         run.finished_at = timezone.now()
         run.error = "Dry-run cancelled before start."
@@ -640,10 +644,13 @@ def process_custodian_dry_run(*, tenant_id: str, run_id: str) -> dict[str, str]:
         classify_custodian_error,
         compute_resource_delta,
     )
+    from cloudsneeker_api.services.stale_runs import claim_run
 
     with rls_transaction(tenant_id):
         run = (
-            CustodianRun.objects.select_related("policy", "provider", "provider__secret")
+            CustodianRun.objects.select_related(
+                "policy", "provider", "provider__secret"
+            )
             .filter(tenant_id=tenant_id, id=run_id)
             .first()
         )
@@ -653,19 +660,15 @@ def process_custodian_dry_run(*, tenant_id: str, run_id: str) -> dict[str, str]:
             return {"status": CustodianRun.Status.FAILED, "run_id": str(run_id)}
 
         assert_dry_run_only(run.mode)
-        run.status = CustodianRun.Status.RUNNING
-        run.started_at = timezone.now()
-        run.error = ""
-        run.error_class = ""
-        run.save(
-            update_fields=[
-                "status",
-                "started_at",
-                "error",
-                "error_class",
-                "updated_at",
-            ]
-        )
+        if not claim_run(
+            CustodianRun.objects,
+            run,
+            status=CustodianRun.Status.RUNNING,
+            started_at=timezone.now(),
+            error="",
+            error_class="",
+        ):
+            return {"status": run.status, "run_id": str(run_id)}
 
         policy_yaml = run.policy.policy_yaml
         provider = run.provider
@@ -679,9 +682,7 @@ def process_custodian_dry_run(*, tenant_id: str, run_id: str) -> dict[str, str]:
             regions_override=regions_override or None,
         )
         resources = [
-            item
-            for item in output.get("resources", [])
-            if isinstance(item, dict)
+            item for item in output.get("resources", []) if isinstance(item, dict)
         ]
         # Retention: keep a bounded raw payload; summary carries the preview.
         max_resources = int(os.environ.get("C7N_OUTPUT_RESOURCE_LIMIT", "200"))
@@ -699,7 +700,9 @@ def process_custodian_dry_run(*, tenant_id: str, run_id: str) -> dict[str, str]:
                 .first()
             )
             previous_resources = (
-                previous.output.get("resources", []) if previous and previous.output else []
+                previous.output.get("resources", [])
+                if previous and previous.output
+                else []
             )
             delta = compute_resource_delta(resources, previous_resources)
             summary = {

@@ -491,6 +491,9 @@ def run_opengrep_scan(*, config: dict[str, Any], provider: Provider) -> dict[str
     """
     work_dir = Path(tempfile.mkdtemp(prefix="cloudsneeker-sast-"))
     secrets: tuple[str, ...] = ()
+    # Lazy: the engine imports this module for SAST runs.
+    from cloudsneeker_api.appsec.engine import base_environment
+
     branch = ""
     started = time.monotonic()
     try:
@@ -518,7 +521,7 @@ def run_opengrep_scan(*, config: dict[str, Any], provider: Provider) -> dict[str
             capture_output=True,
             text=True,
             cwd=str(scan_dir),
-            env={**os.environ},
+            env=base_environment(),
             timeout=max(remaining, MIN_SCAN_SECONDS),
             check=False,
         )

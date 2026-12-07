@@ -98,10 +98,13 @@ def custodian_trim_outputs_task(older_than_days: int = 30):
 
 @shared_task(name="cloudsneeker-fail-orphaned-scans", queue="celery")
 def fail_orphaned_scans_task():
-    """Celery Beat entrypoint: fail scans whose worker died and release the queue."""
+    """Celery Beat entrypoint: fail scans and runs whose worker died."""
     from cloudsneeker_api.services.orphan_scans import fail_orphaned_scans_all_tenants
+    from cloudsneeker_api.services.stale_runs import fail_stale_runs
 
-    return fail_orphaned_scans_all_tenants()
+    result = fail_orphaned_scans_all_tenants()
+    result["stale_runs"] = fail_stale_runs()
+    return result
 
 
 @shared_task(base=RLSTask, name="cloudsneeker-trivy-scan", queue="scans")

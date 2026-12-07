@@ -17,6 +17,7 @@ class CloudsneekerApiConfig(AppConfig):
     verbose_name = brand.name
 
     def ready(self):
-        from cloudsneeker_api import signals
+        from cloudsneeker_api import signals, worker_oneshot
 
         signals.connect()
+        worker_oneshot.install()
