@@ -6,6 +6,7 @@ import base64
 import io
 import json
 import subprocess
+import tarfile
 import zipfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -397,6 +398,38 @@ class TestRunOpengrepScan:
         assert captured["argv"][-1] == "."
         assert captured["kwargs"]["timeout"] >= sast.MIN_SCAN_SECONDS
         assert not Path(captured["kwargs"]["cwd"]).exists()
+
+    def test_archive_with_path_traversal_is_rejected(self, tmp_path):
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+            data = b"owned"
+            member = tarfile.TarInfo("../../escaped.txt")
+            member.size = len(data)
+            tar.addfile(member, io.BytesIO(data))
+        config = {"archive_b64": base64.b64encode(buffer.getvalue()).decode()}
+
+        with (
+            patch("cloudsneeker_api.services.sast.subprocess.run") as mock_run,
+            pytest.raises(TrivyHubError),
+        ):
+            run_opengrep_scan(config=config, provider=_iac_provider())
+        mock_run.assert_not_called()
+
+    def test_scan_process_does_not_get_platform_secrets(self, monkeypatch):
+        monkeypatch.setenv("DJANGO_SECRETS_ENCRYPTION_KEY", "platform-secret")
+        captured: dict = {}
+
+        def fake_run(argv, **kwargs):
+            captured["env"] = kwargs["env"]
+            return MagicMock(stdout='{"results": []}', stderr="", returncode=0)
+
+        config = validate_sast_config({"archive_b64": _zip_b64({"app.py": "x"})})
+        with patch(
+            "cloudsneeker_api.services.sast.subprocess.run", side_effect=fake_run
+        ):
+            run_opengrep_scan(config=config, provider=_iac_provider())
+        assert "DJANGO_SECRETS_ENCRYPTION_KEY" not in captured["env"]
+        assert "PATH" in captured["env"]
 
     def _run_repo(self, process=None, side_effect=None):
         def fake_clone(url, target, **kwargs):

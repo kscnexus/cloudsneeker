@@ -16,9 +16,7 @@ import json
 import os
 import shutil
 import subprocess
-import tarfile
 import tempfile
-import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -545,25 +543,13 @@ def assert_supported_archive(archive_b64: str) -> None:
 
 
 def _extract_archive(archive_b64: str, dest: Path) -> Path:
-    raw = base64.b64decode(archive_b64, validate=False)
-    if len(raw) > MAX_ARCHIVE_BYTES:
-        raise TrivyHubError("Filesystem archive exceeds the size limit.")
-    archive_path = dest / "upload.bin"
-    archive_path.write_bytes(raw)
-    extract_dir = dest / "fs-root"
-    extract_dir.mkdir(parents=True, exist_ok=True)
-    if zipfile.is_zipfile(archive_path):
-        with zipfile.ZipFile(archive_path) as zf:
-            zf.extractall(extract_dir)
-    else:
-        try:
-            with tarfile.open(archive_path, mode="r:*") as tf:
-                tf.extractall(extract_dir)
-        except tarfile.TarError as exc:
-            raise TrivyHubError(
-                f"The file is not a ZIP or TAR archive. {ARCHIVE_FORMAT_HELP}"
-            ) from exc
-    return extract_dir
+    """Extract an uploaded archive with the engine's checks (paths, links, bombs)."""
+    from cloudsneeker_api.appsec.engine import EngineError, safe_extract
+
+    try:
+        return safe_extract(archive_b64, dest)
+    except EngineError as exc:
+        raise TrivyHubError(str(exc)) from None
 
 
 def _kubeconfig_env(provider: Provider, work_dir: Path) -> dict[str, str]:
