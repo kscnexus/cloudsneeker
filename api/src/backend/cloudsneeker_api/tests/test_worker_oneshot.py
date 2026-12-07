@@ -63,6 +63,32 @@ class TestOneShot:
         timers[0].callback()  # A timer that already fired must not stop the task.
         stop.assert_not_called()
 
+    def test_first_task_stops_the_worker_taking_more_messages(self):
+        """Without this the warm shutdown still runs the next queued task."""
+        one_shot, _, _ = _one_shot()
+        consumer = MagicMock()
+        scans, reports = MagicMock(), MagicMock()
+        scans.name, reports.name = "scans", "scan-reports"
+        consumer.task_consumer.queues = [scans, reports]
+        one_shot.on_ready(sender=consumer)
+
+        one_shot.on_task_started()
+
+        cancelled = [call.args[0] for call in consumer.cancel_task_queue.call_args_list]
+        assert cancelled == ["scans", "scan-reports"]
+
+    def test_a_failed_cancel_does_not_break_the_task(self):
+        one_shot, stop, _ = _one_shot()
+        consumer = MagicMock()
+        consumer.task_consumer.queues = [MagicMock()]
+        consumer.cancel_task_queue.side_effect = RuntimeError("broker gone")
+        one_shot.on_ready(sender=consumer)
+
+        one_shot.on_task_started()
+        one_shot.on_task_finished()
+
+        stop.assert_called_once()
+
     def test_stops_only_once(self):
         one_shot, stop, _ = _one_shot()
         one_shot.on_task_finished()

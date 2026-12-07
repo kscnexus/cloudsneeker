@@ -14,12 +14,15 @@ acknowledged before the process exits.
 
 from __future__ import annotations
 
+import logging
 import os
 import signal as os_signal
 import threading
 from collections.abc import Callable
 
 from celery.signals import task_postrun, task_prerun, worker_ready
+
+logger = logging.getLogger(__name__)
 
 ENABLED_ENV = "CLOUDSNEEKER_WORKER_ONE_SHOT"
 IDLE_ENV = "CLOUDSNEEKER_WORKER_IDLE_SECONDS"
@@ -43,11 +46,13 @@ class OneShot:
         self._stop = stop
         self._timer_factory = timer_factory
         self._timer = None
+        self._consumer = None
         self._busy = False
         self._stopped = False
         self._lock = threading.Lock()
 
-    def on_ready(self, **_kwargs) -> None:
+    def on_ready(self, sender=None, **_kwargs) -> None:
+        self._consumer = sender
         self._timer = self._timer_factory(self.idle_seconds, self._on_idle)
         self._timer.daemon = True
         self._timer.start()
@@ -57,6 +62,18 @@ class OneShot:
             self._busy = True
         if self._timer is not None:
             self._timer.cancel()
+        self._stop_consuming()
+
+    def _stop_consuming(self) -> None:
+        # A warm shutdown still runs every message the worker already took, and
+        # the next one arrives as soon as this task is acknowledged.
+        if self._consumer is None:
+            return
+        for queue in list(self._consumer.task_consumer.queues):
+            try:
+                self._consumer.cancel_task_queue(queue.name)
+            except Exception:  # noqa: BLE001 - the task must run regardless
+                logger.exception("One-shot worker could not cancel %s", queue.name)
 
     def on_task_finished(self, **_kwargs) -> None:
         self._stop_once()
