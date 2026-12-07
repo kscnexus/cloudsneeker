@@ -1178,12 +1178,18 @@ OFFLINE_FALLBACK_REASON = (
 DEFER_SECONDS = 30
 
 
+def longest_run_seconds() -> int:
+    """The longest a run can take: timeout times attempts, plus a margin."""
+    limits = engine_limits()
+    return limits["default_timeout_seconds"] * limits["max_attempts"] + 600
+
+
 def running_slots_full(tenant_id: str, *, using: str | None = None) -> bool:
     """Whether the organization already runs as many scans as it may.
 
-    A run still marked running after the longest a scan can take (timeout
-    times attempts, plus a margin) is treated as dead: a worker restart can
-    leave one behind, and it must not hold a slot forever.
+    A run still marked running after :func:`longest_run_seconds` is treated as
+    dead: a worker restart can leave one behind, and it must not hold a slot
+    forever.
     """
     from datetime import timedelta
 
@@ -1191,12 +1197,11 @@ def running_slots_full(tenant_id: str, *, using: str | None = None) -> bool:
     from django.utils import timezone
 
     limits = engine_limits()
-    longest = limits["default_timeout_seconds"] * limits["max_attempts"] + 600
     manager = TrivyRun.objects.using(using) if using else TrivyRun.objects
     running = manager.filter(
         tenant_id=tenant_id,
         status=TrivyRun.Status.RUNNING,
-        started_at__gte=timezone.now() - timedelta(seconds=longest),
+        started_at__gte=timezone.now() - timedelta(seconds=longest_run_seconds()),
     ).count()
     return running >= limits["max_active_runs_per_tenant"]
 
@@ -1210,6 +1215,7 @@ def execute_run(*, tenant_id: str, run_id: str) -> dict[str, str]:
     from api.db_router import MainRouter
     from cloudsneeker_api.models import TrivyRun
     from cloudsneeker_api.services import trivy as hub
+    from cloudsneeker_api.services.stale_runs import claim_run
     from django.utils import timezone
 
     using = MainRouter.admin_db
@@ -1236,15 +1242,16 @@ def execute_run(*, tenant_id: str, run_id: str) -> dict[str, str]:
 
     target, provider, mode = run.target, run.provider, run.target.mode
     started = timezone.now()
-    _update_run(
+    if not claim_run(
+        TrivyRun.objects.using(using),
         run,
-        using,
         status=TrivyRun.Status.RUNNING,
         started_at=started,
         error="",
         error_class="",
         engine=ENGINE_OPENGREP if mode == "sast" else caps.ENGINE_NAME,
-    )
+    ):
+        return {"status": "already_started", "run_id": str(run_id)}
 
     work_dir = Path(tempfile.mkdtemp(prefix="cloudsneeker-appsec-"))
     try:
