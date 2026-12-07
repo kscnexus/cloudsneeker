@@ -2,7 +2,7 @@
 
 A self-contained static site: HTML, one stylesheet (`assets/css/site.css`) and one small script (`assets/js/site.js`). There is no build step, no framework and no external JavaScript. The only external request is Google Fonts.
 
-```
+```text
 website/
   index.html  platform.html  services.html  pricing.html  security.html
   about.html  contact.html  privacy.html  terms.html  404.html
@@ -64,5 +64,5 @@ Search the folder for `TODO`, `example.com`, `cloudsneeker.example` and `[` to f
 - Only claim features the product has today. Items not yet in place are listed as roadmap on `security.html`; update that page as they ship.
 - Dashboard, Attack Paths, Seeker AI, report and governance visuals are CSS and SVG mockups with illustrative sample data, not real customer data.
 - Do not name the scanning engines behind the product anywhere on the site.
-- Home page numbers were checked against the repository on 2026-10-30: 1,616 check metadata files (shown as 1,500+), about 40 distinct compliance framework families in the SDK compliance catalog (shown as 35+), 9 report types in the reports catalog, and 6 named platforms. Re-check before raising them.
+- Home page numbers were checked against the repository on 2026-10-30: 1,616 check metadata files (shown as 1,500+), about 40 distinct compliance framework families in the SDK compliance catalog (shown as 35+), 17 report types in the reports catalog (re-checked 2026-12-07), and 6 named platforms. Re-check before raising them.
 - Scroll-reveal is an enhancement only: content is visible without JavaScript, and `site.js` hides only below-the-fold items while its observer runs, with a safety timeout.
