@@ -43,7 +43,8 @@ permissions: {}
 jobs:
   power:
     name: ${{ inputs.action || 'check' }} VM
-    if: vars.AZURE_CLIENT_ID != ''
+    # On Container Apps the VM is the rollback host and stays deallocated.
+    if: vars.AZURE_CLIENT_ID != '' && vars.CLOUDSNEEKER_DEPLOY_TARGET != 'aca'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
