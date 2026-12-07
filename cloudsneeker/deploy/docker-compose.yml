@@ -91,6 +91,8 @@ services:
       - worker
       - -n
       - heavy@%h
+      - -l
+      - ${DJANGO_LOGGING_LEVEL:-info}
       - -Q
       - scans,scan-reports,compliance,attack-paths-scans
       - -E
@@ -111,6 +113,8 @@ services:
       - worker
       - -n
       - light@%h
+      - -l
+      - ${DJANGO_LOGGING_LEVEL:-info}
       - -Q
       - celery,overview,integrations,deletion,backfill
       - -E
