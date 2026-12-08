@@ -116,8 +116,10 @@ for name in api mcp; do
   docker tag "cloudsneeker/$name:$TAG" "$ACR_SERVER/cloudsneeker/$name:$TAG"
   docker push "$ACR_SERVER/cloudsneeker/$name:$TAG"
 done
-valkey_src="$(grep -oE 'valkey/valkey:[^"]+' "$DEPLOY/docker-compose.yml" | head -1)"
-neo4j_src="$(grep -oE 'graphstack/dozerdb:[^"]+' "$DEPLOY/docker-compose.yml" | head -1)"
+# Import by the pinned digest; ACR rejects a source with both a tag and a digest.
+pinned() { grep -oE "$1:[^@\"]+@sha256:[0-9a-f]+" "$DEPLOY/docker-compose.yml" | head -1 | sed -E 's/:[^@]+@/@/'; }
+valkey_src="$(pinned valkey/valkey)"
+neo4j_src="$(pinned graphstack/dozerdb)"
 exists az acr repository show -n "$ACR" --image cloudsneeker/valkey:8-alpine ||
   az acr import -n "$ACR" --source "docker.io/$valkey_src" --image cloudsneeker/valkey:8-alpine -o none
 exists az acr repository show -n "$ACR" --image cloudsneeker/neo4j:5.26.27.0 ||
