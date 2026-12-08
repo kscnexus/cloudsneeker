@@ -45,7 +45,9 @@ az extension add -n containerapp --upgrade -y --only-show-errors
 SUB_ID="$(az account show --query id -o tsv)"
 SUFFIX="$(printf '%s' "$SUB_ID" | tr -d '-' | cut -c1-10)"
 ACR="${ACR:-csacr$SUFFIX}"
-STORAGE="${STORAGE:-csfiles$SUFFIX}"
+# "si": the first account, csfiles$SUFFIX, sits in Central India from an earlier
+# attempt and wrote at 2.6 MB/s from this region (90 MB/s in-region).
+STORAGE="${STORAGE:-csfilessi$SUFFIX}"
 LAW="${LAW:-cloudsneeker-logs}"
 ENV_NAME="${ENV_NAME:-cloudsneeker-env}"
 IDENTITY="${IDENTITY:-cloudsneeker-apps}"
