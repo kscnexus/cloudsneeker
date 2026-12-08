@@ -21,14 +21,16 @@ IMAGES = (ROOT / ".github" / "workflows" / "cloudsneeker-images.yml").read_text(
 
 
 def test_platform_mode_chooses_running_or_parked():
-    assert 'PlatformMode:' in TEMPLATE
+    assert "PlatformMode:" in TEMPLATE
     assert 'AllowedValues: ["running", "parked"]' in TEMPLATE
-    assert "RunCompute: !Equals [!Ref PlatformMode, \"running\"]" in TEMPLATE
+    assert 'RunCompute: !Equals [!Ref PlatformMode, "running"]' in TEMPLATE
 
 
 def test_stored_data_is_retained_when_the_stack_is_removed():
     database = TEMPLATE.split("  Database:\n", 1)[1].split("  DatabaseParkRole:", 1)[0]
-    filesystem = TEMPLATE.split("  FileSystem:\n", 1)[1].split("  OutputAccessPoint:", 1)[0]
+    filesystem = TEMPLATE.split("  FileSystem:\n", 1)[1].split(
+        "  OutputAccessPoint:", 1
+    )[0]
     assert "DeletionPolicy: Retain" in database
     assert "UpdateReplacePolicy: Retain" in database
     assert "DeletionProtection: true" in database
@@ -46,7 +48,10 @@ def test_parked_mode_removes_hourly_compute_only():
 
 
 def test_destroy_script_stops_the_database_and_does_not_purge_data():
-    assert "PlatformMode\" = \"parked\"" in DESTROY or '["PlatformMode"] = "parked"' in DESTROY
+    assert (
+        'PlatformMode" = "parked"' in DESTROY
+        or '["PlatformMode"] = "parked"' in DESTROY
+    )
     assert "stop-db-instance" in DESTROY
     assert "Invoke-Aws $deployArgs" in DESTROY
     assert ") + $overrides | Out-Host" not in DESTROY
@@ -71,7 +76,10 @@ def test_registry_trusts_github_actions_instead_of_codebuild():
     assert "refs/heads/main" in REGISTRY
     assert "refs/tags/cloudsneeker-v*" in REGISTRY
     assert "repo:${GitHubRepository}:*" not in REGISTRY
-    assert "repo:${Owner}@${GitHubOrgId}/${Name}@${GitHubRepoId}:ref:refs/heads/main" in REGISTRY
+    assert (
+        "repo:${Owner}@${GitHubOrgId}/${Name}@${GitHubRepoId}:ref:refs/heads/main"
+        in REGISTRY
+    )
     assert "iam:GetRole" in REGISTRY
     assert "codebuild" not in DEPLOY.lower()
     assert "GitHub Actions" in DEPLOY
@@ -82,7 +90,10 @@ def test_image_workflow_deploys_to_the_azure_vm_after_tests():
     assert "ecr" not in IMAGES.lower()
     assert "workflows: ['Cloudsneeker: Tests']" in IMAGES
     assert "github.event.workflow_run.conclusion == 'success'" in IMAGES
-    assert "github.event.workflow_run.head_repository.full_name == github.repository" in IMAGES
+    assert (
+        "github.event.workflow_run.head_repository.full_name == github.repository"
+        in IMAGES
+    )
     assert "pull_request:" not in IMAGES
     assert "workflow_dispatch:" in IMAGES
     assert "id-token: write" in IMAGES
@@ -90,7 +101,13 @@ def test_image_workflow_deploys_to_the_azure_vm_after_tests():
     assert "az vm run-command invoke" in IMAGES
     assert "cloudsneeker-deploy.service" in IMAGES
     assert "needs: scan" in IMAGES
-    assert "docker push" not in IMAGES
+    # The VM builds its own images; only the Container Apps target pushes,
+    # and only the image that passed the scan, to its Azure registry.
+    pushes = IMAGES.split("docker push")
+    assert len(pushes) == 2
+    push_step = pushes[0].rsplit("- name:", 1)[1]
+    assert "vars.CLOUDSNEEKER_DEPLOY_TARGET == 'aca'" in push_step
+    assert "Scan ${{ matrix.image }} for vulnerabilities" in pushes[0]
     assert "image: [api, mcp, neo4j]" in IMAGES
     assert "--builder default" in IMAGES
 
