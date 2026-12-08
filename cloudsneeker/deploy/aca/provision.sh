@@ -142,15 +142,16 @@ exists az storage share-rm show -g "$RG" --storage-account "$STORAGE" -n vulndb 
 STORAGE_KEY="$(az storage account keys list -g "$RG" -n "$STORAGE" --query '[0].value' -o tsv)"
 
 log "PostgreSQL $PG ($PG_SKU, private access)"
+# Azure rejects a zone named after the server itself.
+zone="cloudsneeker.private.postgres.database.azure.com"
 if ! exists az postgres flexible-server show -g "$RG" -n "$PG"; then
   az postgres flexible-server create -g "$RG" -n "$PG" -l "$LOCATION" \
     --tier Burstable --sku-name "$PG_SKU" --storage-size "$PG_STORAGE_GB" --version 16 \
     --admin-user "$PG_ADMIN" --admin-password "$(envval POSTGRES_ADMIN_PASSWORD)" \
-    --vnet "$VNET" --subnet pg --private-dns-zone "$PG.private.postgres.database.azure.com" \
+    --vnet "$VNET" --subnet pg --private-dns-zone "$zone" \
     --backup-retention 7 --tags "${TAGS[@]}" --yes -o none
 fi
 # The VM resolves the server's private name through the same zone.
-zone="$PG.private.postgres.database.azure.com"
 exists az network private-dns link vnet show -g "$RG" -z "$zone" -n vm-vnet ||
   az network private-dns link vnet create -g "$RG" -z "$zone" -n vm-vnet \
     -v "$(az network vnet show -g "$RG" -n "$VM_VNET" --query id -o tsv)" -e false -o none
