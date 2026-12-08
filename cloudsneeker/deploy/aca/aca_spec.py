@@ -33,10 +33,6 @@ LIGHT_QUEUES = "celery,overview,integrations,deletion,backfill"
 # default priority (6) or 0, so a job starts for a message in either list.
 PRIORITY_SUFFIXES = ("", "\x06\x166")
 
-# Third-party images, imported into the registry once by provision.sh.
-VALKEY_TAG = "8-alpine"
-NEO4J_TAG = "5.26.27.0"
-
 CELERY = ["uv", "run", "python", "-m", "celery", "-A", "config.celery", "worker"]
 
 
@@ -74,12 +70,12 @@ def backend_env(dotenv: dict[str, str], ctx: dict) -> dict[str, str]:
     api_url = f"https://{ctx['api_host']}"
     values.update(
         {
-            "POSTGRES_HOST": ctx["postgres_host"],
+            # PostgreSQL, Valkey and Neo4j stay on the VM, on its private address.
+            "POSTGRES_HOST": ctx["data_host"],
             "POSTGRES_PORT": "5432",
-            "PGSSLMODE": "require",
-            "VALKEY_HOST": "cloudsneeker-valkey",
+            "VALKEY_HOST": ctx["data_host"],
             "VALKEY_PORT": "6379",
-            "NEO4J_HOST": "cloudsneeker-neo4j",
+            "NEO4J_HOST": ctx["data_host"],
             "NEO4J_PORT": "7687",
             "CLOUDSNEEKER_API_HOST": ctx["api_host"],
             "API_BASE_URL": f"{api_url}/api/v1",
@@ -150,10 +146,6 @@ def app(ctx, name, image, *, cpu, memory, env, secrets, command=None, args=None,
     }
 
 
-def tcp(port: int) -> dict:
-    return {"external": False, "transport": "tcp", "targetPort": port, "exposedPort": port}
-
-
 def https(port: int) -> dict:
     return {"external": True, "transport": "auto", "targetPort": port, "allowInsecure": False}
 
@@ -188,35 +180,6 @@ def build(dotenv: dict[str, str], ctx: dict, tag: str) -> dict[str, dict]:
             secrets=secrets, args=["uvicorn", "--host", "0.0.0.0", "--port", "8000"],
             ingress=https(8000), min_replicas=0, max_replicas=2, with_volumes=False,
         ),
-        # shortcut: queued messages live in memory, so a Valkey restart drops
-        # tasks not yet picked up (the stale-run sweep fails them after a day);
-        # use a managed Redis if that becomes a problem.
-        "cloudsneeker-valkey": app(
-            ctx, "valkey", f"{ctx['acr_server']}/cloudsneeker/valkey:{VALKEY_TAG}", cpu=0.25,
-            memory="0.5Gi", env=[], secrets=[],
-            args=["valkey-server", "--save", ""],
-            ingress=tcp(6379), with_volumes=False,
-        ),
-        # shortcut: Neo4j keeps its graphs on the container disk, so a restart
-        # empties Attack Paths until the next AWS scan rebuilds them; move it to
-        # a disk-backed host if customers rely on Attack Paths history.
-        "cloudsneeker-neo4j": app(
-            ctx, "neo4j", f"{ctx['acr_server']}/cloudsneeker/neo4j:{NEO4J_TAG}", cpu=1.0,
-            memory="2Gi",
-            env=[
-                {"name": "NEO4J_AUTH", "secretRef": "neo4j-auth"},
-                {"name": "NEO4J_dbms_max__databases", "value": dotenv.get("NEO4J_DBMS_MAX__DATABASES", "1000")},
-                {"name": "NEO4J_server_memory_pagecache_size", "value": "512M"},
-                {"name": "NEO4J_server_memory_heap_initial__size", "value": "768M"},
-                {"name": "NEO4J_server_memory_heap_max__size", "value": "768M"},
-                {"name": "NEO4J_PLUGINS", "value": dotenv.get("NEO4J_PLUGINS", '["apoc"]')},
-                {"name": "NEO4J_dbms_security_procedures_allowlist", "value": "apoc.*"},
-                {"name": "dbms.connector.bolt.listen_address", "value": "0.0.0.0:7687"},
-            ],
-            secrets=[{"name": "neo4j-auth",
-                      "value": f"{dotenv.get('NEO4J_USER', 'neo4j')}/{dotenv.get('NEO4J_PASSWORD', '')}"}],
-            ingress=tcp(7687), with_volumes=False,
-        ),
     }
 
     job_env = worker_env + [
@@ -227,7 +190,7 @@ def build(dotenv: dict[str, str], ctx: dict, tag: str) -> dict[str, dict]:
         {
             "name": f"{queue}-p{index}",
             "type": "redis",
-            "metadata": {"address": "cloudsneeker-valkey:6379", "listName": f"{queue}{suffix}", "listLength": "1"},
+            "metadata": {"address": f"{ctx['data_host']}:6379", "listName": f"{queue}{suffix}", "listLength": "1"},
         }
         for queue in HEAVY_QUEUES
         for index, suffix in enumerate(PRIORITY_SUFFIXES)

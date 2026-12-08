@@ -1,14 +1,20 @@
 # Cloudsneeker on Azure Container Apps
 
-The backend runs as container apps on the Consumption plan, and each scan runs
-in its own job container that exists only while the scan runs. The web app
-stays on Vercel. This replaces the single VM (`../vm`), which stays
-deallocated as the rollback host for two weeks after the switch.
+The API, light worker and MCP server run as container apps on the Consumption
+plan, and each scan runs in its own job container that exists only while the
+scan runs. PostgreSQL, Valkey and Neo4j stay on the existing VM, which becomes
+a small always-on data host. The web app stays on Vercel.
 
-It runs in Central India. Free Trial subscriptions cannot create PostgreSQL
-Flexible Server in South India (`az postgres flexible-server list-skus`
-reports the restriction), and the database must sit in the same region as
-the apps. A VNet peered with the VM's network carries the data copy.
+The databases stay on the VM because Free Trial subscriptions are refused
+PostgreSQL Flexible Server: South India lists it as restricted, and Central
+India answers `SkuNotAvailable` for B1ms and B2s in every zone although
+`list-skus` offers them. Moving to a managed
+server later means a `pg_dump`/`pg_restore` and a new `data_host` in
+`aca/context.json`; nothing else changes.
+
+The environment sits in South India in the VM's own VNet (subnet `aca`), so the
+apps reach the databases at the VM's private address with no peering and no
+cross-region latency.
 
 | Piece | Where | Size | Always on |
 | --- | --- | --- | --- |
@@ -16,28 +22,23 @@ the apps. A VNet peered with the VM's network carries the data copy.
 | Light worker + beat (`cloudsneeker-worker-light`) | container app | 0.75 vCPU, 1.5 GiB, exactly 1 | yes |
 | Scans (`cloudsneeker-scan-job`) | event job, one per queued message | 4 vCPU, 8 GiB, up to 5 at once | no |
 | MCP server (`cloudsneeker-mcp`) | container app, public HTTPS | 0.5 vCPU, 1 GiB, 0 to 2 | no |
-| Valkey (`cloudsneeker-valkey`) | container app, internal TCP | 0.25 vCPU, 0.5 GiB | yes |
-| Neo4j (`cloudsneeker-neo4j`) | container app, internal TCP | 1 vCPU, 2 GiB | yes |
-| PostgreSQL 16 Flexible Server | private subnet | Burstable B2s, 32 GB, 7-day backups | yes |
-| Scan outputs, CVE database | Azure Files `output`, `vulndb` (VNet only) | 200 GB and 20 GB quota | â€” |
-| Images | Azure Container Registry Basic | â€” | â€” |
-| Logs | Log Analytics, 0.5 GB/day cap, 30 days | â€” | â€” |
+| PostgreSQL 16, Valkey, Neo4j | the VM (`aca/vm-data.yml`), private address only | resize to B2ms after the switch | yes |
+| Scan outputs, CVE database | Azure Files `output`, `vulndb` (VNet only) | 200 GB and 20 GB quota | — |
+| Images | Azure Container Registry Basic | — | — |
+| Logs | Log Analytics, 0.5 GB/day cap, 30 days | — | — |
 
 The environment uses only the Consumption workload profile, so no plan
-management fee applies (that fee covers Dedicated profiles, private endpoints
-and planned maintenance). Estimated cost at December 2026 usage (about 40
-scan-hours a month): $160 to $270 a month, most of it PostgreSQL and the
-always-on API. The scan job's queue rules watch each heavy queue's default
+management fee applies. The VM keeps its nightly PostgreSQL backup to blob
+storage. The scan job's queue rules watch each heavy queue's default
 (priority 6) and priority 0 Redis lists, because Celery uses kombu priority
 lists.
 
 Known limits:
 - A scan gets at most 8 GiB, the Consumption maximum. A larger scan is killed
   and marked failed by the orphan-scan sweep.
-- Neo4j keeps graphs on its container disk, so Attack Paths empties after a
-  restart until the next AWS scan.
-- Valkey keeps the queue in memory, so a restart drops queued tasks. Beat
-  re-sends scheduled ones, and the stale-run sweep fails the rest after a day.
+- The VM must stay on: the nightly pause skips once
+  `CLOUDSNEEKER_DEPLOY_TARGET=aca` is set.
+- Valkey has no password; only the VNet can reach it (see `vm-data.yml`).
 - The API has a new host name, so Google/GitHub OAuth apps and any tenant's
   SAML settings need the new callback URL.
 
@@ -50,7 +51,6 @@ production `.env` and the images never leave it.
 az provider register -n Microsoft.App --wait
 az provider register -n Microsoft.OperationalInsights --wait
 az provider register -n Microsoft.ContainerRegistry --wait
-az provider register -n Microsoft.DBforPostgreSQL --wait
 vm_id=$(az vm show -g cloudsneeker-in-rg -n cloudsneeker --query identity.principalId -o tsv)
 az role assignment create --assignee-object-id "$vm_id" --assignee-principal-type ServicePrincipal \
   --role Owner --scope "$(az group show -n cloudsneeker-in-rg --query id -o tsv)"
@@ -75,14 +75,14 @@ az lock create -g cloudsneeker-in-rg -n cloudsneeker-no-delete --lock-type CanNo
 curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash   # once
 az login --identity
 tag=$(sudo docker images cloudsneeker/api --format '{{.Tag}}' | head -1)
-TAG=$tag bash aca/provision.sh        # network, registry, storage, PostgreSQL, environment
+TAG=$tag bash aca/provision.sh        # subnet, registry, storage, environment
 bash aca/migrate.sh sync              # copy scan outputs while the site is up (about 84 GB)
 ```
 
-## Switch over (30 to 60 minutes of downtime)
+## Switch over (about 15 minutes of downtime)
 
 ```bash
-bash aca/migrate.sh cutover           # stops the VM app, final copy, database copy, row counts
+bash aca/migrate.sh cutover           # stops the VM app, final copy, opens the databases to the VNet
 ci=$(az ad sp show --id <AZURE_CLIENT_ID repository variable> --query id -o tsv)
 TAG=$tag CI_PRINCIPAL_ID=$ci bash aca/apps.sh
 host=$(python3 -c 'import json;print(json.load(open("aca/context.json"))["api_host"])')
@@ -99,20 +99,24 @@ Then:
    `CLOUDSNEEKER_ACR_NAME=<acr_name from context.json>`,
    `CLOUDSNEEKER_API_HOST=$host`. Pushes to `main` now build, scan, push and
    roll out to Container Apps; the VM deploy and the VM schedule skip.
-4. Deallocate the VM: `az vm deallocate -g cloudsneeker-in-rg -n cloudsneeker`.
+4. Shrink the VM to the data host size (a few minutes of downtime), from
+   Cloud Shell: `az vm deallocate -g cloudsneeker-in-rg -n cloudsneeker`,
+   `az vm resize -g cloudsneeker-in-rg -n cloudsneeker --size Standard_B2ms`,
+   `az vm start -g cloudsneeker-in-rg -n cloudsneeker`. The data services
+   restart on their own.
 
 ## Settings changes later
 
-The `.env` on the VM disk was the source for the app secrets. After the VM is
-gone, change a value with
-`az containerapp secret set` or `az containerapp update --set-env-vars`, on
-every app that uses it, or start the VM and re-run `apps.sh`.
+The `.env` on the VM is the source for the app secrets. Change a value there
+and re-run `TAG=<current tag> bash aca/apps.sh`, or use
+`az containerapp secret set` / `az containerapp update --set-env-vars` on every
+app that uses it.
 
 ## Roll back
 
-Start the VM, run `docker compose -f docker-compose.yml -f vm/compose.yml start`
-in `cloudsneeker/deploy`, point the Vercel variables and
-`CLOUDSNEEKER_API_HOST` back at the VM host, and delete
-`CLOUDSNEEKER_DEPLOY_TARGET`. Data written on Container Apps after the switch
-stays in the Flexible Server; copy it back with `pg_dump` before rolling back
-if it matters.
+The data never moved, so: run
+`docker compose -f docker-compose.yml -f vm/compose.yml up -d` in
+`cloudsneeker/deploy` on the VM (resize it back to D4as_v5 first if it was
+shrunk), point the Vercel variables and `CLOUDSNEEKER_API_HOST` back at the VM
+host, delete `CLOUDSNEEKER_DEPLOY_TARGET`, and scale the container apps to zero
+or delete them. Reports written on Container Apps are in the `output` share.

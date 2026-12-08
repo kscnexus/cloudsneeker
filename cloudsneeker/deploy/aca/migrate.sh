@@ -1,38 +1,31 @@
 #!/usr/bin/env bash
-# Move the VM's data into the Container Apps platform built by provision.sh.
+# Hand the VM's app over to the Container Apps platform built by provision.sh.
 #
 #   bash aca/migrate.sh sync      # copy scan outputs to Azure Files; site stays up
-#   bash aca/migrate.sh cutover   # stop the VM app, final copy, copy the database
+#   bash aca/migrate.sh cutover   # stop the VM app, final copy, open the databases
 #
 # Runs on the VM from cloudsneeker/deploy, signed in with `az login --identity`.
-# `cutover` stops the API, workers and MCP on the VM (PostgreSQL keeps running
-# for the dump) and leaves them stopped: from then on Container Apps serves the
-# data. Nothing on the VM is deleted, so `docker compose ... start` rolls back.
+# The databases do not move: `cutover` stops the API, workers, MCP and Caddy on
+# the VM and republishes PostgreSQL, Valkey and Neo4j on the VM's private
+# address for the apps. Nothing is deleted, so rolling back is
+# `docker compose -f docker-compose.yml -f vm/compose.yml up -d`.
 set -euo pipefail
 export MSYS2_ARG_CONV_EXCL="/subscriptions"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DEPLOY="$(cd "$HERE/.." && pwd)"
-ENV_FILE="${ENV_FILE:-$DEPLOY/.env}"
 CONTEXT="$HERE/context.json"
 MOUNT=/mnt/cloudsneeker-output
 OUTPUT_VOLUME="${OUTPUT_VOLUME:-deploy_output}"
 STEP="${1:?usage: migrate.sh sync|cutover}"
 
 ctx() { python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$CONTEXT" "$1"; }
-envval() {
-  grep -E "^$1=" "$ENV_FILE" | head -1 | cut -d= -f2- |
-    sed -E "s/^\"(.*)\"\$/\\1/; s/^'(.*)'\$/\\1/"
-}
 dc() { (cd "$DEPLOY" && docker compose -f docker-compose.yml -f vm/compose.yml "$@"); }
 log() { printf '\n==> %s\n' "$*"; }
 
 RG="$(ctx resource_group)"
 STORAGE="$(ctx storage_account)"
-PG_HOST="$(ctx postgres_host)"
-DB="$(envval POSTGRES_DB)"
-ADMIN="$(envval POSTGRES_ADMIN_USER)"
-APP_USER="$(envval POSTGRES_USER)"
+DATA_HOST="$(ctx data_host)"
 
 mount_share() {
   mountpoint -q "$MOUNT" && return
@@ -57,78 +50,20 @@ sync_outputs() {
   sudo rsync -rt --info=stats1 "$source/" "$MOUNT/"
 }
 
-# Runs a client command inside the VM's postgres container against the new server.
-remote() {
-  local envfile
-  envfile="$(mktemp)"
-  chmod 600 "$envfile"
-  printf 'PGHOST=%s\nPGUSER=%s\nPGPASSWORD=%s\nPGSSLMODE=require\n' \
-    "$PG_HOST" "$ADMIN" "$(envval POSTGRES_ADMIN_PASSWORD)" >"$envfile"
-  local status=0
-  dc exec -T --env-file "$envfile" postgres "$@" || status=$?
-  rm -f "$envfile"
-  return $status
-}
-
-count() {  # count <psql-target-args...>
-  "$@" -At -c "select (select count(*) from tenants), (select count(*) from scans),
-    (select count(*) from providers), (select count(*) from cloudsneeker_trivy_runs)"
-}
-
 case "$STEP" in
   sync)
     sync_outputs
     ;;
   cutover)
-    log "Checking the new server's admin bypasses row-level security"
-    bypass="$(remote psql -d postgres -At -c "select rolbypassrls from pg_roles where rolname = current_user")"
-    [[ "$bypass" == "t" ]] || { echo "Admin $ADMIN lacks BYPASSRLS on $PG_HOST; stopping." >&2; exit 1; }
-    tables="$(remote psql -d postgres -At -c "select count(*) from pg_database where datname = '$DB'")"
-    if [[ "$tables" != "0" ]]; then
-      existing="$(remote psql -d "$DB" -At -c "select count(*) from pg_tables where schemaname = 'public'")"
-      if [[ "$existing" != "0" && "${FORCE:-}" != "1" ]]; then
-        echo "$DB on $PG_HOST already has $existing tables; set FORCE=1 to replace it." >&2
-        exit 1
-      fi
-    fi
-
     sync_outputs
-
-    log "Stopping the VM app (PostgreSQL keeps running for the dump)"
+    log "Stopping the VM app (the databases keep running)"
     dc stop cloudsneeker-api cloudsneeker-worker cloudsneeker-worker-light \
-      cloudsneeker-worker-beat cloudsneeker-mcp
+      cloudsneeker-worker-beat cloudsneeker-mcp caddy
     sync_outputs
-
-    log "Dumping $DB"
-    # shellcheck disable=SC2016 # expands inside the postgres container
-    dc exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f /tmp/aca-migrate.dump'
-
-    log "Preparing $DB on $PG_HOST"
-    remote psql -d postgres -v ON_ERROR_STOP=1 -v app="$APP_USER" -v pw="$(envval POSTGRES_PASSWORD)" \
-      -v db="$DB" -v admin="$ADMIN" <<'SQL'
-SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'app', :'pw')
-  WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'app') \gexec
-SELECT format('ALTER ROLE %I PASSWORD %L', :'app', :'pw') \gexec
-SELECT format('DROP DATABASE IF EXISTS %I', :'db') \gexec
-SELECT format('CREATE DATABASE %I OWNER %I', :'db', :'admin') \gexec
-SELECT format('GRANT CONNECT ON DATABASE %I TO %I', :'db', :'app') \gexec
-SQL
-
-    log "Restoring (several minutes)"
-    # Managed PostgreSQL refuses a few owner-only statements (extension
-    # comments); the row counts below decide whether the copy is good.
-    remote pg_restore -d "$DB" --no-owner --no-comments --role="$ADMIN" -j 4 /tmp/aca-migrate.dump ||
-      log "pg_restore reported errors; checking the row counts"
-    dc exec -T postgres rm -f /tmp/aca-migrate.dump
-
-    log "Comparing row counts (tenants, scans, providers, trivy runs)"
-    # shellcheck disable=SC2016 # expands inside the postgres container
-    before="$(count dc exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" "$@"' _)"
-    after="$(count remote psql -d "$DB")"
-    echo "VM:  $before"
-    echo "New: $after"
-    [[ "$before" == "$after" ]] || { echo "Counts differ; do not switch over." >&2; exit 1; }
-    log "Database copied. Next: TAG=<tag> bash aca/apps.sh"
+    log "Publishing PostgreSQL, Valkey and Neo4j on $DATA_HOST"
+    (cd "$DEPLOY" && DATA_HOST="$DATA_HOST" docker compose -f docker-compose.yml \
+      -f vm/compose.yml -f aca/vm-data.yml up -d --no-deps postgres valkey neo4j)
+    log "Next: TAG=<tag> bash aca/apps.sh"
     ;;
   *)
     echo "usage: migrate.sh sync|cutover" >&2

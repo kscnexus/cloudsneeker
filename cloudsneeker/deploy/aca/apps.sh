@@ -24,9 +24,8 @@ SPECS="$(mktemp -d)"
 trap 'rm -rf "$SPECS"' EXIT
 python3 "$HERE/aca_spec.py" --env "$ENV_FILE" --context "$CONTEXT" --tag "$TAG" --out "$SPECS" >/dev/null
 
-# Dependencies first: the API and workers expect Valkey and Neo4j to answer.
-ORDER=(cloudsneeker-valkey cloudsneeker-neo4j cloudsneeker-api cloudsneeker-worker-light
-  cloudsneeker-mcp cloudsneeker-scan-job)
+# The API first: it runs the migrations the workers expect.
+ORDER=(cloudsneeker-api cloudsneeker-worker-light cloudsneeker-mcp cloudsneeker-scan-job)
 WANTED=("$@")
 [[ ${#WANTED[@]} -gt 0 ]] || WANTED=("${ORDER[@]}")
 

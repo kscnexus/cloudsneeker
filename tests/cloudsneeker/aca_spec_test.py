@@ -1,4 +1,4 @@
-"""Container Apps specs keep secrets out of plain env and wake scan jobs on every queue."""
+"""Container Apps specs keep secrets out of plain env, use the VM's databases, and wake scan jobs on every queue."""
 
 import importlib.util
 from pathlib import Path
@@ -16,7 +16,7 @@ CTX = {
     "environment_id": "/subscriptions/s/env",
     "identity_id": "/subscriptions/s/identity",
     "acr_server": "csacr.azurecr.io",
-    "postgres_host": "pg.private.postgres.database.azure.com",
+    "data_host": "10.20.1.4",
     "api_host": "cloudsneeker-api.example.southindia.azurecontainerapps.io",
 }
 DOTENV = {
@@ -65,8 +65,8 @@ def test_secret_values_only_appear_as_container_app_secrets():
 def test_browser_settings_stay_out_and_hosts_point_at_the_new_platform():
     env = _env(_specs()["cloudsneeker-api"])
     assert "AUTH_SECRET" not in env
-    assert env["POSTGRES_HOST"]["value"] == CTX["postgres_host"]
-    assert env["PGSSLMODE"]["value"] == "require"
+    for key in ("POSTGRES_HOST", "VALKEY_HOST", "NEO4J_HOST"):
+        assert env[key]["value"] == CTX["data_host"]
     assert (
         env["SOCIAL_GITHUB_OAUTH_CALLBACK_URL"]["value"]
         == f"https://{CTX['api_host']}/cb"
@@ -78,6 +78,9 @@ def test_scan_job_wakes_for_every_heavy_queue_and_priority_list():
     job = _specs()["cloudsneeker-scan-job"]
     rules = job["properties"]["configuration"]["eventTriggerConfig"]["scale"]["rules"]
     lists = {rule["metadata"]["listName"] for rule in rules}
+    assert {rule["metadata"]["address"] for rule in rules} == {
+        f"{CTX['data_host']}:6379"
+    }
     for queue in ("scans", "scan-reports", "compliance", "attack-paths-scans"):
         assert queue in lists  # priority 0
         assert f"{queue}\x06\x166" in lists  # default priority 6 (kombu)
@@ -86,6 +89,15 @@ def test_scan_job_wakes_for_every_heavy_queue_and_priority_list():
     assert {"name": "CLOUDSNEEKER_WORKER_ONE_SHOT", "value": "1"} in (
         job["properties"]["template"]["containers"][0]["env"]
     )
+
+
+def test_databases_are_not_container_apps():
+    assert set(_specs()) == {
+        "cloudsneeker-api",
+        "cloudsneeker-worker-light",
+        "cloudsneeker-mcp",
+        "cloudsneeker-scan-job",
+    }
 
 
 def test_beat_runs_in_exactly_one_light_worker():
