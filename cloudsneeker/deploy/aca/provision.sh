@@ -147,7 +147,7 @@ if ! exists az postgres flexible-server show -g "$RG" -n "$PG"; then
     --tier Burstable --sku-name "$PG_SKU" --storage-size "$PG_STORAGE_GB" --version 16 \
     --admin-user "$PG_ADMIN" --admin-password "$(envval POSTGRES_ADMIN_PASSWORD)" \
     --vnet "$VNET" --subnet pg --private-dns-zone "$PG.private.postgres.database.azure.com" \
-    --backup-retention 7 --high-availability Disabled --tags "${TAGS[@]}" --yes -o none
+    --backup-retention 7 --tags "${TAGS[@]}" --yes -o none
 fi
 # The VM resolves the server's private name through the same zone.
 zone="$PG.private.postgres.database.azure.com"
