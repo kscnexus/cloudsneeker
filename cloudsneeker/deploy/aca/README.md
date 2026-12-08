@@ -5,6 +5,11 @@ in its own job container that exists only while the scan runs. The web app
 stays on Vercel. This replaces the single VM (`../vm`), which stays
 deallocated as the rollback host for two weeks after the switch.
 
+It runs in Central India. Free Trial subscriptions cannot create PostgreSQL
+Flexible Server in South India (`az postgres flexible-server list-skus`
+reports the restriction), and the database must sit in the same region as
+the apps. A VNet peered with the VM's network carries the data copy.
+
 | Piece | Where | Size | Always on |
 | --- | --- | --- | --- |
 | API (`cloudsneeker-api`) | container app, public HTTPS | 1 vCPU, 2 GiB, 1 to 3 replicas | yes |
@@ -53,7 +58,16 @@ az role assignment create --assignee-object-id "$vm_id" --assignee-principal-typ
 
 Owner (not Contributor) is needed because the scripts give the app identity
 AcrPull and the GitHub identity its deploy rights. Remove the VM's assignment
-after the switch.
+after the switch. The resource group's `cloudsneeker-no-delete` lock blocks
+deleting a role assignment, so lift it for that one command:
+
+```bash
+az lock delete -g cloudsneeker-in-rg -n cloudsneeker-no-delete
+az role assignment delete --assignee "$vm_id" --role Owner \
+  --scope "$(az group show -n cloudsneeker-in-rg --query id -o tsv)"
+az lock create -g cloudsneeker-in-rg -n cloudsneeker-no-delete --lock-type CanNotDelete \
+  --notes "Remove before deleting the deployment"
+```
 
 ## Build it (on the VM, from `~/cloudsneeker/cloudsneeker/deploy`)
 

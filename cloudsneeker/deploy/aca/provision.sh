@@ -8,9 +8,11 @@
 #   az login --identity
 #   TAG=<image tag already built on this VM> bash aca/provision.sh
 #
-# Creates in the VM's resource group and VNet (safe to re-run; existing
-# resources are left as they are):
-#   - subnets: aca (/23, Container Apps) and pg (/26, PostgreSQL), both private
+# Creates in the VM's resource group (safe to re-run; existing resources are
+# left as they are), in Central India by default because Free Trial
+# subscriptions may not create PostgreSQL Flexible Server in South India:
+#   - VNet with subnets aca (/23, Container Apps) and pg (/26, PostgreSQL),
+#     peered with the VM's VNet so the VM can copy data in privately
 #   - Log Analytics workspace with a 0.5 GB/day cap and 30-day retention
 #   - container registry (Basic), and the api/mcp images from this VM plus the
 #     pinned Valkey and Neo4j images
@@ -31,11 +33,13 @@ DEPLOY="$(cd "$HERE/.." && pwd)"
 ENV_FILE="${ENV_FILE:-$DEPLOY/.env}"
 : "${TAG:?set TAG to the image tag built on this VM (docker images cloudsneeker/api)}"
 RG="${RG:-cloudsneeker-in-rg}"
-LOCATION="${LOCATION:-southindia}"
-VNET="${VNET:-cloudsneeker-vnet}"
+LOCATION="${LOCATION:-centralindia}"
+VNET="${VNET:-cloudsneeker-aca-vnet}"
+VNET_PREFIX="${VNET_PREFIX:-10.30.0.0/16}"
+ACA_PREFIX="${ACA_PREFIX:-10.30.0.0/23}"
+PG_PREFIX="${PG_PREFIX:-10.30.2.0/26}"
+VM_VNET="${VM_VNET:-cloudsneeker-vnet}"
 VM_SUBNET="${VM_SUBNET:-app}"
-ACA_PREFIX="${ACA_PREFIX:-10.20.2.0/23}"
-PG_PREFIX="${PG_PREFIX:-10.20.4.0/26}"
 PG_SKU="${PG_SKU:-Standard_B2s}"
 PG_STORAGE_GB="${PG_STORAGE_GB:-32}"
 OUTPUT_QUOTA_GB="${OUTPUT_QUOTA_GB:-200}"
@@ -59,7 +63,16 @@ ENV_NAME="${ENV_NAME:-cloudsneeker-env}"
 IDENTITY="${IDENTITY:-cloudsneeker-apps}"
 PG_ADMIN="$(envval POSTGRES_ADMIN_USER)"
 
-log "Subnets in $VNET"
+log "VNet $VNET in $LOCATION, peered with $VM_VNET"
+exists az network vnet show -g "$RG" -n "$VNET" ||
+  az network vnet create -g "$RG" -n "$VNET" -l "$LOCATION" \
+    --address-prefixes "$VNET_PREFIX" --tags "${TAGS[@]}" -o none
+exists az network vnet peering show -g "$RG" --vnet-name "$VNET" -n to-vm ||
+  az network vnet peering create -g "$RG" --vnet-name "$VNET" -n to-vm \
+    --remote-vnet "$VM_VNET" --allow-vnet-access -o none
+exists az network vnet peering show -g "$RG" --vnet-name "$VM_VNET" -n to-aca ||
+  az network vnet peering create -g "$RG" --vnet-name "$VM_VNET" -n to-aca \
+    --remote-vnet "$VNET" --allow-vnet-access -o none
 exists az network vnet subnet show -g "$RG" --vnet-name "$VNET" -n aca ||
   az network vnet subnet create -g "$RG" --vnet-name "$VNET" -n aca \
     --address-prefixes "$ACA_PREFIX" --delegations Microsoft.App/environments \
@@ -68,11 +81,12 @@ exists az network vnet subnet show -g "$RG" --vnet-name "$VNET" -n pg ||
   az network vnet subnet create -g "$RG" --vnet-name "$VNET" -n pg \
     --address-prefixes "$PG_PREFIX" \
     --delegations Microsoft.DBforPostgreSQL/flexibleServers -o none
-# The VM copies scan outputs into the share during migrate.sh.
-az network vnet subnet update -g "$RG" --vnet-name "$VNET" -n "$VM_SUBNET" \
+# The VM copies scan outputs into the share during migrate.sh (South and
+# Central India are paired regions, so its storage service endpoint applies).
+az network vnet subnet update -g "$RG" --vnet-name "$VM_VNET" -n "$VM_SUBNET" \
   --service-endpoints Microsoft.Storage -o none
 ACA_SUBNET_ID="$(az network vnet subnet show -g "$RG" --vnet-name "$VNET" -n aca --query id -o tsv)"
-VM_SUBNET_ID="$(az network vnet subnet show -g "$RG" --vnet-name "$VNET" -n "$VM_SUBNET" --query id -o tsv)"
+VM_SUBNET_ID="$(az network vnet subnet show -g "$RG" --vnet-name "$VM_VNET" -n "$VM_SUBNET" --query id -o tsv)"
 
 log "Log Analytics $LAW (0.5 GB/day cap)"
 exists az monitor log-analytics workspace show -g "$RG" -n "$LAW" ||
@@ -133,6 +147,11 @@ if ! exists az postgres flexible-server show -g "$RG" -n "$PG"; then
     --vnet "$VNET" --subnet pg --private-dns-zone "$PG.private.postgres.database.azure.com" \
     --backup-retention 7 --high-availability Disabled --tags "${TAGS[@]}" --yes -o none
 fi
+# The VM resolves the server's private name through the same zone.
+zone="$PG.private.postgres.database.azure.com"
+exists az network private-dns link vnet show -g "$RG" -z "$zone" -n vm-vnet ||
+  az network private-dns link vnet create -g "$RG" -z "$zone" -n vm-vnet \
+    -v "$(az network vnet show -g "$RG" -n "$VM_VNET" --query id -o tsv)" -e false -o none
 az postgres flexible-server parameter set -g "$RG" -s "$PG" -n azure.extensions \
   --value HSTORE,PG_TRGM -o none
 PG_HOST="$(az postgres flexible-server show -g "$RG" -n "$PG" --query fullyQualifiedDomainName -o tsv)"
