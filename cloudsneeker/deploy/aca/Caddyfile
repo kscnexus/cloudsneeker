@@ -1,0 +1,28 @@
+# The VM's entry point after the switch to Container Apps: the old API host
+# name keeps working (Vercel, OAuth callbacks, SAML) and is forwarded to the
+# container apps. migrate.sh cutover puts this file in place of vm/Caddyfile.
+# Once Vercel and the identity providers use the Container Apps hosts, set
+# "public_host" in aca/context.json, re-run apps.sh and stop Caddy.
+
+{$CLOUDSNEEKER_API_HOST} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	handle /mcp* {
+		reverse_proxy https://{$ACA_MCP_HOST} {
+			header_up Host {upstream_hostport}
+		}
+	}
+
+	handle {
+		reverse_proxy https://{$ACA_API_HOST} {
+			header_up Host {upstream_hostport}
+		}
+	}
+}

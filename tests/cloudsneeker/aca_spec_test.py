@@ -63,7 +63,11 @@ def test_secret_values_only_appear_as_container_app_secrets():
 
 
 def test_browser_settings_stay_out_and_hosts_point_at_the_new_platform():
-    env = _env(_specs()["cloudsneeker-api"])
+    env = _env(
+        aca_spec.build(DOTENV, {**CTX, "public_host": CTX["api_host"]}, "t")[
+            "cloudsneeker-api"
+        ]
+    )
     assert "AUTH_SECRET" not in env
     for key in ("POSTGRES_HOST", "VALKEY_HOST", "NEO4J_HOST"):
         assert env[key]["value"] == CTX["data_host"]
@@ -72,6 +76,17 @@ def test_browser_settings_stay_out_and_hosts_point_at_the_new_platform():
         == f"https://{CTX['api_host']}/cb"
     )
     assert CTX["api_host"] in env["DJANGO_ALLOWED_HOSTS"]["value"]
+
+
+def test_old_host_stays_public_until_switched():
+    env = _env(_specs()["cloudsneeker-api"])
+    assert env["CLOUDSNEEKER_API_HOST"]["value"] == "old.cloudapp.azure.com"
+    assert (
+        env["SOCIAL_GITHUB_OAUTH_CALLBACK_URL"]["value"]
+        == "https://old.cloudapp.azure.com/cb"
+    )
+    allowed = env["DJANGO_ALLOWED_HOSTS"]["value"].split(",")
+    assert {CTX["api_host"], "old.cloudapp.azure.com"} <= set(allowed)
 
 
 def test_scan_job_wakes_for_every_heavy_queue_and_priority_list():

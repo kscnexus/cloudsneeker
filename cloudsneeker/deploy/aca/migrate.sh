@@ -5,9 +5,10 @@
 #   bash aca/migrate.sh cutover   # stop the VM app, final copy, open the databases
 #
 # Runs on the VM from cloudsneeker/deploy, signed in with `az login --identity`.
-# The databases do not move: `cutover` stops the API, workers, MCP and Caddy on
-# the VM and republishes PostgreSQL, Valkey and Neo4j on the VM's private
-# address for the apps. Nothing is deleted, so rolling back is
+# The databases do not move: `cutover` stops the API, workers and MCP on the
+# VM, republishes PostgreSQL, Valkey and Neo4j on the VM's private address for
+# the apps, and points Caddy at the container apps (aca/Caddyfile), so the old
+# API host keeps working. Nothing is deleted, so rolling back is
 # `docker compose -f docker-compose.yml -f vm/compose.yml up -d`.
 set -euo pipefail
 export MSYS2_ARG_CONV_EXCL="/subscriptions"
@@ -58,11 +59,12 @@ case "$STEP" in
     sync_outputs
     log "Stopping the VM app (the databases keep running)"
     dc stop cloudsneeker-api cloudsneeker-worker cloudsneeker-worker-light \
-      cloudsneeker-worker-beat cloudsneeker-mcp caddy
+      cloudsneeker-worker-beat cloudsneeker-mcp
     sync_outputs
-    log "Publishing PostgreSQL, Valkey and Neo4j on $DATA_HOST"
-    (cd "$DEPLOY" && DATA_HOST="$DATA_HOST" docker compose -f docker-compose.yml \
-      -f vm/compose.yml -f aca/vm-data.yml up -d --no-deps postgres valkey neo4j)
+    log "Publishing the databases on $DATA_HOST; Caddy forwards to Container Apps"
+    (cd "$DEPLOY" && DATA_HOST="$DATA_HOST" ACA_API_HOST="$(ctx api_host)" \
+      ACA_MCP_HOST="$(ctx mcp_host)" docker compose -f docker-compose.yml \
+      -f vm/compose.yml -f aca/vm-data.yml up -d --no-deps postgres valkey neo4j caddy)
     log "Next: TAG=<tag> bash aca/apps.sh"
     ;;
   *)

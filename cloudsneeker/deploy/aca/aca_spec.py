@@ -20,7 +20,7 @@ from pathlib import Path
 DROP = re.compile(
     r"^(AUTH_|UI_|NEXT_PUBLIC_|CLOUDSNEEKER_(UI|API|MCP)_VERSION$|CLOUDSNEEKER_REGISTRY$|RSS_FEED_SOURCES$)"
 )
-SECRET = re.compile(r"(PASSWORD|SECRET|_KEY|TOKEN|DSN)")
+SECRET = re.compile(r"(PASSWORD|SECRET|_KEY|TOKEN|(^|_)DSN$)")  # not the DSN in "cloudsneeker"
 
 OUTPUT_DIR = "/tmp/prowler_api_output"
 VULN_DB_DIR = "/var/cache/cloudsneeker/vuln-db"
@@ -67,7 +67,10 @@ def env_block(values: dict[str, str]) -> tuple[list[dict], list[dict]]:
 
 def backend_env(dotenv: dict[str, str], ctx: dict) -> dict[str, str]:
     values = {k: v for k, v in dotenv.items() if not DROP.match(k)}
-    api_url = f"https://{ctx['api_host']}"
+    # The host browsers and OAuth providers use. Until Vercel points at the
+    # Container Apps host, the VM's Caddy forwards the old name (aca/Caddyfile).
+    public = ctx.get("public_host") or dotenv.get("CLOUDSNEEKER_API_HOST") or ctx["api_host"]
+    api_url = f"https://{public}"
     values.update(
         {
             # PostgreSQL, Valkey and Neo4j stay on the VM, on its private address.
@@ -77,10 +80,10 @@ def backend_env(dotenv: dict[str, str], ctx: dict) -> dict[str, str]:
             "VALKEY_PORT": "6379",
             "NEO4J_HOST": ctx["data_host"],
             "NEO4J_PORT": "7687",
-            "CLOUDSNEEKER_API_HOST": ctx["api_host"],
+            "CLOUDSNEEKER_API_HOST": public,
             "API_BASE_URL": f"{api_url}/api/v1",
             "DJANGO_ALLOWED_HOSTS": ",".join(
-                h for h in (ctx["api_host"], "localhost", "127.0.0.1") if h
+                dict.fromkeys(h for h in (ctx["api_host"], public, "localhost", "127.0.0.1") if h)
             ),
             "DJANGO_TMP_OUTPUT_DIRECTORY": OUTPUT_DIR,
             "CLOUDSNEEKER_VULN_DB_CACHE_DIR": VULN_DB_DIR,
@@ -89,7 +92,7 @@ def backend_env(dotenv: dict[str, str], ctx: dict) -> dict[str, str]:
     )
     for key in ("SOCIAL_GOOGLE_OAUTH_CALLBACK_URL", "SOCIAL_GITHUB_OAUTH_CALLBACK_URL", "SAML_SSO_CALLBACK_URL"):
         if values.get(key) and dotenv.get("CLOUDSNEEKER_API_HOST"):
-            values[key] = values[key].replace(dotenv["CLOUDSNEEKER_API_HOST"], ctx["api_host"])
+            values[key] = values[key].replace(dotenv["CLOUDSNEEKER_API_HOST"], public)
     return values
 
 

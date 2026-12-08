@@ -21,3 +21,12 @@ services:
     ports: !override
       - "127.0.0.1:7687:7687"
       - "${DATA_HOST:?}:7687:7687"
+
+  caddy:
+    volumes: !override
+      - ./aca/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./_data/caddy:/data
+    environment:
+      ACA_API_HOST: ${ACA_API_HOST:?}
+      ACA_MCP_HOST: ${ACA_MCP_HOST:?}
+    depends_on: !reset []
