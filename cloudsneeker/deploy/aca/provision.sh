@@ -142,19 +142,24 @@ exists az storage share-rm show -g "$RG" --storage-account "$STORAGE" -n vulndb 
 STORAGE_KEY="$(az storage account keys list -g "$RG" -n "$STORAGE" --query '[0].value' -o tsv)"
 
 log "PostgreSQL $PG ($PG_SKU, private access)"
-# Azure rejects a zone named after the server itself.
+# The CLI only takes a zone that already exists (its error for a missing one
+# blames the name). Both VNets resolve the server's private name through it.
 zone="cloudsneeker.private.postgres.database.azure.com"
+exists az network private-dns zone show -g "$RG" -n "$zone" ||
+  az network private-dns zone create -g "$RG" -n "$zone" --tags "${TAGS[@]}" -o none
+for link in "aca-vnet:$VNET" "vm-vnet:$VM_VNET"; do
+  exists az network private-dns link vnet show -g "$RG" -z "$zone" -n "${link%%:*}" ||
+    az network private-dns link vnet create -g "$RG" -z "$zone" -n "${link%%:*}" \
+      -v "$(az network vnet show -g "$RG" -n "${link#*:}" --query id -o tsv)" -e false -o none
+done
 if ! exists az postgres flexible-server show -g "$RG" -n "$PG"; then
   az postgres flexible-server create -g "$RG" -n "$PG" -l "$LOCATION" \
     --tier Burstable --sku-name "$PG_SKU" --storage-size "$PG_STORAGE_GB" --version 16 \
     --admin-user "$PG_ADMIN" --admin-password "$(envval POSTGRES_ADMIN_PASSWORD)" \
-    --vnet "$VNET" --subnet pg --private-dns-zone "$zone" \
+    --vnet "$VNET" --subnet pg \
+    --private-dns-zone "$(az network private-dns zone show -g "$RG" -n "$zone" --query id -o tsv)" \
     --backup-retention 7 --tags "${TAGS[@]}" --yes -o none
 fi
-# The VM resolves the server's private name through the same zone.
-exists az network private-dns link vnet show -g "$RG" -z "$zone" -n vm-vnet ||
-  az network private-dns link vnet create -g "$RG" -z "$zone" -n vm-vnet \
-    -v "$(az network vnet show -g "$RG" -n "$VM_VNET" --query id -o tsv)" -e false -o none
 az postgres flexible-server parameter set -g "$RG" -s "$PG" -n azure.extensions \
   --value HSTORE,PG_TRGM -o none
 PG_HOST="$(az postgres flexible-server show -g "$RG" -n "$PG" --query fullyQualifiedDomainName -o tsv)"
