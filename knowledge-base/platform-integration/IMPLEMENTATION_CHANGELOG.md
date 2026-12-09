@@ -22,6 +22,7 @@ Branch `claude/cloudsneeker-integration-consistency-0376b7`, started from `main`
 | #8 | UI | PI-028 | Multiple Scans default pair skips scans without results; a chosen one hides the misleading table |
 | #9 | UI | PI-026 | Select all findings matching the filters (up to 500) across pages |
 | #60 | API, deploy | 2026-12-07 audit | Stuck AppSec and Custodian runs fail on a heartbeat or age (`services/stale_runs.py`, run every 5 minutes by the orphan sweep); a run starts once (`claim_run`); uploaded archives go through `safe_extract` and OpenGrep gets a minimal environment; light and heavy workers in the deploy compose; `CLOUDSNEEKER_ATTACK_PATHS_ENABLED`; one-shot worker mode for scale-to-zero scan jobs. Live 2026-12-07: both workers up, sweep results stored, live probe 132 pass / 0 fail |
+| next | API, UI | 2026-12-09 UX review item 1 | One number per metric: overall compliance is requirements passed over all requirements, pooled, ThreatScore excluded (`compliance_score`, same as Governance and each framework card); report text rounds scores half up like the score ring (`whole_percent`, fixed 36 vs 37); Overview's app findings come from `/appsec/overview` like the Application Security page; providers counted as cloud accounts apart from repositories (`iac`) and container images, across every page of providers; ⓘ tooltips (`InfoTip`, `lib/score-help.ts`) on the score ring, area tiles, compliance and account tiles; ThreatScore card says it is a risk score, not compliance |
 
 ## New Files
 

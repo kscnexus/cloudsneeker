@@ -19,7 +19,8 @@ vi.mock("@/components/scans/auto-refresh", () => ({
   AutoRefresh: () => null,
 }));
 
-describe("RiskOverviewPanel", () => {
+// Full panel render; under the commit hook's parallel run it passes 5 s.
+describe("RiskOverviewPanel", { timeout: 20_000 }, () => {
   it("shows the score, severity totals, areas, top risks and trend", () => {
     render(
       <RiskOverviewPanel
@@ -47,6 +48,13 @@ describe("RiskOverviewPanel", () => {
       within(areas).getByRole("link", { name: /Cloud Governance/ }),
     ).toHaveAttribute("href", "/governance");
     expect(within(areas).getAllByText("Not connected yet")).toHaveLength(3);
+    // Label queries: getByRole over this tree nears the 5 s timeout.
+    expect(
+      within(areas).getByLabelText("How Compliance is calculated"),
+    ).toBeInTheDocument();
+    expect(
+      within(region).getByLabelText("How the security score is calculated"),
+    ).toBeInTheDocument();
 
     expect(
       within(region).getByRole("link", {
@@ -54,7 +62,9 @@ describe("RiskOverviewPanel", () => {
       }),
     ).toHaveAttribute(
       "href",
-      expect.stringContaining("filter%5Bcheck_id__in%5D=s3_bucket_public_access"),
+      expect.stringContaining(
+        "filter%5Bcheck_id__in%5D=s3_bucket_public_access",
+      ),
     );
     expect(
       within(region).getByText("8 fewer open issues over this period."),

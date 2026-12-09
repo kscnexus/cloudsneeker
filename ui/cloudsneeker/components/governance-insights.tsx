@@ -12,14 +12,17 @@ import { STAT_TILE_TONE, StatTile } from "@/cloudsneeker/components/stat-tile";
 import { areaTriagePageHref } from "@/cloudsneeker/lib/area-findings";
 import type { ProviderFindingRow } from "@/cloudsneeker/lib/dashboard-data";
 import {
+  codeSourcesLabel,
   type ComplianceFrameworkRow,
   type ComplianceSummary,
   percentOf,
   rankFrameworksByGap,
   REMEDIATION_STATUS_LABEL,
   type RemediationProgress,
+  type SourceCounts,
 } from "@/cloudsneeker/lib/dashboards";
 import { openFindingsHref } from "@/cloudsneeker/lib/findings-links";
+import { SCORE_HELP } from "@/cloudsneeker/lib/score-help";
 import {
   TABLE_BODY_CLASS,
   TABLE_CLASS,
@@ -66,8 +69,8 @@ export interface GovernanceInsightsProps {
   frameworks: ComplianceFrameworkRow[] | null;
   compliance: ComplianceSummary | null;
   providerFindings: ProviderFindingRow[] | null;
-  /** Connected cloud accounts and sources, or null. */
-  accountCount: number | null;
+  /** Cloud accounts apart from repositories and images, or null. */
+  sourceCounts: SourceCounts | null;
   /** Cloud findings by triage state (risk decisions), or null. */
   riskDecisions: RemediationProgress | null;
 }
@@ -154,7 +157,7 @@ export const GovernanceInsights = ({
   frameworks,
   compliance,
   providerFindings,
-  accountCount,
+  sourceCounts,
   riskDecisions,
 }: GovernanceInsightsProps) => {
   const ranked = frameworks ? rankFrameworksByGap(frameworks) : [];
@@ -220,6 +223,7 @@ export const GovernanceInsights = ({
           <StatTile
             label="Compliance score"
             icon={<ShieldCheck />}
+            info={SCORE_HELP.compliance}
             tone={scoreTone(compliance?.percent ?? null)}
             value={
               compliance?.percent === null || compliance?.percent === undefined
@@ -261,8 +265,12 @@ export const GovernanceInsights = ({
         <li className="min-w-0">
           <StatTile
             label="Cloud accounts"
-            value={formatCount(accountCount)}
-            hint="Connected sources in scope"
+            value={formatCount(sourceCounts?.cloudAccounts)}
+            hint={
+              (sourceCounts && codeSourcesLabel(sourceCounts)) ||
+              "Connected sources in scope"
+            }
+            info={SCORE_HELP.sources}
             href="/providers"
           />
         </li>

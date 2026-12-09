@@ -8,7 +8,9 @@ import {
   type ActivityItem,
   appScanFindingTrend,
   buildRemediationProgress,
+  codeSourcesLabel,
   type ComplianceFrameworkRow,
+  countSources,
   dailyTrend,
   mergeActivity,
   percentOf,
@@ -111,6 +113,43 @@ describe("summarizeCompliance", () => {
 
   it("has no percent without requirements", () => {
     expect(summarizeCompliance([]).percent).toBeNull();
+  });
+});
+
+describe("countSources", () => {
+  it("counts cloud accounts apart from repositories and images", () => {
+    const counts = countSources([
+      { type: "aws", connected: true },
+      { type: "azure", connected: false },
+      { type: "iac", connected: true },
+      { type: "iac", connected: true },
+      { type: "image", connected: true },
+    ]);
+    expect(counts).toEqual({
+      cloudAccounts: 2,
+      connectedCloudAccounts: 1,
+      repositories: 2,
+      images: 1,
+    });
+  });
+});
+
+describe("codeSourcesLabel", () => {
+  const counts = { cloudAccounts: 1, connectedCloudAccounts: 1 };
+
+  it("names repositories and images with real plurals", () => {
+    expect(codeSourcesLabel({ ...counts, repositories: 160, images: 0 })).toBe(
+      "160 repositories",
+    );
+    expect(codeSourcesLabel({ ...counts, repositories: 1, images: 2 })).toBe(
+      "1 repository · 2 container images",
+    );
+  });
+
+  it("is empty without code sources", () => {
+    expect(codeSourcesLabel({ ...counts, repositories: 0, images: 0 })).toBe(
+      "",
+    );
   });
 });
 

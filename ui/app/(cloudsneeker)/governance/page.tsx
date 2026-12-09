@@ -256,7 +256,7 @@ const SSRCustodianWorkspace = async ({
             frameworks={frameworks}
             compliance={frameworks ? summarizeCompliance(frameworks) : null}
             providerFindings={providerFindings}
-            accountCount={providerCounts?.total ?? null}
+            sourceCounts={providerCounts}
             riskDecisions={buildRemediationProgress(cloudTriage)}
           />
           <section

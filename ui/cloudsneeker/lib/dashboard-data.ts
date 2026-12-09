@@ -22,7 +22,10 @@ import {
   ACTIVITY_KIND,
   type ActivityItem,
   type ComplianceFrameworkRow,
+  countSources,
   REMEDIATION_STATUS_ORDER,
+  type SourceCounts,
+  type SourceProvider,
   toActivityState,
 } from "@/cloudsneeker/lib/dashboards";
 import {
@@ -150,30 +153,32 @@ export const loadComplianceFrameworks = async (
   );
 };
 
-export interface ProviderCounts {
-  total: number;
-  connected: number;
-  byType: { type: string; count: number }[];
-}
+/** The API's largest page of providers. */
+const PROVIDER_PAGE_SIZE = 100;
+/** shortcut: stops after 2,000 providers; page on the server past that. */
+const PROVIDER_PAGE_LIMIT = 20;
 
-/** Connected cloud accounts and code sources, or null. */
-export const loadProviderCounts = async (): Promise<ProviderCounts | null> => {
-  const response = await getProviders({ pageSize: 100 });
-  if (!response || !Array.isArray(response.data)) return null;
-  const byType = new Map<string, number>();
-  let connected = 0;
-  for (const provider of response.data) {
-    const type = provider.attributes.provider;
-    byType.set(type, (byType.get(type) ?? 0) + 1);
-    if (provider.attributes.connection?.connected) connected += 1;
+/** Cloud accounts and code sources (repositories, images), or null. */
+export const loadProviderCounts = async (): Promise<SourceCounts | null> => {
+  const providers: SourceProvider[] = [];
+  for (let page = 1; page <= PROVIDER_PAGE_LIMIT; page += 1) {
+    const response = await getProviders({ page, pageSize: PROVIDER_PAGE_SIZE });
+    if (!response || !Array.isArray(response.data)) return null;
+    for (const provider of response.data) {
+      providers.push({
+        type: provider.attributes.provider,
+        connected: Boolean(provider.attributes.connection?.connected),
+      });
+    }
+    const total = responseCount(response) ?? providers.length;
+    if (
+      response.data.length < PROVIDER_PAGE_SIZE ||
+      providers.length >= total
+    ) {
+      break;
+    }
   }
-  return {
-    total: responseCount(response) ?? response.data.length,
-    connected,
-    byType: Array.from(byType.entries())
-      .map(([type, count]) => ({ type, count }))
-      .sort((left, right) => right.count - left.count),
-  };
+  return countSources(providers);
 };
 
 export const loadAppTargets = async (): Promise<

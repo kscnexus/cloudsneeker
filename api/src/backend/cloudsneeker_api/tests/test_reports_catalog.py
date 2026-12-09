@@ -21,6 +21,7 @@ from cloudsneeker_api.reports.data.common import (
     CRITICAL_SCORE_CAP,
     FindingStats,
     business_impact,
+    compliance_score,
     count_noun,
     exception_label,
     grade_for,
@@ -29,6 +30,7 @@ from cloudsneeker_api.reports.data.common import (
     requirement_status,
     security_score,
     stream_mode,
+    whole_percent,
 )
 from cloudsneeker_api.reports.data.exceptions import acceptance_state
 from cloudsneeker_api.reports.data.executive import (
@@ -189,9 +191,10 @@ class TestValidateParams:
         assert filters.status_scope == scope
         assert filters.to_dict()["status_scope"] == scope
         assert validate_params(report_type, params) == params
-        assert "status_scope" in get_report_type(report_type).to_dict()["parameters"][
-            "optional"
-        ]
+        assert (
+            "status_scope"
+            in get_report_type(report_type).to_dict()["parameters"]["optional"]
+        )
 
     def test_status_scope_rejects_unknown_value(self):
         with pytest.raises(ReportParamsError, match="status_scope must be one of"):
@@ -231,9 +234,10 @@ class TestValidateParams:
         target_id = str(uuid4())
         params = validate_params(report_type, {"target_id": target_id.upper()})
         assert params["target_id"] == target_id
-        assert "target_id" in get_report_type(report_type).to_dict()["parameters"][
-            "optional"
-        ]
+        assert (
+            "target_id"
+            in get_report_type(report_type).to_dict()["parameters"]["optional"]
+        )
 
     def test_target_only_for_application_reports(self):
         with pytest.raises(ReportParamsError, match="Unknown parameter"):
@@ -266,7 +270,11 @@ class TestValidateParams:
     def test_round_trips_into_filters(self):
         params = validate_params(
             "compliance",
-            {"compliance_id": "cis", "date_from": "2026-01-01", "severity_floor": "medium"},
+            {
+                "compliance_id": "cis",
+                "date_from": "2026-01-01",
+                "severity_floor": "medium",
+            },
         )
         filters = filters_from_params(params)
         assert filters.compliance_id == "cis"
@@ -278,7 +286,9 @@ class TestValidateParams:
 
 class TestFilenameAndSchema:
     def test_filename_uses_brand_slug_and_date(self):
-        name = report_filename("cloud_posture", "pdf", datetime(2026, 10, 29, tzinfo=UTC))
+        name = report_filename(
+            "cloud_posture", "pdf", datetime(2026, 10, 29, tzinfo=UTC)
+        )
         assert name == "cloudsneeker-cloud-posture-2026-10-29.pdf"
 
     def test_filename_uses_target_name(self):
@@ -322,6 +332,56 @@ class TestFilenameAndSchema:
 
 
 class TestScoring:
+    def test_whole_percent_rounds_half_up_like_the_ui(self):
+        # Python's own formatting rounds 36.5 to 36; the UI's Math.round shows 37.
+        assert whole_percent(36.5) == 37
+        assert whole_percent(36.4) == 36
+        assert whole_percent(18.5) == 19
+
+    def test_compliance_score_pools_requirements_and_skips_threatscore(self):
+        posture = [
+            {
+                "compliance_id": "cis_5.0_aws",
+                "passed": 1,
+                "failed": 2,
+                "manual": 1,
+                "total": 4,
+            },
+            {
+                "compliance_id": "soc2_aws",
+                "passed": 3,
+                "failed": 0,
+                "manual": 3,
+                "total": 6,
+            },
+            {
+                "compliance_id": "prowler_threatscore_aws",
+                "passed": 95,
+                "failed": 5,
+                "manual": 0,
+                "total": 100,
+            },
+        ]
+        # (1 + 3) passed of (4 + 6) requirements; manual ones count as not passed.
+        assert compliance_score(posture) == 40.0
+
+    def test_compliance_score_without_requirements(self):
+        assert compliance_score([]) is None
+        assert (
+            compliance_score(
+                [
+                    {
+                        "compliance_id": "prowler_threatscore_aws",
+                        "passed": 1,
+                        "failed": 0,
+                        "manual": 0,
+                        "total": 1,
+                    }
+                ]
+            )
+            is None
+        )
+
     def test_no_findings_has_no_score(self):
         assert security_score(empty_severity_counts(), empty_severity_counts()) is None
         assert grade_for(None) == "N/A"
@@ -393,8 +453,12 @@ class TestScoring:
             "risk": "Secrets weaken **confidentiality**.",
             "remediation": {"recommendation": {"text": "Move secrets to a vault."}},
         }
-        assert metadata_text(metadata, "CheckTitle") == "Lambda variables hold no secrets"
-        assert business_impact("critical", metadata) == "Secrets weaken confidentiality."
+        assert (
+            metadata_text(metadata, "CheckTitle") == "Lambda variables hold no secrets"
+        )
+        assert (
+            business_impact("critical", metadata) == "Secrets weaken confidentiality."
+        )
         assert remediation_text(metadata) == "Move secrets to a vault."
 
     def test_governance_score(self):
@@ -420,8 +484,13 @@ class TestHeadlines:
         text = executive_headline("B", 82.4, 10, 2, 3, 4, 71.0)
         assert text.startswith("Overall security grade B (82/100).")
         assert "2 critical and 3 high" in text
-        assert "Compliance averages 71%" in text
+        assert "Compliance score 71%." in text
         assert "top five risks" in text
+
+    def test_executive_headline_rounds_like_the_score_ring(self):
+        text = executive_headline("F", 36.5, 10, 2, 3, 4, 18.5)
+        assert text.startswith("Overall security grade F (37/100).")
+        assert "Compliance score 19%." in text
 
     def test_count_noun(self):
         assert count_noun(1, "source") == "1 source"
@@ -453,7 +522,9 @@ class TestNextActions:
             has_application=False,
         )
         texts = [item["action"] for item in actions]
-        assert texts[0].startswith("Fix the 2 critical issues, starting with 'Root MFA'")
+        assert texts[0].startswith(
+            "Fix the 2 critical issues, starting with 'Root MFA'"
+        )
         assert any("exposed secret" in text for text in texts)
         assert any("cis" in text for text in texts)
         assert any("high-severity" in text for text in texts)

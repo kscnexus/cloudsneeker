@@ -12,6 +12,7 @@ import type {
   RiskTrendBar,
 } from "@/cloudsneeker/lib/risk-overview";
 import { isRiskSnapshotStale } from "@/cloudsneeker/lib/risk-overview";
+import { RISK_DOMAIN_HELP, SCORE_HELP } from "@/cloudsneeker/lib/score-help";
 import {
   CARD_LIST_CLASS,
   FOCUS_RING_CLASS,
@@ -22,6 +23,7 @@ import { Button } from "@/components/shadcn";
 import { cn } from "@/lib/utils";
 
 import { EmptyState } from "./empty-state";
+import { InfoTip } from "./info-tip";
 import { ReportScoreRing } from "./report-score-ring";
 import { RiskOverviewRefreshButton } from "./risk-overview-refresh-button";
 import { SectionCard } from "./section-card";
@@ -202,7 +204,18 @@ export const RiskOverviewPanel = ({
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-center">
         <div className="flex items-center gap-4">
-          <ReportScoreRing score={model.score} grade={model.grade} size={128} />
+          <div className="relative shrink-0">
+            <ReportScoreRing
+              score={model.score}
+              grade={model.grade}
+              size={128}
+            />
+            <InfoTip
+              label="the security score"
+              text={SCORE_HELP.overall}
+              className="absolute -top-1 -right-1"
+            />
+          </div>
           <div className="flex max-w-xs flex-col gap-1">
             <span className="text-text-neutral-primary text-3xl font-semibold tabular-nums">
               {model.openIssues.toLocaleString("en-US")}
@@ -235,6 +248,7 @@ export const RiskOverviewPanel = ({
             <StatTile
               label={domain.label}
               href={domain.href}
+              info={RISK_DOMAIN_HELP[domain.domain]}
               tone={gradeTone(domain.score)}
               value={
                 domain.hasData ? (
