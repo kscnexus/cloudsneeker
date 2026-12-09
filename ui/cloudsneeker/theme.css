@@ -431,6 +431,19 @@ header.sticky.top-0 {
   font-weight: 750;
 }
 
+.cloudsneeker-threatscore-label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.cloudsneeker-threatscore-caption {
+  color: var(--text-neutral-tertiary);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
 .cloudsneeker-threatscore-divider {
   width: 1px;
   height: 1.4rem;

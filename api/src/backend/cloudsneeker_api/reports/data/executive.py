@@ -13,8 +13,8 @@ from cloudsneeker_api.reports.data.common import (
     FindingStats,
     ScanScope,
     aggregate_findings,
-    average_pass_pct,
     compliance_posture,
+    compliance_score,
     count_noun,
     findings_for,
     grade_for,
@@ -24,6 +24,7 @@ from cloudsneeker_api.reports.data.common import (
     security_score,
     top_risks,
     trend,
+    whole_percent,
 )
 from cloudsneeker_api.reports.data.compliance import compliance_scan_ids
 from cloudsneeker_api.reports.schema import ReportData, ReportFilters, ReportTable
@@ -104,7 +105,7 @@ def executive_headline(
             "No completed scans in scope yet. Connect a cloud account or "
             "repository and run a scan to get your security grade."
         )
-    parts = [f"Overall security grade {grade} ({score:.0f}/100)."]
+    parts = [f"Overall security grade {grade} ({whole_percent(score)}/100)."]
     if open_issues == 0:
         parts.append(f"No open issues across {count_noun(sources, 'source')}.")
     else:
@@ -114,7 +115,7 @@ def executive_headline(
             f"{critical} critical and {high} high."
         )
     if compliance_pct is not None:
-        parts.append(f"Compliance averages {compliance_pct:.0f}%.")
+        parts.append(f"Compliance score {whole_percent(compliance_pct)}%.")
     if critical or high:
         parts.append("Fixing the top five risks below removes the most exposure.")
     return " ".join(parts)
@@ -147,7 +148,9 @@ def next_actions(
         Actions ``{"priority", "action", "why"}``.
     """
     actions: list[tuple[str, str]] = []
-    critical = cloud.fail_by_severity["critical"] + application.fail_by_severity["critical"]
+    critical = (
+        cloud.fail_by_severity["critical"] + application.fail_by_severity["critical"]
+    )
     if critical and risks:
         actions.append(
             (
@@ -254,11 +257,13 @@ def assemble(tenant_id: str, filters: ReportFilters) -> ReportData:
         else 0
     )
     posture = compliance_posture(tenant_id, compliance_scan_ids(tenant_id, filters))
-    compliance_pct = average_pass_pct(posture)
+    compliance_pct = compliance_score(posture)
     governance_data = governance.assemble(tenant_id, filters)
 
     domain_scores = {
-        "cloud": security_score(cloud_stats.fail_by_severity, cloud_stats.pass_by_severity),
+        "cloud": security_score(
+            cloud_stats.fail_by_severity, cloud_stats.pass_by_severity
+        ),
         "application": security_score(
             app_stats.fail_by_severity, app_stats.pass_by_severity
         ),
@@ -271,13 +276,20 @@ def assemble(tenant_id: str, filters: ReportFilters) -> ReportData:
     data.severity_totals = dict(combined.fail_by_severity)
     data.status_totals = dict(combined.status)
 
-    risks = top_risks(findings_for(tenant_id, all_ids, filters), limit=5) if all_ids else []
+    risks = (
+        top_risks(findings_for(tenant_id, all_ids, filters), limit=5) if all_ids else []
+    )
     data.top_risks = risks
     data.compliance = posture
     data.trend = trend(tenant_id, filters, ALL_SCOPE)
 
     domain_rows = [
-        _domain_row("cloud", domain_scores["cloud"], cloud_stats, count_noun(len(cloud_ids), "account")),
+        _domain_row(
+            "cloud",
+            domain_scores["cloud"],
+            cloud_stats,
+            count_noun(len(cloud_ids), "account"),
+        ),
         _domain_row(
             "application",
             domain_scores["application"],
@@ -304,7 +316,9 @@ def assemble(tenant_id: str, filters: ReportFilters) -> ReportData:
             - governance_data.kpis.get("muted_resources", 0),
             "critical": 0,
             "high": 0,
-            "coverage": f"{governance_data.kpis.get('policies_evaluated', 0)} policy(ies)",
+            "coverage": count_noun(
+                governance_data.kpis.get("policies_evaluated", 0), "policy", "policies"
+            ),
         },
     ]
     data.sources = domain_rows
@@ -319,7 +333,9 @@ def assemble(tenant_id: str, filters: ReportFilters) -> ReportData:
         "secrets_open": secrets_open,
         "compliance_pct": compliance_pct,
         "sources_in_scope": sources_count,
-        "governance_matched_resources": governance_data.kpis.get("matched_resources", 0),
+        "governance_matched_resources": governance_data.kpis.get(
+            "matched_resources", 0
+        ),
     }
     triage = finding_triage_summary(tenant_id, all_ids, filters)
     data.kpis.update(
