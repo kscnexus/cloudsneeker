@@ -93,6 +93,26 @@ describe("toSearchGroups", () => {
     expect(searchTotal(groups)).toBe(2);
   });
 
+  it("names the problem on cloud finding hits only", () => {
+    const title = "S3 bucket is not publicly accessible";
+    const groups = toSearchGroups(
+      {
+        data: [
+          { id: "cloud_findings", attributes: { hits: [{ id: "f1", title }] } },
+          {
+            id: "governance_policies",
+            attributes: { hits: [{ id: "p1", title }] },
+          },
+        ],
+      },
+      "bucket",
+    );
+    expect(groups.map((group) => group.hits[0].title)).toEqual([
+      "S3 bucket is publicly accessible",
+      title,
+    ]);
+  });
+
   it("returns nothing for an error", () => {
     expect(toSearchGroups({ error: "x" }, "q")).toEqual([]);
   });

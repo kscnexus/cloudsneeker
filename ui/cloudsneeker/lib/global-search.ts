@@ -7,6 +7,7 @@ import {
   areaFindingHref,
   areaFindingsPageHref,
 } from "@/cloudsneeker/lib/area-findings";
+import { failingFindingTitle } from "@/cloudsneeker/lib/finding-title";
 import {
   FINDING_AREA,
   type FindingArea,
@@ -161,7 +162,11 @@ export const toSearchGroups = (
           return [
             {
               id: text(record.id),
-              title: text(record.title) || text(record.id),
+              // Search returns open cloud findings only, so they are failing.
+              title:
+                id === SEARCH_GROUP.CLOUD_FINDINGS && text(record.title)
+                  ? failingFindingTitle(text(record.title))
+                  : text(record.title) || text(record.id),
               subtitle: text(record.subtitle),
               severity: text(record.severity),
               href: searchHitHref(id, record),
