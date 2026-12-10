@@ -1,7 +1,9 @@
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 
+import { ReadableId } from "@/cloudsneeker/components/readable-id";
 import { AREA_CONFIG, areaFindingHref } from "@/cloudsneeker/lib/area-findings";
+import { humanizeCheckId } from "@/cloudsneeker/lib/readable-id";
 import { formatReportDate } from "@/cloudsneeker/lib/report-view";
 import { daysUntil } from "@/cloudsneeker/lib/risk-acceptance";
 import {
@@ -104,14 +106,20 @@ export const FindingTriageTable = ({
               <td className="max-w-md px-3 py-2">
                 <div className="flex min-w-0 flex-col">
                   <span className="text-text-neutral-primary truncate font-medium">
-                    {attributes.check_id || "Finding"}
+                    {attributes.check_id ? (
+                      <ReadableId
+                        value={attributes.check_id}
+                        label={humanizeCheckId(attributes.check_id)}
+                      />
+                    ) : (
+                      "Finding"
+                    )}
                   </span>
-                  <span
-                    className="text-text-neutral-tertiary truncate font-mono text-xs"
-                    title={attributes.finding_uid}
-                  >
-                    {attributes.finding_uid}
-                  </span>
+                  <ReadableId
+                    className="text-text-neutral-tertiary truncate text-xs"
+                    value={attributes.finding_uid}
+                    label="Issue ID"
+                  />
                 </div>
               </td>
               <td className="text-text-neutral-secondary max-w-xs px-3 py-2 text-xs">

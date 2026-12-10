@@ -10,6 +10,7 @@ import {
   listMatchingAreaFindingUids,
   updateFindingTriage,
 } from "@/cloudsneeker/actions/finding-triage";
+import { ReadableId } from "@/cloudsneeker/components/readable-id";
 import { StandardSeverityBadge } from "@/cloudsneeker/components/standard/standard-severity-badge";
 import { securityCategoryShort } from "@/cloudsneeker/lib/app-security-categories";
 import {
@@ -25,6 +26,7 @@ import {
   matchingSelectionSize,
   selectionLabel,
 } from "@/cloudsneeker/lib/matching-selection";
+import { humanizeCheckId } from "@/cloudsneeker/lib/readable-id";
 import { formatReportDate } from "@/cloudsneeker/lib/report-view";
 import {
   defaultRiskAcceptance,
@@ -372,9 +374,11 @@ export const AreaFindingsTable = ({
                           <span className="text-text-neutral-primary line-clamp-2 font-medium">
                             {finding.title}
                           </span>
-                          <span className="text-text-neutral-tertiary truncate font-mono text-xs">
-                            {finding.check_id}
-                          </span>
+                          <ReadableId
+                            className="text-text-neutral-tertiary truncate text-xs"
+                            value={finding.check_id}
+                            label={humanizeCheckId(finding.check_id)}
+                          />
                         </span>
                       </button>
                     </td>

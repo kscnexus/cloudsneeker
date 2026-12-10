@@ -36,10 +36,9 @@ describe("FindingTriageTable", () => {
     render(<FindingTriageTable triages={[triage()]} />);
 
     expect(screen.getByText("Reopened")).toBeInTheDocument();
-    expect(screen.getByText("s3_bucket_public")).toBeInTheDocument();
-    expect(
-      screen.getByText("aws-s3_bucket_public-123-us-east-1-bucket"),
-    ).toBeInTheDocument();
+    // Readable check name and an "Issue ID" label; raw IDs live in tooltips.
+    expect(screen.getByText("S3 bucket public")).toBeInTheDocument();
+    expect(screen.getByText("Issue ID")).toBeInTheDocument();
     expect(
       screen.getByText("Fixed in terraform, waiting for apply"),
     ).toBeInTheDocument();

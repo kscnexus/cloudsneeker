@@ -2,6 +2,7 @@
 
 import { type NodeProps, Position } from "@xyflow/react";
 
+import { shortResourceName } from "@/cloudsneeker/lib/readable-id"; // cloudsneeker-hook
 import {
   Tooltip,
   TooltipContent,
@@ -59,8 +60,9 @@ export const ResourceNode = ({ data, selected }: NodeProps) => {
   const visual = resolveNodeVisual(graphNode);
   const Icon = visual.Icon;
 
+  const shortName = shortResourceName(visual.displayName); // cloudsneeker-hook: no full ARNs on graph labels
   const displayName = getNodeLabelDisplay(
-    visual.displayName,
+    shortName,
     NAME_MAX_CHARS,
     NAME_MAX_LINES,
   );
@@ -71,7 +73,11 @@ export const ResourceNode = ({ data, selected }: NodeProps) => {
       width={NODE_WIDTH}
       height={NODE_HEIGHT}
       className="overflow-visible"
-      tabIndex={displayName.isTruncated ? 0 : undefined}
+      tabIndex={
+        displayName.isTruncated || shortName !== visual.displayName // cloudsneeker-hook
+          ? 0
+          : undefined
+      }
       data-testid="attack-path-resource-node"
     >
       {glowRadius > 0 && (
@@ -152,7 +158,7 @@ export const ResourceNode = ({ data, selected }: NodeProps) => {
         targetPosition={Position.Left}
         targetStyle={{ left: BADGE_LEFT_X, top: BADGE_CENTER_Y }}
       />
-      {displayName.isTruncated ? (
+      {displayName.isTruncated || shortName !== visual.displayName ? ( // cloudsneeker-hook: full ID on hover
         <Tooltip>
           <TooltipTrigger asChild>{nodeSvg}</TooltipTrigger>
           <TooltipContent>{visual.displayName}</TooltipContent>

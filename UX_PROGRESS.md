@@ -18,3 +18,11 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - Shown for open (failing, not hidden) issues in the Issues list (grouped and flat), Home "Needs attention" (cloud area), Overview top risks, global search (cloud issues) and report top risks. The detail drawer keeps the original check text.
 - The "Fail" status badge is gone from open issues in both Issues tables; Pass, Manual and other statuses keep theirs.
 - Not covered: alert messages and AI answers, which are written by the backend and the model. The task asked for a `problem_title` per check; it lives in the UI rather than in the SDK metadata, because the rules forbid changing Prowler checks.
+
+## T3. No raw IDs on screen
+
+- `ui/cloudsneeker/lib/readable-id.ts`: `humanizeCheckId` (`sqs_queues_not_publicly_accessible` → "SQS queues not publicly accessible"), `humanizeResourceType` (`AwsIamUser` → "IAM user", `AWS::S3::Bucket` → "S3 bucket", `Microsoft.Storage/storageAccounts` → "Storage account") and `shortResourceName` (ARN, URL or Azure path → last segment).
+- `ui/cloudsneeker/components/readable-id.tsx`: shows the readable name, with the full ID and a copy button in a tooltip.
+- Applied to: every `EntityInfo` ID line (resources, issues, connections: the short name is shown and the full ID is copied); the Assets type column and unnamed resources; Status (triage) rows (check name plus "Issue ID" instead of the raw UID); the area issues tables; the policy dashboard; Home "Needs attention"; top risks; and attack-path node labels (short name, with the full ARN on hover).
+- CVE and GHSA IDs in Application Security stay, because they are the names people search for.
+- Known flaky, not caused by this change: `area-findings-table.test.tsx` "selects every matching finding" fails about half the time on the unchanged component too.

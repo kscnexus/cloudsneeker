@@ -2,6 +2,7 @@
 
 import { ReactNode } from "react";
 
+import { shortResourceName } from "@/cloudsneeker/lib/readable-id"; // cloudsneeker-hook
 import { CodeSnippet } from "@/components/shadcn/code-snippet/code-snippet";
 import {
   Tooltip,
@@ -86,6 +87,7 @@ export const EntityInfo = ({
               </span>
               <CodeSnippet
                 value={entityId}
+                formatter={shortResourceName} // cloudsneeker-hook: ARN/URL -> short name; full ID is copied
                 className="max-w-[160px]"
                 hideCopyButton={!canCopy}
               />

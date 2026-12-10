@@ -113,9 +113,8 @@ describe("ResourceNode", () => {
       render(<ResourceNode {...props} />);
 
       // Then
-      expect(screen.getByText("arn:aws:iam::998")).toBeInTheDocument();
-      expect(screen.getByText("057895221:role/O")).toBeInTheDocument();
-      expect(screen.getByText("ntAccessRole/in…")).toBeInTheDocument();
+      // Cloudsneeker: the label is the short name; the ARN is in the tooltip.
+      expect(screen.getByText("integration")).toBeInTheDocument();
 
       await userEvent.hover(screen.getByTestId("attack-path-resource-node"));
 
