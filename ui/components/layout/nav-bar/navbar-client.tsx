@@ -135,7 +135,7 @@ export function NavbarClient({
         <div className="flex flex-1 items-center justify-end gap-3">
           {/* cloudsneeker-hook: search every product area */}
           {isCloudsneekerFeatureEnabled("globalSearch") ? (
-            <GlobalSearchBox className="hidden max-w-xs lg:block" />
+            <GlobalSearchBox className="hidden max-w-xs lg:block" shortcut />
           ) : null}
           <SidePanelTrigger />
           <ThemeSwitch />

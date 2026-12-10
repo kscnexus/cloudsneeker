@@ -44,6 +44,7 @@ from cloudsneeker_api.services.app_security_priority import (
     priority,
     priority_case,
 )
+from cloudsneeker_api.services.area_mute import muted_uid_map
 from cloudsneeker_api.services.finding_fix import (
     FIX_AVAILABLE,
     FIX_FILTER_VALUES,
@@ -56,7 +57,6 @@ from cloudsneeker_api.services.finding_triage import (
     effective_status,
     with_note_summary,
 )
-from cloudsneeker_api.services.area_mute import muted_uid_map
 from cloudsneeker_api.services.governance_findings import (
     GovernanceFinding,
     governance_findings,
@@ -78,14 +78,17 @@ from django.db.models import (
     BooleanField,
     Case,
     Count,
+    Exists,
     F,
     IntegerField,
+    OuterRef,
     Q,
     QuerySet,
     Value,
     When,
 )
 from django.db.models.fields.json import KeyTextTransform
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 AREA = FindingTriage.Area
@@ -222,9 +225,7 @@ def parse_query(params: dict[str, Any]) -> AreaFindingQuery:
     overdue = str(params.get("filter[overdue]") or "").lower() in ("true", "1")
     applications = _csv(params.get("filter[application__in]"))
     uid = str(params.get("filter[uid]") or "").strip()
-    if (priorities or overdue or applications) and (
-        area != AREA.APPLICATION_SECURITY
-    ):
+    if (priorities or overdue or applications) and (area != AREA.APPLICATION_SECURITY):
         raise AreaFindingsError(
             "Priority, overdue and application filters apply to "
             "application_security only."
@@ -432,12 +433,26 @@ def _finding_queryset(
         queryset = queryset.filter(uid=query.uid)
     if query.search:
         queryset = queryset.annotate(
-            cs_title=KeyTextTransform("CheckTitle", "check_metadata")
-        ).filter(
-            Q(check_id__icontains=query.search)
-            | Q(cs_title__icontains=query.search)
-            | Q(uid__icontains=query.search)
+            # Prowler scans store lower-case keys; Cloudsneeker imports PascalCase.
+            cs_title=Coalesce(
+                KeyTextTransform("checktitle", "check_metadata"),
+                KeyTextTransform("CheckTitle", "check_metadata"),
+            )
         )
+        for word in search_words(query.search):
+            queryset = queryset.filter(
+                Q(check_id__icontains=word)
+                | Q(cs_title__icontains=word)
+                | Q(uid__icontains=word)
+                | Exists(
+                    ResourceFindingMapping.objects.filter(
+                        tenant_id=tenant_id, finding_id=OuterRef("pk")
+                    ).filter(
+                        Q(resource__name__icontains=word)
+                        | Q(resource__uid__icontains=word)
+                    )
+                )
+            )
     if query.fix:
         # A CASE, not ~Q: missing JSON keys compare as NULL, and NOT NULL
         # would drop every row from the "no fix" list.
@@ -551,13 +566,24 @@ def app_security_location(raw: dict[str, Any], file: str = "") -> str:
     return str(path or file)
 
 
+def search_words(text: str) -> list[str]:
+    """Words of a search; a row matches when every word matches, in any order."""
+    return list(dict.fromkeys(text.lower().split()))
+
+
+def metadata_value(metadata: dict[str, Any], key: str) -> Any:
+    """``key`` from check metadata, PascalCase (imports) or lower-case (Prowler scans)."""
+    value = metadata.get(key)
+    return metadata.get(key.lower()) if value is None else value
+
+
 def _remediation(metadata: dict[str, Any]) -> str:
-    remediation = metadata.get("Remediation")
+    remediation = metadata_value(metadata, "Remediation")
     if not isinstance(remediation, dict):
         return ""
-    recommendation = remediation.get("Recommendation")
+    recommendation = metadata_value(remediation, "Recommendation")
     if isinstance(recommendation, dict):
-        return str(recommendation.get("Text") or "")
+        return str(metadata_value(recommendation, "Text") or "")
     return ""
 
 
@@ -605,7 +631,7 @@ def _finding_rows(
             inserted_at=finding["inserted_at"],
             area=area,
         )
-        categories = metadata.get("Categories") or []
+        categories = metadata_value(metadata, "Categories") or []
         exploit = exploits.get(finding["check_id"], empty_exploit())
         triage = _triage_fields(triages.get(finding["uid"]), snapshot)
         app_security = area == AREA.APPLICATION_SECURITY
@@ -628,13 +654,17 @@ def _finding_rows(
                 "uid": finding["uid"],
                 "finding_id": str(finding["id"]),
                 "area": area,
-                "title": str(metadata.get("CheckTitle") or finding["check_id"]),
+                "title": str(
+                    metadata_value(metadata, "CheckTitle") or finding["check_id"]
+                ),
                 "severity": finding["severity"],
                 "status": finding["status"],
                 "muted": bool(finding["muted"]),
                 "check_id": finding["check_id"],
                 "description": str(
-                    metadata.get("Description") or finding["status_extended"] or ""
+                    metadata_value(metadata, "Description")
+                    or finding["status_extended"]
+                    or ""
                 ),
                 "status_extended": finding["status_extended"] or "",
                 "remediation": _remediation(metadata),
@@ -718,15 +748,16 @@ def _governance_matches(
     if query.sources and finding.policy_id not in query.sources:
         return False
     if query.search:
-        needle = query.search.lower()
-        haystack = (
-            finding.uid,
-            finding.title,
-            finding.policy_name,
-            finding.resource_id,
-            finding.resource_name,
-        )
-        if not any(needle in value.lower() for value in haystack):
+        haystack = " ".join(
+            (
+                finding.uid,
+                finding.title,
+                finding.policy_name,
+                finding.resource_id,
+                finding.resource_name,
+            )
+        ).lower()
+        if not all(word in haystack for word in search_words(query.search)):
             return False
     if finding.uid in excluded:
         return False
@@ -819,9 +850,7 @@ def _governance_page(
         if is_governance_uid(uid)
     }
     # One finding asked for by uid (its detail page) is shown even when muted.
-    excluded: set[str] = (
-        set() if query.include_muted or query.uid else set(muted)
-    )
+    excluded: set[str] = set() if query.include_muted or query.uid else set(muted)
     kept: set[str] | None = None
     if query.triage_statuses:
         uids, exclude = _triage_filter_uids(
@@ -861,7 +890,9 @@ def _governance_facets(tenant_id: str, findings: list[Any]) -> dict[str, Any]:
     """Accounts, regions and resource types of the visible findings."""
     from api.models import Provider
 
-    provider_ids = sorted({finding.provider_id for finding in findings if finding.provider_id})
+    provider_ids = sorted(
+        {finding.provider_id for finding in findings if finding.provider_id}
+    )
     names = {
         str(row["id"]): row["alias"] or row["uid"]
         for row in Provider.objects.filter(
