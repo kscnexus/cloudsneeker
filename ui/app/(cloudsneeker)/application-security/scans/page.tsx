@@ -2,7 +2,6 @@ import { Plus, ScanSearch } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { getFindings } from "@/actions/findings/findings";
 import { getProviders } from "@/actions/providers/providers";
 import { listTrivyRuns } from "@/cloudsneeker/actions/trivy";
 import { BRAND } from "@/cloudsneeker/brand";
@@ -17,7 +16,6 @@ import { PageHeader } from "@/cloudsneeker/components/page-header";
 import { RecordBranchesButton } from "@/cloudsneeker/components/record-branches-button";
 import { ScanAllRepositoriesButton } from "@/cloudsneeker/components/scan-all-repositories-button";
 import { SectionCard } from "@/cloudsneeker/components/section-card";
-import type { SeverityBreakdownItem } from "@/cloudsneeker/components/severity-breakdown";
 import { TrivyTargetList } from "@/cloudsneeker/components/trivy-target-list";
 import {
   APP_SECURITY_CATEGORY_PARAM,
@@ -38,11 +36,8 @@ import {
   type ScanHistoryView,
 } from "@/cloudsneeker/lib/app-security-scan-history";
 import { APPSEC_SEGMENT } from "@/cloudsneeker/lib/appsec";
-import {
-  openFindingsHref,
-  responseCount,
-  responseList,
-} from "@/cloudsneeker/lib/findings-links";
+import { loadAreaSeverity } from "@/cloudsneeker/lib/dashboard-data";
+import { responseCount, responseList } from "@/cloudsneeker/lib/findings-links";
 import {
   filterInMemory,
   LIST_PARAM,
@@ -57,14 +52,10 @@ import {
 } from "@/cloudsneeker/lib/trivy-modes";
 import { loadAllTargets } from "@/cloudsneeker/lib/trivy-targets-data";
 import { appSecurityHref } from "@/cloudsneeker/routes";
-import {
-  REPORT_SEVERITY_ORDER,
-  type ReportSeverity,
-} from "@/cloudsneeker/types/reports";
+import { FINDING_AREA } from "@/cloudsneeker/types/area-findings";
 import type { TrivyRunResource } from "@/cloudsneeker/types/trivy";
 import { Button, Skeleton } from "@/components/shadcn";
 import { ContentLayout } from "@/components/shadcn/content-layout";
-import { FAIL_FILTER_VALUE, MUTED_FILTER } from "@/lib/findings-filters";
 import type { SearchParamsProps } from "@/types";
 
 /** Runs read for the KPIs. */
@@ -115,40 +106,6 @@ export default async function ApplicationSecurityPage({
     </ContentLayout>
   );
 }
-
-/** Failed, unmuted findings per severity across the given scans. */
-const loadSeverityTotals = async (
-  scanIds: string[],
-): Promise<SeverityBreakdownItem[] | null> => {
-  if (scanIds.length === 0) return null;
-  const scanFilter = scanIds.join(",");
-  const baseFilters: Record<string, string> = {
-    "filter[scan__in]": scanFilter,
-    "filter[status__in]": FAIL_FILTER_VALUE,
-    "filter[muted]": MUTED_FILTER.EXCLUDE,
-  };
-
-  const counts = await Promise.all(
-    REPORT_SEVERITY_ORDER.map(async (severity: ReportSeverity) => {
-      const response: unknown = await getFindings({
-        page: 1,
-        pageSize: 1,
-        filters: { ...baseFilters, "filter[severity__in]": severity },
-      });
-      return responseCount(response);
-    }),
-  );
-  if (counts.some((count) => count === null)) return null;
-
-  return REPORT_SEVERITY_ORDER.map((severity, index) => ({
-    severity,
-    count: counts[index] ?? 0,
-    href: openFindingsHref({
-      "filter[scan__in]": scanFilter,
-      "filter[severity__in]": severity,
-    }),
-  }));
-};
 
 /** Connected sources, labelled like the new-target form lists them. */
 const loadSources = async (): Promise<AppSecuritySource[]> => {
@@ -205,7 +162,10 @@ const SSRAppSecurityWorkspace = async ({
     runs,
     runTotal: responseCount(runsResponse),
   });
-  const severityTotals = await loadSeverityTotals(dashboard.latestScanIds);
+  // Same source as Home and the findings list, so the totals agree.
+  const severityTotals = await loadAreaSeverity(
+    FINDING_AREA.APPLICATION_SECURITY,
+  );
   const unscannedRepositories = repositorySourcesWithoutTarget(
     sources,
     targets,

@@ -36,3 +36,10 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - Sentence-case button labels ("Add a connection", "Run a scan") come from the T1 term rewrite plus the existing copy; Title Case labels in upstream screens ("Launch Scan", "Edit Scan Schedule") are left, because changing them means editing many upstream files.
 - `area-findings-table.test.tsx`: the flaky "selects every matching finding" test now waits for the Set status button to come back from "Saving…" instead of clicking it straight away; it passes consistently.
 - Build check: TypeScript (`tsc --noEmit`) only; a full `next build` runs at the end.
+
+## T5. Remove duplicates
+
+- Add connection list: registry connection types that repeat a built-in one under another name ("M365", "Office 365", "Google Cloud") are left out (`cloudsneeker/lib/connection-types.ts`, one hook line in `lib/registry/provider-options.ts`).
+- One source per metric. Home's cloud severity figures used the overview summary while its "Needs attention" list used the area issues API; the Application Security dashboard totals came from a third query. All three now count through the area issues API (latest completed scan or run per source, hidden issues excluded), so Home and the dashboards show the same number for the same metric. The links still open the matching lists.
+- Not changed: the upstream Cloud Security dashboard charts, which keep the overview summary, and the executive report, which is a dated snapshot and says so. T14 removes the duplicate report figures from Home.
+- Not verified against live data: the 677/676 and 39,930/39,939 pairs came from the deployed site, which this task must not touch.

@@ -9,7 +9,6 @@ import {
   adaptComplianceWatchlistResponse,
   getComplianceWatchlist,
 } from "@/actions/overview/compliance-watchlist";
-import { getFindingsBySeverity } from "@/actions/overview/findings/findings";
 import { getProvidersOverview } from "@/actions/overview/providers/providers";
 import { getProviders } from "@/actions/providers/providers";
 import { getScans } from "@/actions/scans/scans";
@@ -33,9 +32,10 @@ import {
 } from "@/cloudsneeker/lib/findings-links";
 import { loadAllTargets } from "@/cloudsneeker/lib/trivy-targets-data";
 import { appSecurityHref, governanceHref } from "@/cloudsneeker/routes";
-import type {
-  AreaFindingResource,
-  FindingArea,
+import {
+  type AreaFindingResource,
+  FINDING_AREA,
+  type FindingArea,
 } from "@/cloudsneeker/types/area-findings";
 import type { CustodianRunResource } from "@/cloudsneeker/types/custodian";
 import {
@@ -96,23 +96,23 @@ export const loadAreaTriageCounts = async (
   );
 };
 
-/** Failed cloud findings per severity (latest scans), or null. */
+/** Open cloud findings per severity, linking to the cloud findings list.
+ * Counted through the area API, the same source as Home's critical list,
+ * so each figure is shown once with one value. */
 export const loadCloudSeverity = async (): Promise<
   SeverityBreakdownItem[] | null
 > => {
-  // Same filter as the Cloud Security severity chart: failed findings only.
-  const response = await getFindingsBySeverity({
-    filters: { "filter[status]": "FAIL" },
-  });
-  const attributes =
-    response && "data" in response
-      ? (response.data as { attributes?: Record<string, number> } | undefined)
-          ?.attributes
-      : undefined;
-  if (!attributes) return null;
-  return REPORT_SEVERITY_ORDER.map((severity) => ({
+  const counts = await Promise.all(
+    REPORT_SEVERITY_ORDER.map((severity) =>
+      countAreaFindings(FINDING_AREA.CLOUD, {
+        "filter[severity__in]": severity,
+      }),
+    ),
+  );
+  if (counts.some((count) => count === null)) return null;
+  return REPORT_SEVERITY_ORDER.map((severity, index) => ({
     severity,
-    count: Number(attributes[severity] ?? 0) || 0,
+    count: counts[index] ?? 0,
     href: openFindingsHref({ "filter[severity__in]": severity }),
   }));
 };

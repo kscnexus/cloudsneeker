@@ -18,7 +18,7 @@ Source: hands-on UX review of https://cloudsneeker.vercel.app (Dec 9–10, 2026)
 - [x] T2. Problem-style titles for failing issues. Add a `problem_title` for each check, with a fallback that rewrites "X does not Y" / "X has no Y" into "X Ys" / "X has Y". Show it wherever an issue is open (lists, Overview top risks, search, alerts, AI). Keep the original check text in the detail view. Remove the "Fail" badge on open issues. Done when: e.g. "Lambda function code contains no hardcoded secrets" shows as "Secrets are hardcoded in Lambda code" in the list.
 - [x] T3. No raw IDs on screen. Replace check IDs (e.g. `sqs_queues_not_publicly_accessible`), resource types (`AwsIamUser` → "IAM user"), full ARNs and URLs with readable names. Put the full ID in a tooltip with a copy button. This covers Overview "Needs attention", Triage, Resources and the Attack path graph labels.
 - [x] T4. Consistent formatting. Thousands separators everywhere (no "47825"), one date format plus relative time in tables ("2 h ago"), real plurals, sentence-case titles ("Add a connection", "Run a scan"). Browser tab titles per page: "Issues · Cloudsneeker".
-- [ ] T5. Remove duplicates. "M365" and "Microsoft 365" in the Add connection list. Same metric showing different numbers (critical counts 677/676, active app findings 39,930/39,939): use one source per metric.
+- [x] T5. Remove duplicates. "M365" and "Microsoft 365" in the Add connection list. Same metric showing different numbers (critical counts 677/676, active app findings 39,930/39,939): use one source per metric.
 
 ## Phase 2: Feedback and guardrails
 

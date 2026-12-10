@@ -40,10 +40,9 @@ describe("Application Security page workspace", () => {
     expect(source).toContain("APP_SECURITY_CATEGORY_PARAM");
   });
 
-  it("counts open findings per severity from the latest scans", () => {
-    expect(source).toContain("getFindings");
-    expect(source).toContain('"filter[scan__in]"');
-    expect(source).toContain("REPORT_SEVERITY_ORDER");
+  it("counts open findings per severity from the same source as Home", () => {
+    expect(source).toContain("loadAreaSeverity(");
+    expect(source).toContain("FINDING_AREA.APPLICATION_SECURITY");
   });
 
   it("offers connected repositories that no target scans yet", () => {

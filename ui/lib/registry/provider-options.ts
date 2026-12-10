@@ -1,3 +1,4 @@
+import { duplicatesBuiltInConnection } from "@/cloudsneeker/lib/connection-types"; // cloudsneeker-hook
 import { isKnownProviderType } from "@/types/providers";
 import type {
   RegistryCatalogArtifact,
@@ -47,6 +48,7 @@ export function buildRegistryProviderOptions(
     for (const type of declaredType ? [declaredType] : []) {
       if (
         isKnownProviderType(type) ||
+        duplicatesBuiltInConnection(type, artifact.name) || // cloudsneeker-hook: no "M365" next to Microsoft 365
         !/^[a-z][a-z0-9_-]{0,49}$/.test(type) ||
         options.has(type)
       )
