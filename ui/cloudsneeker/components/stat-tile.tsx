@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { InfoTip } from "@/cloudsneeker/components/info-tip";
 import { FOCUS_RING_CLASS } from "@/cloudsneeker/lib/ui-classes";
 import { Card } from "@/components/shadcn/card/card";
 import { cn } from "@/lib/utils";
@@ -41,6 +42,8 @@ interface StatTileProps {
   href?: string;
   tone?: StatTileTone;
   icon?: ReactNode;
+  /** How the figure is calculated, shown in an ⓘ tooltip. */
+  info?: string;
   /** Marks the tile that is the active filter. */
   selected?: boolean;
   className?: string;
@@ -53,6 +56,7 @@ export const StatTile = ({
   href,
   tone = STAT_TILE_TONE.NEUTRAL,
   icon,
+  info,
   selected = false,
   className,
 }: StatTileProps) => {
@@ -73,8 +77,13 @@ export const StatTile = ({
         aria-hidden="true"
         className={cn("absolute inset-y-0 left-0 w-1", TONE_ACCENT_CLASS[tone])}
       />
-      <div className="flex h-full flex-col gap-1 py-4 pr-4 pl-5">
-        <div className="flex items-center justify-between gap-2">
+      <div className="flex h-full flex-col gap-1 py-3 pr-3 pl-4 sm:py-4 sm:pr-4 sm:pl-5">
+        <div
+          className={cn(
+            "flex items-center justify-between gap-2",
+            info && "pr-6",
+          )}
+        >
           <span className="text-text-neutral-secondary text-xs font-medium tracking-wide uppercase">
             {label}
           </span>
@@ -97,9 +106,7 @@ export const StatTile = ({
     </Card>
   );
 
-  if (!href) return tile;
-
-  return (
+  const body = href ? (
     <Link
       href={href}
       aria-current={selected ? "true" : undefined}
@@ -107,5 +114,21 @@ export const StatTile = ({
     >
       {tile}
     </Link>
+  ) : (
+    tile
+  );
+
+  if (!info) return body;
+
+  // Beside the link, not inside it: a button inside <a> is invalid.
+  return (
+    <div className="relative h-full">
+      {body}
+      <InfoTip
+        label={label}
+        text={info}
+        className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5"
+      />
+    </div>
   );
 };

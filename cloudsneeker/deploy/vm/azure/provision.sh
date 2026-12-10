@@ -29,6 +29,9 @@ RG="${RG:-cloudsneeker-rg}"
 LOCATION="${LOCATION:-eastus}"
 VM="${VM:-cloudsneeker}"
 SIZE="${SIZE:-Standard_B4ms}"
+# Scan outputs (about 5 GB per large AWS scan) plus Docker build cache filled
+# a 128 GB disk in November 2026.
+DISK_GB="${DISK_GB:-256}"
 DNS_LABEL="${DNS_LABEL:-cloudsneeker-api}"
 BUDGET="${BUDGET:-150}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/cloudsneeker_azure}"
@@ -76,7 +79,7 @@ exists az vm show -g "$RG" -n "$VM" || az vm create -g "$RG" -n "$VM" \
   --image Canonical:ubuntu-24_04-lts:server:latest --size "$SIZE" \
   --admin-username azureuser --authentication-type ssh --ssh-key-values "$SSH_KEY.pub" \
   --vnet-name "$VM-vnet" --subnet app --nsg "" --public-ip-address "$VM-pip" \
-  --os-disk-size-gb 128 --storage-sku StandardSSD_LRS \
+  --os-disk-size-gb "$DISK_GB" --storage-sku StandardSSD_LRS \
   --security-type TrustedLaunch --enable-secure-boot true --enable-vtpm true \
   --assign-identity "[system]" --custom-data "$HERE/cloud-init.yaml" \
   --tags "${TAGS[@]}" -o none

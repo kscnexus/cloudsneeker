@@ -213,7 +213,7 @@ REPORT = {
 def _process_result(
     tmp_path, *, exit_code=0, stderr="", report=None, timed_out=False, cancelled=False
 ):
-    def fake(argv, *, stdout_path, stderr_path, **_kwargs):
+    def fake(argv, *, stdout_path, **_kwargs):
         stdout_path.write_text(
             json.dumps(report) if report is not None else "", encoding="utf-8"
         )
@@ -402,7 +402,7 @@ class TestRunUnit:
 
     @pytest.mark.parametrize("payload", ["", "{not json", "[1, 2]"])
     def test_unreadable_report_fails_the_unit(self, tmp_path, payload):
-        def fake(argv, *, stdout_path, stderr_path, **_kwargs):
+        def fake(argv, *, stdout_path, **_kwargs):
             stdout_path.write_text(payload, encoding="utf-8")
             return engine.ProcessResult(0, False, False, stdout_path, "", 1)
 
@@ -959,3 +959,39 @@ class TestDropNulChars:
         assert "\\u0000" not in json.dumps(
             [finding.details for finding in outcome.parsed.findings]
         )
+
+
+class TestRunCheckIn:
+    """A running scan writes a heartbeat so the stale-run sweep spares it."""
+
+    def _check_in(self, clock, cancelled=False):
+        run = SimpleNamespace(tenant_id="t-1", id="r-1")
+        with (
+            patch.object(engine, "_update_run") as update,
+            patch.object(engine, "cancel_requested", return_value=cancelled),
+        ):
+            check_in = engine.make_check_in(run, "admin", clock=clock)
+            results = [check_in() for _ in range(len(clock.times) - 1)]
+        return results, update
+
+    def test_writes_at_most_one_heartbeat_a_minute(self):
+        clock = MagicMock(side_effect=[0, 2, 30, 61, 63, 125])
+        clock.times = [0, 2, 30, 61, 63, 125]
+
+        _, update = self._check_in(clock)
+
+        assert update.call_count == 2  # at 61 s and at 125 s
+
+    def test_reports_a_cancel_request(self):
+        clock = MagicMock(side_effect=[0, 1])
+        clock.times = [0, 1]
+
+        results, _ = self._check_in(clock, cancelled=True)
+
+        assert results == [True]
+
+    def test_stale_window_outlasts_the_longest_scan_timeout(self):
+        from cloudsneeker_api.appsec import capabilities as caps
+
+        longest = caps.OPTION_SPECS["timeout_seconds"]["max"]
+        assert engine.stale_after_seconds() > longest

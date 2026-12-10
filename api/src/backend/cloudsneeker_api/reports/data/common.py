@@ -19,11 +19,13 @@ Scan scoping:
 
 from __future__ import annotations
 
+import math
 import os
 from collections import OrderedDict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Iterable
+from typing import Any
 from uuid import UUID
 
 from api.models import (
@@ -65,6 +67,10 @@ SEVERITY_WEIGHTS: dict[str, float] = {
 # Weighted failures at which an exposure-only score (no PASS results) is 50.
 EXPOSURE_HALF_SCORE = 50.0
 
+# Highest score while any critical finding is open: a C at best, so a large
+# pass count cannot hide an open critical behind an A or B.
+CRITICAL_SCORE_CAP = 79.0
+
 GRADE_BANDS: tuple[tuple[float, str], ...] = (
     (90.0, "A"),
     (80.0, "B"),
@@ -78,12 +84,9 @@ BUSINESS_IMPACT: dict[str, str] = {
         "attackers actively look for this class of issue."
     ),
     "high": (
-        "Significantly raises the chance of unauthorized access or service "
-        "disruption."
+        "Significantly raises the chance of unauthorized access or service disruption."
     ),
-    "medium": (
-        "Weakens defenses; combined with other gaps it can be exploited."
-    ),
+    "medium": ("Weakens defenses; combined with other gaps it can be exploited."),
     "low": "Limited direct impact; fix as part of routine hygiene.",
     "informational": "No direct risk; kept for visibility.",
 }
@@ -198,9 +201,7 @@ def _trivy_q() -> Q:
     return Q(scanner_args__contains={"source": TRIVY_HUB_SOURCE})
 
 
-def scope_scans(
-    tenant_id: str, filters: ReportFilters, scope: ScanScope
-) -> QuerySet:
+def scope_scans(tenant_id: str, filters: ReportFilters, scope: ScanScope) -> QuerySet:
     """Return every completed scan inside the scope and date window.
 
     Args:
@@ -225,12 +226,10 @@ def scope_scans(
     if filters.target_id:
         from cloudsneeker_api.models import TrivyRun
 
+        runs = TrivyRun.objects.filter(tenant_id=tenant_id, target_id=filters.target_id)
         queryset = queryset.filter(
-            id__in=TrivyRun.objects.filter(
-                tenant_id=tenant_id, target_id=filters.target_id
-            )
-            .exclude(scan_id=None)
-            .values("scan_id")
+            Q(id__in=runs.exclude(scan_id=None).values("scan_id"))
+            | Q(id__in=runs.exclude(code_scan_id=None).values("code_scan_id"))
         )
 
     parts: list[Q] = []
@@ -242,8 +241,7 @@ def scope_scans(
         parts.append(_trivy_q() & Q(scanner_args__mode__in=sorted(scope.trivy_modes)))
     if scope.prowler_provider_types:
         parts.append(
-            ~_trivy_q()
-            & Q(provider__provider__in=sorted(scope.prowler_provider_types))
+            ~_trivy_q() & Q(provider__provider__in=sorted(scope.prowler_provider_types))
         )
     if not parts:
         return queryset.none()
@@ -482,7 +480,8 @@ def security_score(
     With PASS results (posture data) the score is the severity-weighted pass
     ratio. With failures only (vulnerability or secret data, where scanners
     never emit PASS) it decays with the weighted failure count:
-    ``100 / (1 + weighted / EXPOSURE_HALF_SCORE)``.
+    ``100 / (1 + weighted / EXPOSURE_HALF_SCORE)``. An open critical caps the
+    score at ``CRITICAL_SCORE_CAP``.
 
     Args:
         fail_by_severity: Failed findings per severity.
@@ -492,19 +491,31 @@ def security_score(
         Score rounded to one decimal, or ``None`` with no findings at all.
     """
     weighted_fail = sum(
-        SEVERITY_WEIGHTS.get(sev, 0.0) * count for sev, count in fail_by_severity.items()
+        SEVERITY_WEIGHTS.get(sev, 0.0) * count
+        for sev, count in fail_by_severity.items()
     )
     weighted_pass = sum(
-        SEVERITY_WEIGHTS.get(sev, 0.0) * count for sev, count in pass_by_severity.items()
+        SEVERITY_WEIGHTS.get(sev, 0.0) * count
+        for sev, count in pass_by_severity.items()
     )
     total_findings = sum(fail_by_severity.values()) + sum(pass_by_severity.values())
     if total_findings == 0:
         return None
     if weighted_pass > 0:
-        return round(100.0 * weighted_pass / (weighted_pass + weighted_fail), 1)
-    if weighted_fail == 0:
-        return 100.0
-    return round(100.0 / (1.0 + weighted_fail / EXPOSURE_HALF_SCORE), 1)
+        score = 100.0 * weighted_pass / (weighted_pass + weighted_fail)
+    elif weighted_fail == 0:
+        score = 100.0
+    else:
+        score = 100.0 / (1.0 + weighted_fail / EXPOSURE_HALF_SCORE)
+    if fail_by_severity.get("critical", 0) > 0:
+        score = min(score, CRITICAL_SCORE_CAP)
+    return round(score, 1)
+
+
+def count_noun(count: int, singular: str, plural: str | None = None) -> str:
+    """``1 issue`` / ``3 issues``: a count with the right noun form."""
+    noun = singular if count == 1 else (plural or f"{singular}s")
+    return f"{count} {noun}"
 
 
 def grade_for(score: float | None) -> str:
@@ -700,7 +711,9 @@ def breakdown_by_scan(
 
     result = []
     for stream in streams:
-        bucket = counts.get(stream["scan_id"], {"pass": 0, "fail": 0, **empty_severity_counts()})
+        bucket = counts.get(
+            stream["scan_id"], {"pass": 0, "fail": 0, **empty_severity_counts()}
+        )
         result.append({**stream, **bucket})
     return sorted(result, key=lambda item: (-item["fail"], item["provider"]))
 
@@ -838,11 +851,13 @@ def compliance_posture(
         statuses: dict[tuple[str, str, str], set[str]] = {}
         for row in ComplianceRequirementOverview.objects.filter(
             tenant_id=tenant_id, scan_id__in=missing
-        ).values_list("compliance_id", "scan_id", "requirement_id", "requirement_status"):
+        ).values_list(
+            "compliance_id", "scan_id", "requirement_id", "requirement_status"
+        ):
             compliance_id, scan_id, requirement_id, status = row
-            statuses.setdefault((compliance_id, str(scan_id), requirement_id), set()).add(
-                str(status).upper()
-            )
+            statuses.setdefault(
+                (compliance_id, str(scan_id), requirement_id), set()
+            ).add(str(status).upper())
         for (compliance_id, _scan, _req), values in statuses.items():
             bucket = totals.setdefault(
                 compliance_id, {"passed": 0, "failed": 0, "manual": 0, "total": 0}
@@ -880,12 +895,30 @@ def requirement_status(statuses: Iterable[str]) -> str:
     return "MANUAL"
 
 
-def average_pass_pct(posture: list[dict[str, Any]]) -> float | None:
-    """Average ``pass_pct`` over frameworks that have scored requirements."""
-    values = [item["pass_pct"] for item in posture if item["pass_pct"] is not None]
-    if not values:
+def compliance_score(posture: list[dict[str, Any]]) -> float | None:
+    """Overall compliance score: requirements passed over all requirements.
+
+    Pooled across frameworks, manual requirements count as not passed, and
+    ThreatScore is left out because it is a risk score, not a framework. The
+    Governance dashboard and each framework card on the Compliance page use
+    the same formula, so every screen shows the same number.
+    """
+    rows = [
+        item for item in posture if "threatscore" not in item["compliance_id"].lower()
+    ]
+    total = sum(item["total"] for item in rows)
+    if not total:
         return None
-    return round(sum(values) / len(values), 1)
+    return round(100.0 * sum(item["passed"] for item in rows) / total, 1)
+
+
+def whole_percent(value: float) -> int:
+    """Round a 0-100 score to a whole number, half up, as the UI shows it.
+
+    Python's ``f"{36.5:.0f}"`` rounds half to even ("36") while the UI's
+    ``Math.round`` shows 37; text that quotes a score uses this instead.
+    """
+    return math.floor(value + 0.5)
 
 
 # ---------------------------------------------------------------------------
@@ -971,9 +1004,7 @@ def _resources_for(finding_ids: list[UUID]) -> dict[str, dict[str, str]]:
     if not finding_ids:
         return {}
     result: dict[str, dict[str, str]] = {}
-    mappings = ResourceFindingMapping.objects.filter(
-        finding_id__in=finding_ids
-    ).values(
+    mappings = ResourceFindingMapping.objects.filter(finding_id__in=finding_ids).values(
         "finding_id",
         "resource__uid",
         "resource__name",
@@ -1005,12 +1036,18 @@ def _short_date(value: datetime | None) -> str:
 
 def source_label(item: dict[str, Any]) -> str:
     """Return ``"<provider> (<mode>)"`` for a finding values row."""
-    provider = str(item.get("scan__provider__alias") or item.get("scan__provider__uid") or "")
-    mode = stream_mode(item.get("scan__scanner_args"), item.get("scan__provider__provider") or "")
+    provider = str(
+        item.get("scan__provider__alias") or item.get("scan__provider__uid") or ""
+    )
+    mode = stream_mode(
+        item.get("scan__scanner_args"), item.get("scan__provider__provider") or ""
+    )
     return f"{provider} ({mode})" if mode else provider
 
 
-def default_finding_row(item: dict[str, Any], resource: dict[str, str]) -> dict[str, Any]:
+def default_finding_row(
+    item: dict[str, Any], resource: dict[str, str]
+) -> dict[str, Any]:
     """Build a generic finding row for ``FINDING_COLUMNS``."""
     metadata = item.get("check_metadata") or {}
     return {
@@ -1021,7 +1058,9 @@ def default_finding_row(item: dict[str, Any], resource: dict[str, str]) -> dict[
         "resource": resource.get("name") or resource.get("uid") or "",
         "service": resource.get("service") or _first(item.get("resource_services")),
         "region": resource.get("region") or _first(item.get("resource_regions")),
-        "first_seen_at": _short_date(item.get("first_seen_at") or item.get("inserted_at")),
+        "first_seen_at": _short_date(
+            item.get("first_seen_at") or item.get("inserted_at")
+        ),
         "detail": str(item.get("status_extended") or "")[:500],
     }
 
@@ -1078,7 +1117,9 @@ def risk_table(risks: list[dict[str, Any]]) -> ReportTable:
     )
 
 
-def remediation_priorities(risks: list[dict[str, Any]], *, limit: int = 10) -> list[dict[str, Any]]:
+def remediation_priorities(
+    risks: list[dict[str, Any]], *, limit: int = 10
+) -> list[dict[str, Any]]:
     """Turn ranked risks into an ordered action list."""
     actions = []
     for index, risk in enumerate(risks[:limit], start=1):

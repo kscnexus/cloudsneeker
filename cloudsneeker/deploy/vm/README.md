@@ -88,7 +88,8 @@ then portal.azure.com):
    - Authentication: SSH public key, user `azureuser`, generate a new key
      pair (download the `.pem` when asked).
    - Inbound ports: allow HTTP (80), HTTPS (443), and SSH (22).
-   - Disks: OS disk 128 GiB, Standard SSD.
+   - Disks: OS disk 256 GiB, Standard SSD (128 GiB filled up with scan
+     outputs and build cache).
    - Networking: keep the new public IP (Standard SKU, which is static).
 2. Review + create, Create, download the private key, and note the public IP
    address on the VM's Overview page.
@@ -242,11 +243,11 @@ journalctl -u cloudsneeker-deploy -f
 ## Running window
 
 **Cloudsneeker: VM schedule** (`.github/workflows/cloudsneeker-vm-schedule.yml`)
-keeps the VM inside its running window. Since 2026-11-10 the window is the
-whole day (`WINDOW_START: '0000'`, `WINDOW_END: '2400'`), so the VM runs
-24/7 and an hourly check starts it if it is ever found off. To bring back
-the overnight pause, set the window to `0630`-`2030` UTC, which deallocates
-the VM at 02:00 and starts it at 12:00 India Standard Time. While
+keeps the VM inside its running window. Since 2026-12-07 the window is
+`0630`-`2030` UTC, which deallocates the VM at 02:00 and starts it at 12:00
+India Standard Time, to stretch the Free Trial credit. An hourly check puts
+it right if it is found in the wrong state. For 24/7, set the window to
+`0000`-`2400` (it ran that way from 2026-11-10). While
 it is off, Azure bills only the disk and the static IP, and the web app shows
 the API as unreachable. The containers restart on boot. Scheduled scans and
 reports set for that window do not run. A push to `main` during the pause

@@ -3,6 +3,7 @@
 // these functions only add, rank and format what the APIs return.
 
 import { latestCompletedRunByTarget } from "@/cloudsneeker/lib/app-security-dashboard";
+import { countNoun } from "@/cloudsneeker/lib/count-noun";
 import type { TrivyRunResource } from "@/cloudsneeker/types/trivy";
 import {
   FINDING_TRIAGE_STATUS,
@@ -129,6 +130,53 @@ export const summarizeCompliance = (
         : null,
   };
 };
+
+/** Provider types Application Security adds for code; not cloud accounts. */
+export const CODE_SOURCE_PROVIDER = {
+  REPOSITORY: "iac",
+  IMAGE: "image",
+} as const;
+
+export interface SourceProvider {
+  /** Provider type (`aws`, `iac`, ...). */
+  type: string;
+  connected: boolean;
+}
+
+export interface SourceCounts {
+  cloudAccounts: number;
+  connectedCloudAccounts: number;
+  repositories: number;
+  images: number;
+}
+
+/** Every provider counted once: cloud accounts apart from code sources. */
+export const countSources = (providers: SourceProvider[]): SourceCounts =>
+  providers.reduce<SourceCounts>(
+    (counts, provider) => {
+      if (provider.type === CODE_SOURCE_PROVIDER.REPOSITORY) {
+        counts.repositories += 1;
+      } else if (provider.type === CODE_SOURCE_PROVIDER.IMAGE) {
+        counts.images += 1;
+      } else {
+        counts.cloudAccounts += 1;
+        if (provider.connected) counts.connectedCloudAccounts += 1;
+      }
+      return counts;
+    },
+    { cloudAccounts: 0, connectedCloudAccounts: 0, repositories: 0, images: 0 },
+  );
+
+/** `160 repositories · 2 container images`, or "" without code sources. */
+export const codeSourcesLabel = (counts: SourceCounts): string =>
+  [
+    counts.repositories
+      ? countNoun(counts.repositories, "repository", "repositories")
+      : "",
+    counts.images ? countNoun(counts.images, "container image") : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
 /** Frameworks with the most failed requirements first, then the lowest score. */
 export const rankFrameworksByGap = (

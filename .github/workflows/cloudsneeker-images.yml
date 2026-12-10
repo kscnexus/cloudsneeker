@@ -8,7 +8,8 @@ name: 'Cloudsneeker: Deploy to Azure'
 # the deploy job is skipped until AZURE_CLIENT_ID is set.
 
 on:
-  workflow_run:
+  # Every job checks the run came from a push to this repository (see `scan`).
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: ['Cloudsneeker: Tests']
     types: [completed]
     branches: [main]
@@ -36,6 +37,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # Signs in to Azure to push the scanned image (Container Apps target only).
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -130,6 +133,27 @@ jobs:
           scan-type: image
           version: 'v0.74.0'
 
+      # Container Apps pulls from the registry, so the image that passed the
+      # scan above is the one pushed. Neo4j stays on the pinned import.
+      - name: Push ${{ matrix.image }} to the Container Apps registry
+        if: vars.CLOUDSNEEKER_DEPLOY_TARGET == 'aca' && matrix.image != 'neo4j'
+        env:
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          ACR_NAME: ${{ vars.CLOUDSNEEKER_ACR_NAME }}
+          IMAGE_NAME: ${{ matrix.image }}
+          TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          set -euo pipefail
+          token="$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN"             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" | jq -r .value)"
+          az login --service-principal -u "$AZURE_CLIENT_ID" --tenant "$AZURE_TENANT_ID"             --federated-token "$token" --allow-no-subscriptions -o none
+          az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+          az acr login -n "$ACR_NAME"
+          target="$(az acr show -n "$ACR_NAME" --query loginServer -o tsv)/cloudsneeker/${IMAGE_NAME}:${TAG}"
+          docker tag "cloudsneeker-${IMAGE_NAME}:${TAG}" "$target"
+          docker push "$target"
+
       - name: Upload SBOM for ${{ matrix.image }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -140,7 +164,7 @@ jobs:
   deploy:
     name: Deploy backend
     needs: scan
-    if: vars.AZURE_CLIENT_ID != ''
+    if: vars.AZURE_CLIENT_ID != '' && vars.CLOUDSNEEKER_DEPLOY_TARGET != 'aca'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
@@ -202,3 +226,46 @@ jobs:
           done
           echo "::error::The deploy on $AZURE_VM did not finish in time"
           exit 1
+
+  # Container Apps target (cloudsneeker/deploy/aca): roll the scanned images
+  # out. Migrations run when the new API revision starts.
+  deploy-aca:
+    name: Deploy to Container Apps
+    needs: scan
+    if: vars.AZURE_CLIENT_ID != '' && vars.CLOUDSNEEKER_DEPLOY_TARGET == 'aca'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      id-token: write
+    env:
+      AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      ACR_NAME: ${{ vars.CLOUDSNEEKER_ACR_NAME }}
+      API_HOST: ${{ vars.CLOUDSNEEKER_API_HOST }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Roll out the new images
+        run: |
+          set -euo pipefail
+          token="$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN"             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" | jq -r .value)"
+          az login --service-principal -u "$AZURE_CLIENT_ID" --tenant "$AZURE_TENANT_ID"             --federated-token "$token" --allow-no-subscriptions -o none
+          az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+          az extension add -n containerapp --upgrade -y --only-show-errors
+          tag="$(printf '%s' "$HEAD_SHA" | cut -c1-12)"
+          registry="$(az acr show -n "$ACR_NAME" --query loginServer -o tsv)/cloudsneeker"
+          # The API first: its start-up runs the migrations the workers expect.
+          az containerapp update -g "$AZURE_RESOURCE_GROUP" -n cloudsneeker-api             --image "$registry/api:$tag" -o none
+          for _ in $(seq 1 40); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$API_HOST/health/live" || true)"
+            running="$(az containerapp revision list -g "$AZURE_RESOURCE_GROUP" -n cloudsneeker-api               --query "[?properties.active && contains(properties.template.containers[0].image, '$tag')].properties.runningState | [0]" -o tsv)"
+            echo "health=$code revision=$running"
+            [[ "$code" == 200 && "$running" == Running* ]] && break
+            sleep 30
+          done
+          [[ "$code" == 200 && "$running" == Running* ]] || { echo "::error::The new API revision did not become healthy"; exit 1; }
+          az containerapp update -g "$AZURE_RESOURCE_GROUP" -n cloudsneeker-worker-light             --image "$registry/api:$tag" -o none
+          az containerapp job update -g "$AZURE_RESOURCE_GROUP" -n cloudsneeker-scan-job             --image "$registry/api:$tag" -o none
+          az containerapp update -g "$AZURE_RESOURCE_GROUP" -n cloudsneeker-mcp             --image "$registry/mcp:$tag" -o none
+          echo "Deployed $tag"

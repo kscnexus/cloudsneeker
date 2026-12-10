@@ -11,7 +11,7 @@ describe("ThreatScoreLogo", () => {
 
     expect(
       screen.getByRole("img", {
-        name: `${BRAND.name} ThreatScore`,
+        name: `${BRAND.name} ThreatScore, a risk score, not a compliance score`,
       }),
     ).toBeVisible();
     expect(screen.queryByText("Prowler")).not.toBeInTheDocument();

@@ -39,6 +39,9 @@ SEVERITIES = ("critical", "high", "medium", "low", "informational", "unknown")
 CATEGORIES = ("vulnerability", "misconfiguration", "secret", "license", "code")
 # Triage statuses that take a finding out of the work queue.
 CLOSED_TRIAGE = ("resolved", "risk_accepted", "false_positive")
+# License findings that are issues; the rest (permissive, notice, unknown)
+# only record which license a package uses.
+ACTIONABLE_LICENSE_CATEGORIES = ("forbidden", "restricted")
 MAX_PAGE_SIZE = 100
 EXPORT_MAX_ROWS = 20000
 
@@ -129,9 +132,32 @@ def visible_targets(tenant_id: str, visible_providers: set[str] | None) -> Query
     return queryset
 
 
-def findings_queryset(tenant_id: str, visible_providers: set[str] | None) -> QuerySet:
-    """Findings a role can read, with ``triage_status`` and ``severity_rank``."""
+ALL_BRANCHES = "*"
+
+
+def branch_param(params) -> str | None:
+    """Branch a findings request reads: ``filter[branch]``.
+
+    Empty or missing: the main branch of each target. ``*``: every branch.
+    """
+    value = str(params.get("filter[branch]") or "").strip()
+    if value == ALL_BRANCHES:
+        return None
+    return value
+
+
+def findings_queryset(
+    tenant_id: str, visible_providers: set[str] | None, *, branch: str | None = ""
+) -> QuerySet:
+    """Findings a role can read, with ``triage_status`` and ``severity_rank``.
+
+    Args:
+        branch: Extra branch to read; "" (default) reads each target's main
+            branch, so figures and reports follow it; ``None`` reads all.
+    """
     queryset = AppSecFinding.objects.filter(tenant_id=tenant_id)
+    if branch is not None:
+        queryset = queryset.filter(branch=branch)
     if visible_providers is not None:
         queryset = queryset.filter(target__provider_id__in=list(visible_providers))
     triage = FindingTriage.objects.filter(
@@ -255,6 +281,7 @@ def finding_row(finding, *, detail: bool = False) -> dict[str, Any]:
     """Attributes of a finding for the API."""
     row = {
         "uid": finding.uid,
+        "branch": finding.branch,
         "category": finding.category,
         "finding_type": finding.finding_type,
         "scanner": finding.scanner,
@@ -323,6 +350,32 @@ def _count_by(queryset: QuerySet, field: str) -> dict[str, int]:
     }
 
 
+def actionable_findings(queryset: QuerySet) -> QuerySet:
+    """``queryset`` without license findings that are not forbidden or restricted."""
+    return queryset.filter(
+        ~Q(category="license")
+        | Q(details__license_category__in=ACTIONABLE_LICENSE_CATEGORIES)
+    )
+
+
+def counts_by_target_category(queryset: QuerySet) -> dict[str, dict[str, int]]:
+    """Actionable findings per target, then per category.
+
+    Feeds the per-area tiles: each area adds up its own categories over its
+    own targets. License notices are left out (see ``actionable_findings``).
+    """
+    counts: dict[str, dict[str, int]] = {}
+    rows = (
+        actionable_findings(queryset)
+        .values("target_id", "category")
+        .annotate(count=Count("id"))
+        .order_by()
+    )
+    for row in rows:
+        counts.setdefault(str(row["target_id"]), {})[row["category"]] = row["count"]
+    return counts
+
+
 def findings_summary(queryset: QuerySet, *, now: datetime) -> dict[str, Any]:
     """Figures for one filtered findings view.
 
@@ -336,6 +389,7 @@ def findings_summary(queryset: QuerySet, *, now: datetime) -> dict[str, Any]:
         "active": active.count(),
         "by_severity": _count_by(active, "severity"),
         "by_category": _count_by(active, "category"),
+        "by_target_category": counts_by_target_category(active),
         "by_priority": _count_by(active, "priority"),
         "by_state": _count_by(queryset.filter(suppressed=False), "state"),
         "by_triage_status": _count_by(active, "triage_status"),
@@ -384,6 +438,27 @@ def findings_facets(queryset: QuerySet) -> dict[str, list[str]]:
         "targets": distinct("target_id"),
         "applications": distinct("target__application_id"),
     }
+
+
+def finding_branches(
+    tenant_id: str, visible_providers: set[str] | None, params
+) -> list[str]:
+    """Extra branches with findings, for the branch picker.
+
+    Limited to ``filter[target]`` / ``filter[target__in]`` when set. The
+    main branch ("") is not listed; it is always available.
+    """
+    queryset = AppSecFinding.objects.filter(tenant_id=tenant_id).exclude(branch="")
+    if visible_providers is not None:
+        queryset = queryset.filter(target__provider_id__in=list(visible_providers))
+    target = params.get("filter[target]")
+    if target:
+        queryset = queryset.filter(target_id=target)
+    targets = _uuids(params.get("filter[target__in]"), "target__in")
+    if targets:
+        queryset = queryset.filter(target_id__in=targets)
+    values = queryset.order_by().values_list("branch", flat=True).distinct()
+    return sorted(values)[:200]
 
 
 def latest_sbom_ids(tenant_id: str, targets: QuerySet) -> list[str]:

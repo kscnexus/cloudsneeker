@@ -23,7 +23,7 @@ export const BitbucketIntegrationCard = () => {
             </div>
           </div>
           <div className="flex items-center gap-2 self-end sm:self-center">
-            <Button asChild size="sm">
+            <Button asChild size="sm" variant="outline">
               <Link href={BITBUCKET_IMPORT_ROUTE}>
                 <SettingsIcon size={14} />
                 Import repositories
@@ -36,7 +36,7 @@ export const BitbucketIntegrationCard = () => {
         <p className="text-text-neutral-secondary text-sm">
           Connect a Bitbucket Cloud workspace or a Bitbucket Data Center project
           with one read-only token, pick the repositories, and they are added as
-          Infrastructure as Code providers.
+          Code Repository providers.
         </p>
       </CardContent>
     </Card>
