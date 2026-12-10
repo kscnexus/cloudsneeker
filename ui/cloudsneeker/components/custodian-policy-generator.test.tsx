@@ -57,7 +57,7 @@ const askForDraft = async () => {
     "EBS volumes that are not encrypted",
   );
   await user.click(
-    screen.getByRole("button", { name: /Generate with Seeker AI/ }),
+    screen.getByRole("button", { name: /Generate with Ask AI/ }),
   );
   return user;
 };
@@ -73,7 +73,7 @@ describe("CustodianPolicyGenerator", () => {
   it("needs a description before generating", () => {
     render(<CustodianPolicyGenerator providers={PROVIDERS} />);
     expect(
-      screen.getByRole("button", { name: /Generate with Seeker AI/ }),
+      screen.getByRole("button", { name: /Generate with Ask AI/ }),
     ).toBeDisabled();
   });
 
@@ -129,15 +129,13 @@ describe("CustodianPolicyGenerator", () => {
     expect(screen.getByRole("button", { name: "Save policy" })).toBeEnabled();
   });
 
-  it("shows why Seeker AI could not draft", async () => {
+  it("shows why Ask AI could not draft", async () => {
     generateMock.mockResolvedValue({
       error:
-        "Seeker AI is not set up. Add an LLM provider in Seeker AI settings first.",
+        "Ask AI is not set up. Add an LLM provider in Ask AI settings first.",
     });
     await askForDraft();
-    expect(
-      await screen.findByText(/Seeker AI is not set up/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Ask AI is not set up/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Policy YAML")).not.toBeInTheDocument();
   });
 
@@ -151,7 +149,7 @@ describe("CustodianPolicyGenerator", () => {
       "Storage accounts allowing http",
     );
     await user.click(
-      screen.getByRole("button", { name: /Generate with Seeker AI/ }),
+      screen.getByRole("button", { name: /Generate with Ask AI/ }),
     );
     expect(
       await screen.findByText("No Azure provider connected"),

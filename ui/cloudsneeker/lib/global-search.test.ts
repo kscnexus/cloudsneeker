@@ -85,7 +85,7 @@ describe("toSearchGroups", () => {
     expect(groups).toHaveLength(1);
     expect(groups[0]).toMatchObject({
       kind: "governance_policies",
-      label: "Cloud Governance policies",
+      label: "Policies",
       count: 2,
       moreHref: "/governance?tab=policies&filter%5Bsearch%5D=bucket",
     });

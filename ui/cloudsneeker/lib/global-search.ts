@@ -48,7 +48,7 @@ export const SEARCH_GROUP_LABEL: Record<SearchGroupKind, string> = {
   [SEARCH_GROUP.ACCOUNTS]: "Cloud accounts",
   [SEARCH_GROUP.TARGETS]: `${BRAND.appSecurityName} targets`,
   [SEARCH_GROUP.APPLICATIONS]: "Applications",
-  [SEARCH_GROUP.POLICIES]: `${BRAND.governanceName} policies`,
+  [SEARCH_GROUP.POLICIES]: BRAND.governanceName,
   [SEARCH_GROUP.ALERT_RULES]: "Alert rules",
 };
 

@@ -556,9 +556,9 @@ describe("withCloudsneekerNavigation area findings", () => {
       );
 
     expect(active("/application-security")).toEqual([BRAND.appSecurityName]);
-    expect(active("/application-security/findings")).toEqual(["All findings"]);
+    expect(active("/application-security/findings")).toEqual(["All issues"]);
     expect(active("/application-security/findings/abc")).toEqual([
-      "All findings",
+      "All issues",
     ]);
     expect(active("/application-security/secrets")).toEqual(["Secrets"]);
     expect(active("/application-security/triage")).toEqual(["Triage"]);

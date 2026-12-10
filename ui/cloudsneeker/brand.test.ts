@@ -15,7 +15,7 @@ describe("BRAND", () => {
 
   it("names product areas without engine names", () => {
     expect(BRAND.appSecurityName).toBe("Application Security");
-    expect(BRAND.governanceName).toBe("Cloud Governance");
+    expect(BRAND.governanceName).toBe("Policies");
     for (const value of [
       BRAND.cloudSecurityName,
       BRAND.appSecurityName,

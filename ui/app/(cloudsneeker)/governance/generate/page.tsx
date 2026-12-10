@@ -33,7 +33,7 @@ export default async function GeneratePolicyPage() {
   return (
     <ContentLayout title="Generate a policy" icon={<Sparkles />}>
       <PageHeader
-        description={`Describe a rule and ${BRAND.assistantName} drafts a ${BRAND.governanceName} policy. Drafts are validated and shown for review before anything is saved, and policies only run as dry-runs.`}
+        description={`Describe a rule and ${BRAND.assistantName} drafts a policy. Drafts are validated and shown for review before anything is saved, and policies only run as dry-runs.`}
       />
       <CustodianPolicyGenerator providers={providers} />
     </ContentLayout>

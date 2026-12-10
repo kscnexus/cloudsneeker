@@ -103,7 +103,7 @@ describe("FindingTriageTable in another area", () => {
     );
 
     expect(
-      screen.getByRole("link", { name: /Open in Cloud Governance findings/ }),
+      screen.getByRole("link", { name: /Open in Policies findings/ }),
     ).toHaveAttribute("href", "/governance/findings/custodian-p1-vol-1");
   });
 });

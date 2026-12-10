@@ -39,7 +39,7 @@ describe("RiskOverviewPanel", () => {
       within(areas).getByRole("link", { name: /Application Security/ }),
     ).toHaveAttribute("href", "/application-security");
     expect(
-      within(areas).getByRole("link", { name: /Cloud Governance/ }),
+      within(areas).getByRole("link", { name: /Policies/ }),
     ).toHaveAttribute("href", "/governance");
     expect(within(areas).getAllByText("Not connected yet")).toHaveLength(3);
 
@@ -49,7 +49,9 @@ describe("RiskOverviewPanel", () => {
       }),
     ).toHaveAttribute(
       "href",
-      expect.stringContaining("filter%5Bcheck_id__in%5D=s3_bucket_public_access"),
+      expect.stringContaining(
+        "filter%5Bcheck_id__in%5D=s3_bucket_public_access",
+      ),
     );
     expect(
       within(region).getByText("8 fewer open issues over this period."),
