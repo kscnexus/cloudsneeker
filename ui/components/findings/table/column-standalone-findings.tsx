@@ -3,6 +3,7 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { Container } from "lucide-react";
 
+import { findingListTitle } from "@/cloudsneeker/lib/finding-title"; // cloudsneeker-hook
 import { DateWithTime, EntityInfo } from "@/components/shadcn/entities";
 import {
   DataTableColumnHeader,
@@ -75,6 +76,10 @@ function FindingTitleCell({
   finding: FindingProps;
   defaultOpen?: boolean;
 }) {
+  const title = findingListTitle(
+    finding.attributes.check_metadata.checktitle,
+    finding.attributes.status,
+  ); // cloudsneeker-hook
   return (
     <FindingDetailDrawer
       finding={finding}
@@ -84,11 +89,11 @@ function FindingTitleCell({
         <Tooltip>
           <TooltipTrigger asChild>
             <p className="text-text-neutral-primary hover:text-button-tertiary max-w-[500px] min-w-[120px] cursor-pointer truncate text-left text-sm hover:underline">
-              {finding.attributes.check_metadata.checktitle}
+              {title}
             </p>
           </TooltipTrigger>
           <TooltipContent side="top" maxWidth="md">
-            {finding.attributes.check_metadata.checktitle}
+            {title}
           </TooltipContent>
         </Tooltip>
       }

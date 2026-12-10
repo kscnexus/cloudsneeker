@@ -3,8 +3,13 @@
 // governance); the Overview reads its latest completed run.
 
 import { BRAND } from "@/cloudsneeker/brand";
+import { failingFindingTitle } from "@/cloudsneeker/lib/finding-title";
 import { openFindingsHref } from "@/cloudsneeker/lib/findings-links";
-import { appSecurityHref, governanceHref, reportsHref } from "@/cloudsneeker/routes";
+import {
+  appSecurityHref,
+  governanceHref,
+  reportsHref,
+} from "@/cloudsneeker/routes";
 import {
   REPORT_RUN_STATUS,
   REPORT_SEVERITY_ORDER,
@@ -117,7 +122,11 @@ const toNumber = (value: unknown): number | null => {
 };
 
 const toText = (value: ReportCellValue | undefined): string =>
-  typeof value === "string" ? value : value == null ? "" : String(value);
+  typeof value === "string"
+    ? value
+    : value === null || value === undefined
+      ? ""
+      : String(value);
 
 const isRiskDomain = (value: unknown): value is RiskDomain =>
   typeof value === "string" &&
@@ -210,7 +219,8 @@ export const buildTopRisks = (
 ): RiskTopItem[] =>
   (risks ?? []).slice(0, limit).map((risk) => ({
     checkId: risk.check_id,
-    title: risk.title || risk.check_id,
+    // Top risks are failing checks: name the problem, not the passing state.
+    title: risk.title ? failingFindingTitle(risk.title) : risk.check_id,
     severity: risk.severity,
     findings: toNumber(risk.findings),
     resources: toNumber(risk.resources),
@@ -243,7 +253,9 @@ export const buildRiskOverview = (
 ): RiskOverviewModel => {
   const trend = buildTrendBars(report.trend);
   const openIssues =
-    toNumber(report.kpis?.open_issues) ?? toNumber(report.status_totals?.fail) ?? 0;
+    toNumber(report.kpis?.open_issues) ??
+    toNumber(report.status_totals?.fail) ??
+    0;
   const firstTrend = trend[0];
   const lastTrend = trend[trend.length - 1];
   return {

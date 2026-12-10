@@ -141,6 +141,17 @@ describe("buildTopRisks", () => {
     ).toBe("s3_bucket_public_access");
   });
 
+  it("names the problem instead of the passing state", () => {
+    const [risk] = buildTopRisks([
+      {
+        check_id: "sqs_queues_not_publicly_accessible",
+        title: "SQS queue policy does not allow public access",
+        severity: "critical",
+      },
+    ]);
+    expect(risk.title).toBe("SQS queue policy allows public access");
+  });
+
   it("falls back to the check id when a title is missing", () => {
     expect(
       buildTopRisks([{ check_id: "iam_root_mfa", severity: "high" }])[0].title,
