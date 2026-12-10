@@ -132,7 +132,7 @@ describe("AreaFindingsTable", () => {
     expect(
       await screen.findByText("120 selected across pages"),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Set status" }));
+    await user.click(await screen.findByRole("button", { name: "Set status" }));
     await waitFor(() =>
       expect(bulkMock).toHaveBeenCalledWith(matching, expect.any(String)),
     );
@@ -156,7 +156,7 @@ describe("AreaFindingsTable", () => {
     );
     expect(
       screen.getByRole("button", {
-        name: "Select the first 500 of 9000 matching",
+        name: "Select the first 500 of 9,000 matching",
       }),
     ).toBeInTheDocument();
   });

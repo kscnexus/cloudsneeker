@@ -1,5 +1,7 @@
 // Pure helpers for the report pages (in-app, public share, and run list).
 
+import { format } from "date-fns";
+
 import {
   REPORT_RUN_STATUS,
   REPORT_SEVERITY_ORDER,
@@ -8,6 +10,7 @@ import {
   type ReportSeverity,
   type ReportSourceRow,
 } from "@/cloudsneeker/types/reports";
+import { formatLocalDate } from "@/lib/date-utils";
 
 export const REPORT_DETAIL_PAGE_SIZE = 25;
 
@@ -71,7 +74,16 @@ export const formatBytes = (bytes: number | undefined): string => {
   return `${value >= 10 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
 };
 
-const ACRONYMS = new Set(["id", "cve", "cwe", "url", "iac", "sca", "sast", "kpi"]);
+const ACRONYMS = new Set([
+  "id",
+  "cve",
+  "cwe",
+  "url",
+  "iac",
+  "sca",
+  "sast",
+  "kpi",
+]);
 
 /** `failed_findings` -> `Failed findings`. */
 export const humanizeKey = (key: string): string => {
@@ -80,7 +92,9 @@ export const humanizeKey = (key: string): string => {
     .map((word, index) => {
       const lower = word.toLowerCase();
       if (ACRONYMS.has(lower)) return lower.toUpperCase();
-      return index === 0 ? lower.charAt(0).toUpperCase() + lower.slice(1) : lower;
+      return index === 0
+        ? lower.charAt(0).toUpperCase() + lower.slice(1)
+        : lower;
     })
     .join(" ");
 };
@@ -178,20 +192,25 @@ const FRAMEWORK_WORDS: Record<string, string> = {
 
 /** Inherited framework names carry the upstream product name; drop it. */
 export const withoutEngineName = (label: string): string =>
-  label.replace(/prowler\s*/gi, "").replace(/\s{2,}/g, " ").trim();
+  label
+    .replace(/prowler\s*/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 
 /** `cis_2.0_aws` -> `CIS 2.0 AWS`. */
 export const frameworkLabel = (complianceId: string): string =>
   withoutEngineName(
-  complianceId
-    .split("_")
-    .filter(Boolean)
-    .map(
-      (word) =>
-        FRAMEWORK_WORDS[word.toLowerCase()] ??
-        (/^\d/.test(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)),
-    )
-    .join(" "),
+    complianceId
+      .split("_")
+      .filter(Boolean)
+      .map(
+        (word) =>
+          FRAMEWORK_WORDS[word.toLowerCase()] ??
+          (/^\d/.test(word)
+            ? word
+            : word.charAt(0).toUpperCase() + word.slice(1)),
+      )
+      .join(" "),
   );
 
 export const pageCount = (total: number, pageSize: number): number =>
@@ -204,13 +223,8 @@ export const formatReportDate = (value: string | null | undefined): string => {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  // Same format as table dates (DateWithTime): "Dec 10, 2026 8:15PM".
+  return `${formatLocalDate(value)} ${format(date, "h:mma")}`;
 };
 
 export const formatReportDay = (value: string | null | undefined): string => {

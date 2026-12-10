@@ -12,6 +12,7 @@ import {
   formatAppSecDate,
   workspaceForCategory,
 } from "@/cloudsneeker/lib/appsec";
+import { formatCount } from "@/cloudsneeker/lib/format";
 import { branchDisplay } from "@/cloudsneeker/lib/repository-branches";
 import { labelForTrivyMode } from "@/cloudsneeker/lib/trivy-modes";
 import { appSecurityHref } from "@/cloudsneeker/routes";
@@ -164,7 +165,7 @@ const RelatedList = ({
   total > 0 ? (
     <div className="flex flex-col gap-2">
       <h3 className="text-text-neutral-primary text-sm font-semibold">
-        {title} ({total})
+        {title} ({formatCount(total)})
       </h3>
       <ul className="divide-border-neutral-secondary border-border-neutral-secondary divide-y rounded-lg border">
         {findings.map(({ id, attributes }) => (
@@ -190,7 +191,7 @@ const RelatedList = ({
       </ul>
       {total > findings.length ? (
         <Link href={moreHref} className="text-sm underline">
-          Show all {total}
+          Show all {formatCount(total)}
         </Link>
       ) : null}
     </div>

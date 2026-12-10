@@ -20,6 +20,7 @@ import {
   responseCount,
   responseList,
 } from "@/cloudsneeker/lib/findings-links";
+import { plural } from "@/cloudsneeker/lib/format";
 import {
   FINDING_AREA,
   type FindingArea,
@@ -132,8 +133,8 @@ const SSRAreaTriageList = async ({
       title="Triaged findings"
       description={
         status
-          ? `${total} finding(s) marked ${triageStatusLabel(status)}.`
-          : `${total} triaged finding(s).`
+          ? `${plural(total, "finding")} marked ${triageStatusLabel(status)}.`
+          : `${plural(total, "triaged finding")}.`
       }
       actions={filter}
     >

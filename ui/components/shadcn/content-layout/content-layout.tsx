@@ -1,5 +1,6 @@
 import { type ReactElement } from "react";
 
+import { DocumentTitle } from "@/cloudsneeker/components/document-title"; // cloudsneeker-hook
 import {
   Navbar,
   type OnboardingActionConfig,
@@ -20,6 +21,8 @@ export function ContentLayout({
 }: ContentLayoutProps) {
   return (
     <>
+      <DocumentTitle title={title} />{" "}
+      {/* cloudsneeker-hook: tab title per page */}
       <Navbar title={title} icon={icon} onboardingAction={onboardingAction} />
       <div className="py-4 pr-6">{children}</div>
     </>

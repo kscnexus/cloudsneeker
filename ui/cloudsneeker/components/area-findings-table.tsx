@@ -22,6 +22,7 @@ import {
   TRIAGE_STATUS_FILTERS,
   triageStatusLabel,
 } from "@/cloudsneeker/lib/finding-triage";
+import { formatCount } from "@/cloudsneeker/lib/format";
 import {
   matchingSelectionSize,
   selectionLabel,
@@ -249,8 +250,8 @@ export const AreaFindingsTable = ({
               disabled={pending}
             >
               {total > matchingCount
-                ? `Select the first ${matchingCount} of ${total} matching`
-                : `Select all ${total} matching`}
+                ? `Select the first ${formatCount(matchingCount)} of ${formatCount(total)} matching`
+                : `Select all ${formatCount(total)} matching`}
             </Button>
           ) : null}
           <label className="sr-only" htmlFor="area-bulk-status">

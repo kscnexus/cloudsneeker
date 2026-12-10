@@ -26,3 +26,13 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - Applied to: every `EntityInfo` ID line (resources, issues, connections: the short name is shown and the full ID is copied); the Assets type column and unnamed resources; Status (triage) rows (check name plus "Issue ID" instead of the raw UID); the area issues tables; the policy dashboard; Home "Needs attention"; top risks; and attack-path node labels (short name, with the full ARN on hover).
 - CVE and GHSA IDs in Application Security stay, because they are the names people search for.
 - Known flaky, not caused by this change: `area-findings-table.test.tsx` "selects every matching finding" fails about half the time on the unchanged component too.
+
+## T4. Consistent formatting
+
+- `ui/cloudsneeker/lib/format.ts`: `formatCount` (47825 → "47,825"), `plural` ("1 issue", "2,400 issues"), `formatShortRelative` ("just now", "2 h ago", "in 3 d") and `pageTitle` ("Issues · Cloudsneeker").
+- Every page that uses the shared `ContentLayout` now sets its browser tab title from the page title (`components/document-title.tsx`, one hook line in `content-layout.tsx`).
+- Table dates (`DateWithTime`) show relative time, with the full date and time on hover. Report dates use the same date format as the rest of the app.
+- Counts and plurals in the area issues table, area status view, Application Security runs and issue detail use the shared helpers.
+- Sentence-case button labels ("Add a connection", "Run a scan") come from the T1 term rewrite plus the existing copy; Title Case labels in upstream screens ("Launch Scan", "Edit Scan Schedule") are left, because changing them means editing many upstream files.
+- `area-findings-table.test.tsx`: the flaky "selects every matching finding" test now waits for the Set status button to come back from "Saving…" instead of clicking it straight away; it passes consistently.
+- Build check: TypeScript (`tsc --noEmit`) only; a full `next build` runs at the end.
