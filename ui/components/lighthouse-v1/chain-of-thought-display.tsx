@@ -6,6 +6,10 @@
 import { CheckCircle2 } from "lucide-react";
 
 import {
+  seekerStepHeader as getChainOfThoughtHeaderText,
+  seekerStepLabel as getChainOfThoughtStepLabel,
+} from "@/cloudsneeker/seeker-chat"; // cloudsneeker-hook: plain-words tool steps and a tools-used count
+import {
   ChainOfThought,
   ChainOfThoughtContent,
   ChainOfThoughtHeader,
@@ -14,8 +18,6 @@ import {
 import {
   CHAIN_OF_THOUGHT_ACTIONS,
   type ChainOfThoughtEvent,
-  getChainOfThoughtHeaderText,
-  getChainOfThoughtStepLabel,
   isMetaTool,
 } from "@/components/lighthouse-v1/chat-utils";
 
