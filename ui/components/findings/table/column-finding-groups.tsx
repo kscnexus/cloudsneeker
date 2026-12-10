@@ -3,6 +3,7 @@
 import { ColumnDef, RowSelectionState } from "@tanstack/react-table";
 import { ChevronRight } from "lucide-react";
 
+import { showsStatusBadge } from "@/cloudsneeker/lib/problem-title"; // cloudsneeker-hook
 import { Checkbox } from "@/components/shadcn";
 import {
   DataTableColumnHeader,
@@ -161,7 +162,10 @@ export function getColumnFindingGroups({
         <DataTableColumnHeader column={column} title="Status" />
       ),
       cell: ({ row }) => {
-        return <StatusFindingBadge status={row.original.status} />;
+        // cloudsneeker-hook: no "Fail" badge on open issues
+        return showsStatusBadge(row.original.status) ? (
+          <StatusFindingBadge status={row.original.status} />
+        ) : null;
       },
       enableSorting: false,
     },

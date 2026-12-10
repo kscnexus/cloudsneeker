@@ -41,6 +41,8 @@ import {
   mergeActivity,
   summarizeCompliance,
 } from "@/cloudsneeker/lib/dashboards";
+import { problemTitle } from "@/cloudsneeker/lib/problem-title";
+import { humanizeCheckId } from "@/cloudsneeker/lib/readable-id";
 import { FOCUS_RING_CLASS } from "@/cloudsneeker/lib/ui-classes";
 import {
   appSecurityHref,
@@ -181,7 +183,13 @@ const CriticalList = ({ findings }: { findings: AreaFindingResource[] }) => {
               />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-text-neutral-primary truncate text-sm font-medium">
-                  {attributes.title || attributes.check_id}
+                  {attributes.area === FINDING_AREA.CLOUD
+                    ? problemTitle(
+                        attributes.title ||
+                          humanizeCheckId(attributes.check_id),
+                        attributes.check_id,
+                      )
+                    : attributes.title || humanizeCheckId(attributes.check_id)}
                 </span>
                 <span className="text-text-neutral-tertiary truncate text-xs">
                   {[

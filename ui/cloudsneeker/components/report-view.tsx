@@ -5,6 +5,8 @@
 
 import type { ReactNode } from "react";
 
+import { problemTitle } from "@/cloudsneeker/lib/problem-title";
+import { humanizeCheckId } from "@/cloudsneeker/lib/readable-id";
 import {
   reportTitle,
   STATUS_SCOPE_LABEL,
@@ -228,7 +230,10 @@ export const ReportView = ({
                   </span>
                   <ReportSeverityBadge severity={risk.severity} />
                   <span className="text-text-neutral-primary font-medium">
-                    {risk.title || risk.check_id}
+                    {problemTitle(
+                      risk.title || humanizeCheckId(risk.check_id),
+                      risk.check_id,
+                    )}
                   </span>
                   <span className="text-text-neutral-tertiary ml-auto text-xs">
                     {formatCell(risk.resources ?? 0)} resource(s) ·{" "}

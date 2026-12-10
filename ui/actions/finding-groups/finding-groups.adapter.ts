@@ -1,5 +1,6 @@
 import { adaptFindingTriageSummariesResponse } from "@/actions/findings/findings-triage.adapter";
 import { getFindingTriageAdapterOptions } from "@/actions/findings/findings-triage.options";
+import { issueListTitle } from "@/cloudsneeker/lib/problem-title"; // cloudsneeker-hook
 import type {
   FindingGroupRow,
   FindingResourceRow,
@@ -79,7 +80,13 @@ export function adaptFindingGroupsResponse(
     id: item.id,
     rowType: FINDINGS_ROW_TYPE.GROUP,
     checkId: item.attributes.check_id,
-    checkTitle: item.attributes.check_title || item.attributes.check_id,
+    // cloudsneeker-hook: open issues read as the problem
+    checkTitle: issueListTitle(
+      item.attributes.check_title || item.attributes.check_id,
+      item.attributes.check_id,
+      item.attributes.status,
+      item.attributes.muted ?? false,
+    ),
     severity: item.attributes.severity as Severity,
     status: item.attributes.status as FindingStatus,
     muted:

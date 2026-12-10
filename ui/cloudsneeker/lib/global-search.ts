@@ -7,6 +7,7 @@ import {
   areaFindingHref,
   areaFindingsPageHref,
 } from "@/cloudsneeker/lib/area-findings";
+import { problemTitle } from "@/cloudsneeker/lib/problem-title";
 import {
   FINDING_AREA,
   type FindingArea,
@@ -161,7 +162,10 @@ export const toSearchGroups = (
           return [
             {
               id: text(record.id),
-              title: text(record.title) || text(record.id),
+              title:
+                id === SEARCH_GROUP.CLOUD_FINDINGS && text(record.title)
+                  ? problemTitle(text(record.title), text(record.check_id))
+                  : text(record.title) || text(record.id),
               subtitle: text(record.subtitle),
               severity: text(record.severity),
               href: searchHitHref(id, record),

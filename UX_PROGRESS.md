@@ -11,3 +11,10 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - Status labels: Under review → "In review", Remediating → "In progress", Risk accepted → "Accepted risk", False positive → "Not a problem". The API has seven statuses, not five, so "In review" and "Reopened" stay rather than merging statuses, which would change behaviour. "Resolved" is not renamed globally, because alert history uses the same word.
 - Verified on a scratch copy of `ui/`: 1,123 display strings in 343 files were rewritten, `--check` reports 0 left, and `tsc --noEmit` passes on the rewritten tree. `scripts/apply-terms.test.ts` covers the safety rules.
 - Not covered: text that comes from the API (check titles, compliance names). The UI Docker image (`source.Dockerfile`) does not run the step; only the Vercel build does.
+
+## T2. Problem-style titles for failing issues
+
+- `ui/cloudsneeker/lib/problem-title.ts`: `problemTitle(title, checkId)` uses a hand-written title when there is one (14 common checks, including "Secrets are hardcoded in Lambda code"). Otherwise it rewrites the check title: "does not Y" → "Ys", "has no Y" → "has Y", "is not" → "is", "cannot" → "can", "has X disabled" → "has X enabled", and a positive "is"/"has"/"uses" → its negative. Run over all 1,616 SDK check titles, it restates 1,484; the rest stay as written.
+- Shown for open (failing, not hidden) issues in the Issues list (grouped and flat), Home "Needs attention" (cloud area), Overview top risks, global search (cloud issues) and report top risks. The detail drawer keeps the original check text.
+- The "Fail" status badge is gone from open issues in both Issues tables; Pass, Manual and other statuses keep theirs.
+- Not covered: alert messages and AI answers, which are written by the backend and the model. The task asked for a `problem_title` per check; it lives in the UI rather than in the SDK metadata, because the rules forbid changing Prowler checks.

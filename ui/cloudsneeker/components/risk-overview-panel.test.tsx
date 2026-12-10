@@ -45,7 +45,7 @@ describe("RiskOverviewPanel", () => {
 
     expect(
       within(region).getByRole("link", {
-        name: /S3 bucket allows public access/,
+        name: /S3 bucket is public/,
       }),
     ).toHaveAttribute(
       "href",

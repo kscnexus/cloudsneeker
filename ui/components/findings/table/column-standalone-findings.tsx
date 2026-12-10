@@ -3,6 +3,10 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { Container } from "lucide-react";
 
+import {
+  issueListTitle,
+  showsStatusBadge,
+} from "@/cloudsneeker/lib/problem-title"; // cloudsneeker-hook
 import { DateWithTime, EntityInfo } from "@/components/shadcn/entities";
 import {
   DataTableColumnHeader,
@@ -68,6 +72,15 @@ const buildFindingContext = (row: { original: FindingProps }) => ({
     | undefined,
 });
 
+// cloudsneeker-hook: open issues read as the problem
+const openIssueTitle = (finding: FindingProps) =>
+  issueListTitle(
+    finding.attributes.check_metadata.checktitle,
+    finding.attributes.check_id,
+    finding.attributes.status,
+    finding.attributes.muted,
+  );
+
 function FindingTitleCell({
   finding,
   defaultOpen = false,
@@ -84,11 +97,11 @@ function FindingTitleCell({
         <Tooltip>
           <TooltipTrigger asChild>
             <p className="text-text-neutral-primary hover:text-button-tertiary max-w-[500px] min-w-[120px] cursor-pointer truncate text-left text-sm hover:underline">
-              {finding.attributes.check_metadata.checktitle}
+              {openIssueTitle(finding)}
             </p>
           </TooltipTrigger>
           <TooltipContent side="top" maxWidth="md">
-            {finding.attributes.check_metadata.checktitle}
+            {openIssueTitle(finding)}
           </TooltipContent>
         </Tooltip>
       }
@@ -136,7 +149,10 @@ export function getStandaloneFindingColumns({
           attributes: { status },
         } = getFindingsData(row);
 
-        return <StatusFindingBadge status={status} />;
+        // cloudsneeker-hook: no "Fail" badge on open issues
+        return showsStatusBadge(status) ? (
+          <StatusFindingBadge status={status} />
+        ) : null;
       },
     },
     {
