@@ -4,6 +4,7 @@ import { createUIMessageStreamResponse, UIMessage } from "ai";
 import { getTenantConfig } from "@/actions/lighthouse-v1/lighthouse";
 import { auth } from "@/auth.config";
 import { seekerAiAllowanceResponse } from "@/cloudsneeker/lib/seeker-ai-allowance"; // cloudsneeker-hook
+import { startSeekerHeartbeat } from "@/cloudsneeker/seeker-chat"; // cloudsneeker-hook
 import { getErrorMessage } from "@/lib/helper";
 import {
   CHAIN_OF_THOUGHT_ACTIONS,
@@ -24,6 +25,10 @@ import {
   type RuntimeConfig,
 } from "@/lib/lighthouse-v1/workflow";
 import { SentryErrorSource, SentryErrorType } from "@/sentry";
+
+// cloudsneeker-hook: agent runs with several tool calls outlast short function
+// limits; 300 s is the Vercel Hobby (fluid compute) ceiling.
+export const maxDuration = 300;
 
 export async function POST(req: Request) {
   try {
@@ -52,48 +57,50 @@ export async function POST(req: Request) {
 
     const accessToken = session.accessToken;
 
-    return await authContextStorage.run(accessToken, async () => {
-      // Get AI configuration to access business context
-      const tenantConfigResult = await getTenantConfig();
-      const businessContext =
-        tenantConfigResult?.data?.attributes?.business_context;
-
-      // Get current user data
-      const currentData = await getCurrentDataSection();
-
-      // Pass context to workflow instead of injecting as assistant messages
-      const runtimeConfig: RuntimeConfig = {
-        model,
-        provider,
-        businessContext,
-        currentData,
-      };
-
-      const app = await initLighthouseWorkflow(runtimeConfig);
-
-      // Use streamEvents to get token-by-token streaming + tool events
-      const agentStream = app.streamEvents(
-        {
-          messages: messages
-            .filter(
-              (message: UIMessage) =>
-                message.role === "user" || message.role === "assistant",
-            )
-            .map(convertVercelMessageToLangChainMessage),
-        },
-        {
-          version: "v2",
-        },
-      );
-
+    return authContextStorage.run(accessToken, () => {
       // Custom stream transformer that handles both text and tool events
       const stream = new ReadableStream({
         async start(controller) {
           let hasStarted = false;
+          let heartbeat: ReturnType<typeof setInterval> | undefined; // cloudsneeker-hook
 
           try {
             // Emit text-start at the beginning
             controller.enqueue(createTextStartEvent(STREAM_MESSAGE_ID));
+            // cloudsneeker-hook: set up inside the stream so the response starts at once
+            heartbeat = startSeekerHeartbeat(controller);
+            // Get AI configuration to access business context
+            const tenantConfigResult = await getTenantConfig();
+            const businessContext =
+              tenantConfigResult?.data?.attributes?.business_context;
+
+            // Get current user data
+            const currentData = await getCurrentDataSection();
+
+            // Pass context to workflow instead of injecting as assistant messages
+            const runtimeConfig: RuntimeConfig = {
+              model,
+              provider,
+              businessContext,
+              currentData,
+            };
+
+            const app = await initLighthouseWorkflow(runtimeConfig);
+
+            // Use streamEvents to get token-by-token streaming + tool events
+            const agentStream = app.streamEvents(
+              {
+                messages: messages
+                  .filter(
+                    (message: UIMessage) =>
+                      message.role === "user" || message.role === "assistant",
+                  )
+                  .map(convertVercelMessageToLangChainMessage),
+              },
+              {
+                version: "v2",
+              },
+            );
 
             for await (const streamEvent of agentStream) {
               const { event, data, tags, name } = streamEvent;
@@ -178,6 +185,8 @@ export async function POST(req: Request) {
             controller.enqueue(createTextEndEvent(STREAM_MESSAGE_ID));
 
             controller.close();
+          } finally {
+            clearInterval(heartbeat); // cloudsneeker-hook
           }
         },
       });

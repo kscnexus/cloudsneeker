@@ -2,10 +2,16 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { Plus } from "lucide-react";
+import { Plus, Square } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { getLighthouseModelIds } from "@/actions/lighthouse-v1/lighthouse";
+import { SeekerChatError } from "@/cloudsneeker/components/seeker-chat-error"; // cloudsneeker-hook
+import {
+  friendlyModelName,
+  seekerSuggestions,
+  withoutFailedReply,
+} from "@/cloudsneeker/seeker-chat"; // cloudsneeker-hook
 import {
   Conversation,
   ConversationContent,
@@ -51,18 +57,13 @@ interface Provider {
   models: Model[];
 }
 
-interface SuggestedAction {
-  title: string;
-  label: string;
-  action: string;
-}
-
 interface ChatProps {
   hasConfig: boolean;
   providers: Provider[];
   defaultProviderId?: LighthouseProvider;
   defaultModelId?: string;
   initialPrompt?: string;
+  connectedProviders?: string[]; // cloudsneeker-hook: suggestions for connected providers only
 }
 
 interface SelectedModel {
@@ -71,40 +72,13 @@ interface SelectedModel {
   modelName: string;
 }
 
-interface ExtendedError extends Error {
-  status?: number;
-  body?: Record<string, unknown>;
-}
-
-const SUGGESTED_ACTIONS: SuggestedAction[] = [
-  {
-    title: "Are there any exposed S3",
-    label: "buckets in my AWS accounts?",
-    action: "List exposed S3 buckets in my AWS accounts",
-  },
-  {
-    title: "What is the risk of having",
-    label: "RDS databases unencrypted?",
-    action: "What is the risk of having RDS databases unencrypted?",
-  },
-  {
-    title: "What is the CIS 1.10 compliance status",
-    label: "of my Kubernetes cluster?",
-    action: "What is the CIS 1.10 compliance status of my Kubernetes cluster?",
-  },
-  {
-    title: "List my highest privileged",
-    label: "AWS IAM users with full admin access?",
-    action: "List my highest privileged AWS IAM users with full admin access",
-  },
-];
-
 export const Chat = ({
   hasConfig,
   providers: initialProviders,
   defaultProviderId,
   defaultModelId,
   initialPrompt,
+  connectedProviders = [],
 }: ChatProps) => {
   const { toast } = useToast();
 
@@ -243,7 +217,6 @@ export const Chat = ({
             );
           }),
         );
-        restoreLastUserMessage();
       }
     },
     onError: (error) => {
@@ -253,51 +226,17 @@ export const Chat = ({
         error?.message?.includes("<html>") &&
         error?.message?.includes("<title>403 Forbidden</title>")
       ) {
-        restoreLastUserMessage();
+        setMessages(withoutFailedReply); // cloudsneeker-hook: keep the question in the thread
         setErrorMessage("403 Forbidden");
         return;
       }
 
-      restoreLastUserMessage();
+      setMessages(withoutFailedReply); // cloudsneeker-hook: keep the question in the thread
       setErrorMessage(
         error?.message || "An error occurred. Please retry your message.",
       );
     },
   });
-
-  const restoreLastUserMessage = () => {
-    let restoredText = "";
-
-    setMessages((currentMessages) => {
-      const nextMessages = [...currentMessages];
-
-      for (let index = nextMessages.length - 1; index >= 0; index -= 1) {
-        const current = nextMessages[index];
-
-        if (current.role !== "user") {
-          continue;
-        }
-
-        const textPart = current.parts.find(
-          (part): part is { type: "text"; text: string } =>
-            part.type === "text" && "text" in part,
-        );
-
-        if (textPart) {
-          restoredText = textPart.text;
-        }
-
-        nextMessages.splice(index, 1);
-        break;
-      }
-
-      return nextMessages;
-    });
-
-    if (restoredText) {
-      setUiState((prev) => ({ ...prev, inputValue: restoredText }));
-    }
-  };
 
   const stopGeneration = () => {
     if (
@@ -379,70 +318,23 @@ export const Chat = ({
         </div>
       )}
 
-      {/* Error Banner */}
-      {(error || errorMessage) && (
-        <div className="border-border-error-primary bg-bg-fail-secondary mx-2 mt-4 rounded-lg border p-4 sm:mx-4">
-          <div className="flex items-start">
-            <div className="shrink-0">
-              <svg
-                className="text-text-error h-5 w-5"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z"
-                  clipRule="evenodd"
-                />
-              </svg>
-            </div>
-            <div className="ml-3">
-              <h3 className="text-text-error text-sm font-medium">Error</h3>
-              <p className="text-text-neutral-secondary mt-1 text-sm">
-                {errorMessage ||
-                  error?.message ||
-                  "An error occurred. Please retry your message."}
-              </p>
-              {/* Original error details for native errors */}
-              {error && (error as ExtendedError).status && (
-                <p className="text-text-neutral-tertiary mt-1 text-xs">
-                  Status: {(error as ExtendedError).status}
-                </p>
-              )}
-              {error && (error as ExtendedError).body && (
-                <details className="mt-2">
-                  <summary className="text-text-neutral-tertiary hover:text-text-neutral-secondary cursor-pointer text-xs">
-                    Show details
-                  </summary>
-                  <pre className="bg-bg-neutral-tertiary text-text-neutral-secondary mt-1 max-h-20 overflow-auto rounded p-2 text-xs">
-                    {JSON.stringify((error as ExtendedError).body, null, 2)}
-                  </pre>
-                </details>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
       {messages.length === 0 && !errorMessage && !error ? (
         <div className="flex flex-1 items-center justify-center px-2 py-4 sm:p-4">
           <div className="w-full max-w-2xl">
             <h2 className="mb-4 text-center font-sans text-xl">Suggestions</h2>
             <div className="grid gap-2 sm:grid-cols-2">
-              {SUGGESTED_ACTIONS.map((action, index) => (
+              {/* cloudsneeker-hook: the card shows exactly the text it sends */}
+              {seekerSuggestions(connectedProviders).map((prompt) => (
                 <Button
-                  key={`suggested-action-${index}`}
-                  aria-label={`Send message: ${action.action}`}
+                  key={prompt}
+                  aria-label={`Send message: ${prompt}`}
                   onClick={() => {
-                    sendMessage({
-                      text: action.action,
-                    });
+                    sendMessage({ text: prompt });
                   }}
                   variant="outline"
-                  className="flex h-auto w-full flex-col items-start justify-start rounded-xl px-4 py-3.5 text-left font-sans text-sm"
+                  className="flex h-auto w-full items-start justify-start rounded-xl px-4 py-3.5 text-left font-sans text-sm whitespace-normal"
                 >
-                  <span>{action.title}</span>
-                  <span className="text-muted-foreground">{action.label}</span>
+                  {prompt}
                 </Button>
               ))}
             </div>
@@ -479,6 +371,18 @@ export const Chat = ({
                   </div>
                 </div>
               )}
+            {/* cloudsneeker-hook: inline error with Retry under the failed question */}
+            {(error || errorMessage) &&
+              status !== MESSAGE_STATUS.STREAMING &&
+              status !== MESSAGE_STATUS.SUBMITTED && (
+                <SeekerChatError
+                  detail={errorMessage || error?.message}
+                  onRetry={() => {
+                    setErrorMessage(null);
+                    regenerate();
+                  }}
+                />
+              )}
           </ConversationContent>
           <ConversationScrollButton />
         </Conversation>
@@ -504,11 +408,7 @@ export const Chat = ({
         >
           <PromptInputBody>
             <PromptInputTextarea
-              placeholder={
-                error || errorMessage
-                  ? "Edit your message and try again..."
-                  : "Type your message..."
-              }
+              placeholder="Type your message..."
               value={uiState.inputValue}
               onChange={(e) =>
                 setUiState((prev) => ({ ...prev, inputValue: e.target.value }))
@@ -540,12 +440,19 @@ export const Chat = ({
                   heading: provider.name,
                   options: provider.models.map((model) => ({
                     value: `${provider.id}:${model.id}`,
-                    label: model.name,
+                    label: friendlyModelName(model.id, model.name), // cloudsneeker-hook
                   })),
                 }))}
                 loading={loadingProviders.size > 0}
                 loadingMessage="Loading models..."
-                placeholder={selectedModel.modelName || "Select model..."}
+                placeholder={
+                  selectedModel.modelId
+                    ? friendlyModelName(
+                        selectedModel.modelId,
+                        selectedModel.modelName,
+                      ) // cloudsneeker-hook
+                    : "Select model..."
+                }
                 searchPlaceholder="Search models..."
                 emptyMessage="No model found."
                 showSelectedFirst={true}
@@ -553,8 +460,16 @@ export const Chat = ({
             </PromptInputTools>
 
             {/* Submit Button */}
+            {/* cloudsneeker-hook: an outlined square Stop while busy, a filled Send otherwise (never an X) */}
             <PromptInputSubmit
-              status={status}
+              {...(status === MESSAGE_STATUS.STREAMING ||
+              status === MESSAGE_STATUS.SUBMITTED
+                ? {
+                    "aria-label": "Stop generating",
+                    variant: "outline",
+                    children: <Square className="size-3 fill-current" />,
+                  }
+                : { "aria-label": "Send message" })}
               type={
                 status === MESSAGE_STATUS.STREAMING ||
                 status === MESSAGE_STATUS.SUBMITTED
