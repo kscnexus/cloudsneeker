@@ -27,7 +27,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
     <ContentLayout title="Search" icon={<Search />}>
       <PageHeader description="One search across Cloud Security, Application Security and Cloud Governance." />
       <div className="mb-6 max-w-2xl">
-        <GlobalSearchBox defaultValue={query} autoFocus={!query} />
+        <GlobalSearchBox defaultValue={query} autoFocus={!query} live />
       </div>
       {query ? (
         <GlobalSearchResults
@@ -37,7 +37,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
         />
       ) : (
         <p className="text-text-neutral-secondary text-sm">
-          Type at least {SEARCH_MIN_LENGTH} characters.
+          Type at least {SEARCH_MIN_LENGTH} characters to search.
         </p>
       )}
     </ContentLayout>

@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 import pytest
-from api.models import Finding, Scan, StateChoices
+from api.models import Finding, Resource, ResourceFindingMapping, Scan, StateChoices
 from cloudsneeker_api.models import AlertRule, CustodianPolicy, CustodianRun
+from cloudsneeker_api.services.area_findings import (
+    _remediation,
+    metadata_value,
+    search_words,
+)
 from cloudsneeker_api.services.global_search import (
     GlobalSearchError,
     clean_query,
@@ -32,7 +37,23 @@ class TestCleanQuery:
             clean_query(raw)
 
 
-def _cloud_finding(provider, uid, check_id):
+class TestSearchWords:
+    def test_lower_case_unique_words(self):
+        assert search_words("S3  Public s3") == ["s3", "public"]
+
+
+class TestMetadataValue:
+    def test_reads_prowler_lower_case_and_import_pascal_case_keys(self):
+        assert metadata_value({"checktitle": "scan"}, "CheckTitle") == "scan"
+        assert metadata_value({"CheckTitle": "import"}, "CheckTitle") == "import"
+        assert metadata_value({}, "CheckTitle") is None
+
+    def test_remediation_from_lower_case_metadata(self):
+        metadata = {"remediation": {"recommendation": {"text": "Block access"}}}
+        assert _remediation(metadata) == "Block access"
+
+
+def _cloud_finding(provider, uid, check_id, metadata=None, resource_name=None):
     now = timezone.now()
     scan = Scan.objects.create(
         tenant_id=provider.tenant_id,
@@ -44,7 +65,7 @@ def _cloud_finding(provider, uid, check_id):
         completed_at=now,
         scanner_args={},
     )
-    return Finding.objects.create(
+    finding = Finding.objects.create(
         tenant_id=provider.tenant_id,
         uid=uid,
         scan=scan,
@@ -55,10 +76,24 @@ def _cloud_finding(provider, uid, check_id):
         impact="high",
         raw_result={},
         check_id=check_id,
-        check_metadata={"CheckTitle": "Bucket is public"},
+        check_metadata=metadata or {"CheckTitle": "Bucket is public"},
         muted=False,
         first_seen_at=now,
     )
+    if resource_name:
+        resource = Resource.objects.create(
+            tenant_id=provider.tenant_id,
+            provider=provider,
+            uid=f"arn:aws:s3:::{resource_name}",
+            name=resource_name,
+            region="eu-west-1",
+            service="s3",
+            type="bucket",
+        )
+        ResourceFindingMapping.objects.create(
+            tenant_id=provider.tenant_id, resource=resource, finding=finding
+        )
+    return finding
 
 
 def _policy(provider, name):
@@ -118,6 +153,44 @@ class TestGlobalSearchApi:
         )
         assert groups["alert_rules"]["hits"][0]["subtitle"] == "Enabled"
         assert "application_security_findings" in groups
+
+    @pytest.mark.parametrize(
+        "text", ["S3 bucket", "encryption s3", "payroll-data", "default_encryption"]
+    )
+    def test_cloud_findings_match_title_words_check_and_resource(
+        self, authenticated_client, aws_provider, text
+    ):
+        # Prowler scans store check metadata with lower-case keys.
+        _cloud_finding(
+            aws_provider,
+            "cloud-1",
+            "s3_bucket_default_encryption",
+            metadata={"checktitle": "S3 bucket has default encryption"},
+            resource_name="payroll-data",
+        )
+        groups = _groups(
+            authenticated_client.get(
+                reverse("global-search-list"), {"filter[search]": text}
+            )
+        )
+        assert groups["cloud_findings"]["count"] == 1
+        assert groups["cloud_findings"]["hits"][0]["title"] == (
+            "S3 bucket has default encryption"
+        )
+
+    def test_every_word_must_match(self, authenticated_client, aws_provider):
+        _cloud_finding(
+            aws_provider,
+            "cloud-1",
+            "s3_bucket_default_encryption",
+            metadata={"checktitle": "S3 bucket has default encryption"},
+        )
+        groups = _groups(
+            authenticated_client.get(
+                reverse("global-search-list"), {"filter[search]": "s3 public"}
+            )
+        )
+        assert groups["cloud_findings"]["count"] == 0
 
     def test_accounts_match_alias_or_uid(self, authenticated_client, aws_provider):
         aws_provider.alias = "Production"
