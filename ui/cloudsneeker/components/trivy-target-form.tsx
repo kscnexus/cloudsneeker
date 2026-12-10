@@ -9,6 +9,7 @@ import {
   createTrivyTarget,
   updateTrivyTarget,
 } from "@/cloudsneeker/actions/trivy";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import {
   FormActions,
   FormAlert,
@@ -730,7 +731,9 @@ export const TrivyTargetForm = ({
           type="submit"
           disabled={saving || filteredProviders.length === 0}
         >
-          {saving ? "Saving…" : targetId ? "Save changes" : "Create target"}
+          <BusyLabel busy={saving}>
+            {saving ? "Saving…" : targetId ? "Save changes" : "Create target"}
+          </BusyLabel>
         </Button>
       </FormActions>
     </form>

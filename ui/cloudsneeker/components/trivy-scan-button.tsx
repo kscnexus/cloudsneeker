@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { scanTrivyTarget } from "@/cloudsneeker/actions/trivy";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import { Button } from "@/components/shadcn";
 
 interface TrivyScanButtonProps {
@@ -34,7 +35,9 @@ export const TrivyScanButton = ({ targetId }: TrivyScanButtonProps) => {
   return (
     <div className="flex flex-col items-end gap-1">
       <Button type="button" size="sm" disabled={pending} onClick={onScan}>
-        {pending ? "Starting…" : "Run scan"}
+        <BusyLabel busy={pending}>
+          {pending ? "Starting…" : "Run scan"}
+        </BusyLabel>
       </Button>
       {error ? (
         <span className="text-text-error-primary text-xs">{error}</span>

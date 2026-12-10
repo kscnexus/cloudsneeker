@@ -43,3 +43,10 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - One source per metric. Home's cloud severity figures used the overview summary while its "Needs attention" list used the area issues API; the Application Security dashboard totals came from a third query. All three now count through the area issues API (latest completed scan or run per source, hidden issues excluded), so Home and the dashboards show the same number for the same metric. The links still open the matching lists.
 - Not changed: the upstream Cloud Security dashboard charts, which keep the overview summary, and the executive report, which is a dated snapshot and says so. T14 removes the duplicate report figures from Home.
 - Not verified against live data: the 677/676 and 39,930/39,939 pairs came from the deployed site, which this task must not touch.
+
+## T6. Navigation feedback
+
+- The top progress bar already existed but only finished on route change and was never started. `cloudsneeker/components/link-progress.tsx` starts it on any plain click on a same-site link (not new-tab, modifier, download or same-URL clicks), so the click shows feedback at once. One hook line in `app/(prowler)/layout.tsx`.
+- `app/(prowler)/loading.tsx` and `app/(cloudsneeker)/loading.tsx` show a skeleton (header, filters, table rows) the moment any page starts loading; pages with their own `loading.tsx` (Issues) keep theirs.
+- `cloudsneeker/components/busy-label.tsx`: a spinner next to the "Saving…/Starting…/Creating…" text of 15 Cloudsneeker buttons that start work. Those buttons were already disabled while running. Upstream buttons are unchanged; most already use their own loading state.
+- Not measured: the "under ~300 ms" target needs the deployed site.

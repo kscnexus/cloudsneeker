@@ -10,6 +10,7 @@ import {
   listMatchingAreaFindingUids,
   updateFindingTriage,
 } from "@/cloudsneeker/actions/finding-triage";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import { ReadableId } from "@/cloudsneeker/components/readable-id";
 import { StandardSeverityBadge } from "@/cloudsneeker/components/standard/standard-severity-badge";
 import { securityCategoryShort } from "@/cloudsneeker/lib/app-security-categories";
@@ -476,7 +477,9 @@ export const AreaFindingsTable = ({
                               onClick={() => acceptRisk(finding.uid)}
                               disabled={pending}
                             >
-                              {pending ? "Saving…" : "Accept risk"}
+                              <BusyLabel busy={pending}>
+                                {pending ? "Saving…" : "Accept risk"}
+                              </BusyLabel>
                             </Button>
                             <Button
                               size="xs"

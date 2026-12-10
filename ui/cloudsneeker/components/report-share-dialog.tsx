@@ -4,6 +4,7 @@ import { Check, Copy, Share2 } from "lucide-react";
 import { useState } from "react";
 
 import { createReportShareLink } from "@/cloudsneeker/actions/reports";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import {
   DEFAULT_SHARE_LINK_HOURS,
   SHARE_LINK_EXPIRY_OPTIONS,
@@ -177,7 +178,9 @@ export const ReportShareDialog = ({
                   Cancel
                 </Button>
                 <Button type="button" disabled={saving} onClick={onCreate}>
-                  {saving ? "Creating…" : "Create link"}
+                  <BusyLabel busy={saving}>
+                    {saving ? "Creating…" : "Create link"}
+                  </BusyLabel>
                 </Button>
               </>
             )}

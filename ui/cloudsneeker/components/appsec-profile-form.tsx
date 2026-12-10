@@ -8,6 +8,7 @@ import {
   deleteAppSecProfile,
   updateAppSecProfile,
 } from "@/cloudsneeker/actions/appsec";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import { actionError } from "@/cloudsneeker/lib/appsec";
 import {
   FORM_CHECK_CLASS,
@@ -389,7 +390,9 @@ export const AppSecProfileForm = ({
       <FormAlert message={error} />
       <FormActions>
         <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : profileId ? "Save profile" : "Create profile"}
+          <BusyLabel busy={saving}>
+            {saving ? "Saving…" : profileId ? "Save profile" : "Create profile"}
+          </BusyLabel>
         </Button>
         {onDone ? (
           <Button type="button" variant="ghost" onClick={onDone}>

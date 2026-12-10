@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { updateFindingTriage } from "@/cloudsneeker/actions/finding-triage";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import { actionError } from "@/cloudsneeker/lib/appsec";
 import {
   TRIAGE_STATUS_FILTERS,
@@ -103,7 +104,9 @@ export const AppSecTriageControl = ({
           onClick={onSave}
           disabled={saving || unchanged}
         >
-          {saving ? "Saving…" : "Save triage"}
+          <BusyLabel busy={saving}>
+            {saving ? "Saving…" : "Save triage"}
+          </BusyLabel>
         </Button>
       </div>
     </div>

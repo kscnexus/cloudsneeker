@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 
 import { createCustomer } from "@/cloudsneeker/actions/operator";
 import { AdminInvitationLink } from "@/cloudsneeker/components/admin-invitation-link";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import {
   FormActions,
   FormAlert,
@@ -232,7 +233,9 @@ export const CustomerCreateForm = ({
           <Link href={OPERATOR_ROUTE.CUSTOMERS}>Cancel</Link>
         </Button>
         <Button type="submit" disabled={saving}>
-          {saving ? "Creating…" : "Create customer"}
+          <BusyLabel busy={saving}>
+            {saving ? "Creating…" : "Create customer"}
+          </BusyLabel>
         </Button>
       </FormActions>
     </form>

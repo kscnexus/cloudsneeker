@@ -4,6 +4,7 @@ import { GitBranch } from "lucide-react";
 import { useState } from "react";
 
 import { recordTargetBranches } from "@/cloudsneeker/actions/appsec";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import { recordBranchesMessage } from "@/cloudsneeker/lib/repository-branches";
 import { Button } from "@/components/shadcn";
 
@@ -34,7 +35,9 @@ export const RecordBranchesButton = () => {
         title="Add the scanned branch to targets that do not name one yet"
       >
         <GitBranch aria-hidden="true" />
-        {busy ? "Recording…" : "Record branches"}
+        <BusyLabel busy={busy}>
+          {busy ? "Recording…" : "Record branches"}
+        </BusyLabel>
       </Button>
       {message ? (
         <span role="status" className="text-text-neutral-secondary text-xs">
