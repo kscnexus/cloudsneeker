@@ -41,9 +41,9 @@ class TestSearchWords:
         assert len(search_words(" ".join(f"w{i}" for i in range(20)))) == 8
 
 
-def _cloud_finding(provider, uid, check_id):
+def _cloud_finding(provider, uid, check_id, scan=None):
     now = timezone.now()
-    scan = Scan.objects.create(
+    scan = scan or Scan.objects.create(
         tenant_id=provider.tenant_id,
         provider=provider,
         name="scan",
@@ -132,8 +132,9 @@ class TestGlobalSearchApi:
     def test_issue_words_match_in_any_order(
         self, authenticated_client, aws_provider, text
     ):
-        _cloud_finding(aws_provider, "cloud-1", "s3_bucket_public_access")
-        _cloud_finding(aws_provider, "cloud-2", "iam_root_mfa_enabled")
+        # One scan: search reads only the latest scan per provider.
+        match = _cloud_finding(aws_provider, "cloud-1", "s3_bucket_public_access")
+        _cloud_finding(aws_provider, "cloud-2", "iam_root_mfa_enabled", match.scan)
 
         groups = _groups(
             authenticated_client.get(
