@@ -78,7 +78,8 @@ Source: hands-on UX review of https://cloudsneeker.vercel.app (Dec 9–10, 2026)
 
 ## Phase 7: Final check
 
-- [ ] T27. Self-review. Run the app locally and walk through these six tasks as a new user. Record the result of each in `UX_PROGRESS.md`:
+- [!] T27. Self-review. Run the app locally and walk through these six tasks as a new user. Record the result of each in `UX_PROGRESS.md`:
+  - Blocked in part: the app could not be run locally (no API or database on this machine), so the six tasks were traced through the code instead. They still need a signed-in run on a deployed preview. See UX_PROGRESS.md.
   1. What do I fix first?
   2. Open the top risk and see how to fix it (≤ 2 clicks).
   3. Search "S3 bucket".

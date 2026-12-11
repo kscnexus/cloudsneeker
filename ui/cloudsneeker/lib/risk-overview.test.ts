@@ -137,6 +137,10 @@ describe("buildTopRisks", () => {
         "filter[check_id__in]",
       ),
     ).toBe("s3_bucket_public_access");
+    // Opens with the group expanded: one more click reaches the fix.
+    expect(
+      new URLSearchParams(risks[0].href.split("?")[1]).get("expandedCheckId"),
+    ).toBe("s3_bucket_public_access");
   });
 
   it("falls back to the check id when a title is missing", () => {

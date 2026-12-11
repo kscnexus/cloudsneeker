@@ -244,3 +244,16 @@ This deployment runs the original assistant (`components/lighthouse-v1/chat.tsx`
   - At 1366 px: a column chooser with sticky first/last columns on Issues.
   - At 375 px: a card layout for Issues.
   - Both change the upstream `DataTable` / `FindingsGroupTable` and need a running app to check by eye. That was not possible here (no local API or database).
+
+## T27. Self-review (traced through the code, not run)
+
+The app could not be run here: no local API or database. Each task below is the path a new user would take after these changes, read from the code. All six need confirming on a deployed preview.
+
+1. **What do I fix first?** Home opens on "What to do today": the grade (with ⓘ) and "N issues to fix first", then the "Fix these first" cards. A first visit also gets the 4-step tour, and new workspaces get the checklist. 0 clicks.
+2. **Open the top risk and see how to fix it (≤ 2 clicks).** Click "See how to fix" on the first card: Issues opens filtered to that issue type, already expanded (`expandedCheckId` was added in this step). Click an affected item to open its detail with the fix steps. 2 clicks. Before this step it took 3. For code and policy issues the detail page leads with "Why it matters" and "How to fix" (T10).
+3. **Search "S3 bucket".** Type in the top-bar box, or press Ctrl/Cmd+K first. Results appear under the box after 250 ms with no Enter, grouped, with "See all results". Matching any word order depends on the API change in T16. Its database test runs only in CI, so this is unconfirmed.
+4. **Mark an issue "Not a problem".** Code and policy issues: the sticky action bar on the detail page → Set status → "Not a problem" → reason, or the Set status button in the list (with Undo). Cloud issues: the status cell on the item row inside an issue type. 2–3 clicks.
+5. **Connect a new AWS account (stop before saving).** Sidebar Settings › Connections (or "Connect an account" on the Home checklist) → Add a connection → AWS. The wizard's save step was not reached.
+6. **Show only critical issues (1 click).** Issues → the "Critical" quick chip. 1 click from Issues, 2 from Home.
+
+Build check: `next build --webpack`, with the copy rewrites applied the same way the Vercel build does, compiled successfully (7.9 min). Its type-check step then failed on one upstream page: `app/(prowler)/lighthouse/settings/(connect-llm)/connect/page.tsx` exports `BEDROCK_AUTH_MODES`, which a page file may not export. This branch does not touch that file, which comes from `main`. The Turbopack build (the default) could not start in this worktree because `ui/node_modules` is a junction outside the worktree. `tsc --noEmit` on the whole UI passes.

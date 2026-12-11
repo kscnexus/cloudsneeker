@@ -216,7 +216,11 @@ export const buildTopRisks = (
     findings: toNumber(risk.findings),
     resources: toNumber(risk.resources),
     service: typeof risk.service === "string" ? risk.service : "",
-    href: openFindingsHref({ "filter[check_id__in]": risk.check_id }),
+    // The group opens expanded, so one more click reaches the fix steps.
+    href: openFindingsHref({
+      "filter[check_id__in]": risk.check_id,
+      expandedCheckId: risk.check_id,
+    }),
   }));
 
 export const buildTrendBars = (
