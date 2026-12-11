@@ -235,3 +235,12 @@ This deployment runs the original assistant (`components/lighthouse-v1/chat.tsx`
   - the grade on Home and the score ring in the risk overview.
 - Not covered yet: scores and terms inside upstream page bodies (for example the compliance cards). They have no shared component to hook, so each would need its own hook.
 - Tests: 2 hint tests. Table, findings, providers, scans, resources and compliance suites pass. The launch-scan and provider-wizard suites time out when run in parallel with the rest, and all 35 pass on their own.
+
+## T26. Responsive and accessibility (partly done)
+
+- Low severity, light mode: `--bg-data-low` is now `#9a7d00` in `cloudsneeker/theme.css`, 3.96:1 against white (was `#f5f3ce`, 1.13:1). It is still distinct from Medium (`#fdd34f`). Dark mode keeps `#fdfbd4`, set explicitly because `theme.css` loads after `globals.css`.
+- "Skip to content": already present (`skip-to-content.tsx`, first focusable element on every signed-in page). It moves focus to `<main>` on activation. Unchanged.
+- Not done, left unticked:
+  - At 1366 px: a column chooser with sticky first/last columns on Issues.
+  - At 375 px: a card layout for Issues.
+  - Both change the upstream `DataTable` / `FindingsGroupTable` and need a running app to check by eye. That was not possible here (no local API or database).

@@ -74,6 +74,7 @@ Source: hands-on UX review of https://cloudsneeker.vercel.app (Dec 9–10, 2026)
   - At 375 px: card layout for Issues (title, severity, count).
   - Add a "Skip to content" link.
   - Raise the contrast of the Low-severity colour in light mode.
+  - Partly done: the skip link (already present; it focuses the page content) and the Low-severity colour. Not done: the column chooser with sticky columns at 1366 px and the card layout at 375 px. Both restructure the upstream Issues table and need checking in a running app.
 
 ## Phase 7: Final check
 
