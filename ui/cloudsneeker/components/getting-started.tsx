@@ -38,7 +38,9 @@ export const GettingStarted = async () => {
       ),
     ]);
   const facts: GettingStartedFacts = {
-    connections: providers?.total ?? null,
+    connections: providers
+      ? providers.cloudAccounts + providers.repositories + providers.images
+      : null,
     completedScans,
     alerts,
     people: sum(users, invitations),

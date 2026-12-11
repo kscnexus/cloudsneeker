@@ -12,6 +12,7 @@ import {
   formatAppSecDate,
   workspaceForCategory,
 } from "@/cloudsneeker/lib/appsec";
+import { countNoun } from "@/cloudsneeker/lib/count-noun";
 import { formatCount } from "@/cloudsneeker/lib/format";
 import { ISSUE_SECTION } from "@/cloudsneeker/lib/issue-sections";
 import { branchDisplay } from "@/cloudsneeker/lib/repository-branches";
@@ -322,7 +323,7 @@ export const AppSecFindingDetail = ({
             {
               label: "Reopened",
               value: finding.reopen_count
-                ? `${finding.reopen_count} time(s)`
+                ? countNoun(finding.reopen_count, "time")
                 : "",
             },
             {

@@ -387,7 +387,8 @@ const regroupNavigation = (
     entry: NavigationChildLink | undefined,
     label: string,
   ): NavigationChildLink | undefined =>
-    entry ? { ...entry, label } : undefined;
+    // No "New" badge: the features behind these links have shipped.
+    entry ? { ...entry, label, highlight: undefined } : undefined;
   const present = (
     children: (NavigationChild | undefined | false)[],
   ): NavigationChild[] =>
@@ -493,7 +494,7 @@ const regroupNavigation = (
         isRouteActive(pathname, PRODUCT_ROUTE.GOVERNANCE) &&
           !onGovernanceIssues,
       ),
-    relabel(takeChild("/scans/config"), "Scan profiles"),
+    relabel(takeChild("/scans/config"), "Cloud scan profiles"),
     trivy &&
       child(appSecurityHref(APPSEC_SEGMENT.PROFILES), "Code scan profiles"),
     trivy &&

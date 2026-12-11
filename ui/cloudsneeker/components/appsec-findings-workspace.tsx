@@ -24,6 +24,7 @@ import {
   type AppSecFindingFilters,
   appSecFindingHref,
   appSecFindingLocation,
+  appSecEmptyMessage,
   appSecFindingsHref,
   appSecFindingsQuery,
   appSecFixSummary,
@@ -86,6 +87,7 @@ import { SortSelect } from "./standard/sort-select";
 import { StandardFilters } from "./standard/standard-filters";
 import type { StandardFilter } from "./standard/standard-filters.utils";
 import { StandardTableCard } from "./standard/standard-table-card";
+import { StatStrip } from "./stat-strip";
 import { StatTile } from "./stat-tile";
 
 interface AppSecFindingsWorkspaceProps {
@@ -167,72 +169,76 @@ const SummaryTiles = ({
   const isVulnerabilities =
     workspace.category === APPSEC_CATEGORY.VULNERABILITY;
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-      <StatTile
-        label="Active"
-        value={summary.active}
-        hint="New, open and reopened"
-        href={href({})}
-      />
-      <StatTile
-        label="Critical"
-        value={severity.critical ?? 0}
-        tone="critical"
-        href={href({ severities: ["critical"] })}
-      />
-      <StatTile
-        label="High"
-        value={severity.high ?? 0}
-        tone="high"
-        href={href({ severities: ["high"] })}
-      />
-      <StatTile
-        label="Urgent priority"
-        value={summary.by_priority.urgent ?? 0}
-        tone="danger"
-        hint="Calculated, not scanner severity"
-        href={href({ priorities: ["urgent"] })}
-      />
-      <StatTile
-        label="Past deadline"
-        value={summary.overdue}
-        tone="warning"
-        href={href({ overdue: true })}
-      />
-      <StatTile
-        label="Fixed"
-        value={summary.by_state.fixed ?? 0}
-        tone="success"
-        hint={`${summary.suppressed} suppressed`}
-        href={href({ states: ["fixed"] })}
-      />
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <StatTile
+          label="Active"
+          value={summary.active}
+          hint="New, open and reopened"
+          href={href({})}
+        />
+        <StatTile
+          label="Critical"
+          value={severity.critical ?? 0}
+          tone="critical"
+          href={href({ severities: ["critical"] })}
+        />
+        <StatTile
+          label="High"
+          value={severity.high ?? 0}
+          tone="high"
+          href={href({ severities: ["high"] })}
+        />
+        <StatTile
+          label="Urgent priority"
+          value={summary.by_priority.urgent ?? 0}
+          tone="danger"
+          hint="Calculated, not scanner severity"
+          href={href({ priorities: ["urgent"] })}
+        />
+        <StatTile
+          label="Past deadline"
+          value={summary.overdue}
+          tone="warning"
+          href={href({ overdue: true })}
+        />
+        <StatTile
+          label="Fixed"
+          value={summary.by_state.fixed ?? 0}
+          tone="success"
+          hint={`${summary.suppressed} suppressed`}
+          href={href({ states: ["fixed"] })}
+        />
+      </div>
       {isVulnerabilities ? (
-        <>
-          <StatTile
-            label="Instances"
-            value={summary.vulnerabilities.instances}
-            hint="Vulnerability, package and location"
-          />
-          <StatTile
-            label="Unique advisories"
-            value={summary.vulnerabilities.unique_ids}
-          />
-          <StatTile
-            label="Affected packages"
-            value={summary.vulnerabilities.affected_packages}
-          />
-          <StatTile
-            label="Fix available"
-            value={summary.vulnerabilities.fixable}
-            tone="success"
-            href={href({ fix: APPSEC_FIX_FILTER.AVAILABLE })}
-          />
-          <StatTile
-            label="No fix yet"
-            value={summary.vulnerabilities.unfixed}
-            href={href({ fix: APPSEC_FIX_FILTER.NONE })}
-          />
-        </>
+        <StatStrip
+          label="Vulnerability detail"
+          items={[
+            {
+              label: "Instances",
+              value: summary.vulnerabilities.instances,
+              hint: "Vulnerability, package and location",
+            },
+            {
+              label: "Unique advisories",
+              value: summary.vulnerabilities.unique_ids,
+            },
+            {
+              label: "Affected packages",
+              value: summary.vulnerabilities.affected_packages,
+            },
+            {
+              label: "Fix available",
+              value: summary.vulnerabilities.fixable,
+              href: href({ fix: APPSEC_FIX_FILTER.AVAILABLE }),
+            },
+            {
+              label: "No fix yet",
+              value: summary.vulnerabilities.unfixed,
+              href: href({ fix: APPSEC_FIX_FILTER.NONE }),
+            },
+          ]}
+        />
       ) : null}
     </div>
   );
@@ -249,12 +255,15 @@ export const buildAppSecFilters = ({
   applications,
   targets,
   targetTypes = Object.values(TRIVY_MODE),
+  branches = [],
 }: {
   workspace: AppSecWorkspace;
   applications: FilterChoice[];
   targets: FilterChoice[];
   /** Asset types to offer; every type when not given. */
   targetTypes?: readonly string[];
+  /** Other branches with findings; none selected reads the main branch. */
+  branches?: readonly string[];
 }): StandardFilter[] => {
   const param = APPSEC_FINDING_PARAM;
   const filters: StandardFilter[] = [
@@ -315,6 +324,17 @@ export const buildAppSecFilters = ({
         value: mode,
         label: labelForTrivyMode(mode),
       })),
+    });
+  }
+  if (branches.length > 0) {
+    filters.push({
+      key: param.BRANCH,
+      label: "Branch (main by default)",
+      single: true,
+      options: [
+        { value: "*", label: "All branches" },
+        ...branches.map((branch) => ({ value: branch, label: branch })),
+      ],
     });
   }
   filters.push({
@@ -574,6 +594,7 @@ const SSRWorkspace = async ({
   const total = responseCount(response) ?? findings.length;
   const summary = attributesOf<AppSecFindingsSummary>(summaryResponse);
   const filtered = isAppSecFiltered(filters);
+  const emptyMessage = appSecEmptyMessage(workspace, summary);
   const sortOptions = Object.values(APPSEC_FINDING_SORT).map((sort) => ({
     value: sort,
     label: APPSEC_FINDING_SORT_LABEL[sort],
@@ -591,6 +612,7 @@ const SSRWorkspace = async ({
           applications: scopedApplications,
           targets: scopedTargets,
           targetTypes: scopedTargetTypes,
+          branches: summary?.branches ?? [],
         })}
       />
       <ScopeNotes workspace={workspace} filters={filters} />
@@ -619,11 +641,11 @@ const SSRWorkspace = async ({
       >
         {findings.length === 0 ? (
           <EmptyState
-            title={filtered ? "No findings match" : "No findings"}
+            title={filtered ? "No findings match" : emptyMessage.title}
             description={
               filtered
                 ? "Clear a filter to see more findings."
-                : workspace.empty
+                : emptyMessage.description
             }
             action={
               filtered ? (
@@ -632,6 +654,14 @@ const SSRWorkspace = async ({
                     Clear filters
                   </Link>
                 </Button>
+              ) : emptyMessage.links.length > 0 ? (
+                <>
+                  {emptyMessage.links.map((link) => (
+                    <Button key={link.href} asChild size="sm" variant="outline">
+                      <Link href={link.href}>{link.label}</Link>
+                    </Button>
+                  ))}
+                </>
               ) : undefined
             }
           />

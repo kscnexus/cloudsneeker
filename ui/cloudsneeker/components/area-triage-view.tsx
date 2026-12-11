@@ -9,6 +9,7 @@ import {
   areaTriageSearchParams,
 } from "@/cloudsneeker/lib/area-findings";
 import { loadAssignableUsers } from "@/cloudsneeker/lib/assignable-users";
+import { countNoun } from "@/cloudsneeker/lib/count-noun";
 import {
   parseTriagePage,
   parseTriageStatus,
@@ -21,7 +22,6 @@ import {
   responseCount,
   responseList,
 } from "@/cloudsneeker/lib/findings-links";
-import { plural } from "@/cloudsneeker/lib/format";
 import {
   FINDING_AREA,
   type FindingArea,
@@ -139,8 +139,8 @@ const SSRAreaTriageList = async ({
       title="Triaged findings"
       description={
         status
-          ? `${plural(total, "finding")} marked ${triageStatusLabel(status)}.`
-          : `${plural(total, "triaged finding")}.`
+          ? `${countNoun(total, "finding")} marked ${triageStatusLabel(status)}.`
+          : `${countNoun(total, "triaged finding")}.`
       }
       actions={filter}
     >

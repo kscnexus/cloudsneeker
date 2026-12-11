@@ -45,6 +45,7 @@ const dashboard = buildAppSecurityDashboard({
     },
   ],
   runTotal: 1,
+  findingCounts: { t1: { code: 6 } },
 });
 
 describe("AppSecurityDashboardPanel", () => {
@@ -79,7 +80,13 @@ describe("AppSecurityDashboardPanel", () => {
     ).toBeInTheDocument();
 
     const areas = screen.getByRole("list", { name: "Areas" });
-    expect(within(areas).getAllByRole("link")).toHaveLength(7);
+    // Only the covered area is a tile; the six others are listed below.
+    expect(within(areas).getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByText(/No targets yet:/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Kubernetes" })).toHaveAttribute(
+      "href",
+      "/application-security/scans?category=kubernetes",
+    );
     expect(
       within(areas).getByRole("link", { name: /Code \(SAST\)/ }),
     ).toHaveAttribute("href", "/application-security/scans?category=code");
@@ -103,5 +110,24 @@ describe("AppSecurityDashboardPanel", () => {
     expect(
       screen.queryByRole("region", { name: "Open findings by severity" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("says when area counts are unavailable rather than unscanned", () => {
+    render(
+      <AppSecurityDashboardPanel
+        dashboard={{
+          ...dashboard,
+          categories: dashboard.categories.map((category) => ({
+            ...category,
+            findingCount: null,
+          })),
+        }}
+        activeCategory={null}
+        severityTotals={null}
+      />,
+    );
+
+    const code = screen.getByRole("link", { name: /Code \(SAST\)/ });
+    expect(within(code).getByText("Finding counts unavailable")).toBeVisible();
   });
 });

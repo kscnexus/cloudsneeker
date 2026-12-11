@@ -11,21 +11,24 @@ import type {
   RiskTopItem,
   RiskTrendBar,
 } from "@/cloudsneeker/lib/risk-overview";
+import { isRiskSnapshotStale } from "@/cloudsneeker/lib/risk-overview";
+import { RISK_DOMAIN_HELP, SCORE_HELP } from "@/cloudsneeker/lib/score-help";
 import {
   CARD_LIST_CLASS,
   FOCUS_RING_CLASS,
 } from "@/cloudsneeker/lib/ui-classes";
 import { reportsHref } from "@/cloudsneeker/routes";
+import { AutoRefresh } from "@/components/scans/auto-refresh";
 import { Button } from "@/components/shadcn";
 import { cn } from "@/lib/utils";
 
 import { EmptyState } from "./empty-state";
+import { InfoTip } from "./info-tip";
 import { ReportScoreRing } from "./report-score-ring";
 import { RiskOverviewRefreshButton } from "./risk-overview-refresh-button";
 import { SectionCard } from "./section-card";
 import { SeverityBreakdown } from "./severity-breakdown";
 import { STAT_TILE_TONE, StatTile, type StatTileTone } from "./stat-tile";
-import { TermHint } from "./term-hint";
 
 export const RISK_OVERVIEW_TITLE = "Risk overview";
 
@@ -47,9 +50,12 @@ export const gradeTone = (score: number | null): StatTileTone => {
 };
 
 const RefreshingNote = () => (
-  <p className="text-text-neutral-tertiary text-xs" role="status">
-    Updating — reload the page in a minute to see the new score.
-  </p>
+  <>
+    <AutoRefresh hasExecutingScan />
+    <p className="text-text-neutral-tertiary text-xs" role="status">
+      Updating the risk view. The new score appears here when it is ready.
+    </p>
+  </>
 );
 
 const TopRiskList = ({ risks }: { risks: RiskTopItem[] }) => {
@@ -180,7 +186,14 @@ export const RiskOverviewPanel = ({
       description={`${RISK_OVERVIEW_DESCRIPTION} As of ${formatReportDate(model.generatedAt)}.`}
       actions={
         <>
-          {refreshing ? null : <RiskOverviewRefreshButton label="Refresh" />}
+          {refreshing ? null : (
+            <RiskOverviewRefreshButton
+              label="Refresh"
+              autoStartKey={
+                isRiskSnapshotStale(model.generatedAt) ? model.runId : undefined
+              }
+            />
+          )}
           <Button asChild variant="ghost" size="sm">
             <Link href={model.reportHref}>Full report</Link>
           </Button>
@@ -191,13 +204,17 @@ export const RiskOverviewPanel = ({
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-center">
         <div className="flex items-center gap-4">
-          <div className="flex items-start gap-1">
+          <div className="relative shrink-0">
             <ReportScoreRing
               score={model.score}
               grade={model.grade}
               size={128}
             />
-            <TermHint label="Score" />
+            <InfoTip
+              label="the security score"
+              text={SCORE_HELP.overall}
+              className="absolute -top-1 -right-1"
+            />
           </div>
           <div className="flex max-w-xs flex-col gap-1">
             <span className="text-text-neutral-primary text-3xl font-semibold tabular-nums">
@@ -224,13 +241,14 @@ export const RiskOverviewPanel = ({
 
       <ul
         aria-label="Score by area"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
       >
         {model.domains.map((domain) => (
           <li key={domain.domain} className="min-w-0">
             <StatTile
               label={domain.label}
               href={domain.href}
+              info={RISK_DOMAIN_HELP[domain.domain]}
               tone={gradeTone(domain.score)}
               value={
                 domain.hasData ? (

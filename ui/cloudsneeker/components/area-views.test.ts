@@ -15,8 +15,8 @@ describe("Area triage view", () => {
     expect(source).toContain("listFindingTriages");
     expect(source).toContain("areaTriageSearchParams(area, status, page)");
     expect(source).toContain("<FindingTriageStatusFilter");
-    expect(source).toContain(
-      "<FindingTriageTable triages={triages} area={area}",
+    expect(source).toMatch(
+      /<FindingTriageTable\s+triages=\{triages\}\s+area=\{area\}/,
     );
   });
 

@@ -14,7 +14,13 @@ vi.mock("./risk-overview-refresh-button", () => ({
   ),
 }));
 
-describe("RiskOverviewPanel", () => {
+// Reloads the page while a run is prepared; needs the app router.
+vi.mock("@/components/scans/auto-refresh", () => ({
+  AutoRefresh: () => null,
+}));
+
+// Full panel render; under the commit hook's parallel run it passes 5 s.
+describe("RiskOverviewPanel", { timeout: 20_000 }, () => {
   it("shows the score, severity totals, areas, top risks and trend", () => {
     render(
       <RiskOverviewPanel
@@ -42,6 +48,13 @@ describe("RiskOverviewPanel", () => {
       within(areas).getByRole("link", { name: /Policies/ }),
     ).toHaveAttribute("href", "/governance");
     expect(within(areas).getAllByText("Not connected yet")).toHaveLength(3);
+    // Label queries: getByRole over this tree nears the 5 s timeout.
+    expect(
+      within(areas).getByLabelText("How Compliance is calculated"),
+    ).toBeInTheDocument();
+    expect(
+      within(region).getByLabelText("How the security score is calculated"),
+    ).toBeInTheDocument();
 
     expect(
       within(region).getByRole("link", {

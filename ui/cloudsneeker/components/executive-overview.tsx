@@ -12,6 +12,7 @@ import { type ReactNode, Suspense } from "react";
 
 import { OverviewBanner } from "@/app/(prowler)/_overview/_components/overview-banner";
 import { OVERVIEW_BANNER_VARIANT } from "@/app/(prowler)/_overview/_lib/overview-banner";
+import { getAppSecOverview } from "@/cloudsneeker/actions/appsec";
 import { ActivityList } from "@/cloudsneeker/components/dashboard/activity-list";
 import { GettingStarted } from "@/cloudsneeker/components/getting-started";
 import { HomeToday } from "@/cloudsneeker/components/home-today";
@@ -19,6 +20,7 @@ import { RiskOverview } from "@/cloudsneeker/components/risk-overview";
 import { SectionCard } from "@/cloudsneeker/components/section-card";
 import { SeverityBreakdown } from "@/cloudsneeker/components/severity-breakdown";
 import { STAT_TILE_TONE, StatTile } from "@/cloudsneeker/components/stat-tile";
+import { attributesOf } from "@/cloudsneeker/lib/appsec";
 import {
   areaFindingHref,
   areaFindingsPageHref,
@@ -26,7 +28,6 @@ import {
 import {
   appScanActivity,
   cloudScanActivity,
-  countAreaFindings,
   loadAppRuns,
   loadAppTargets,
   loadCloudScans,
@@ -39,17 +40,20 @@ import {
 } from "@/cloudsneeker/lib/dashboard-data";
 import {
   ACTIVITY_STATE,
+  codeSourcesLabel,
   mergeActivity,
   summarizeCompliance,
 } from "@/cloudsneeker/lib/dashboards";
 import { problemTitle } from "@/cloudsneeker/lib/problem-title";
 import { humanizeCheckId } from "@/cloudsneeker/lib/readable-id";
+import { SCORE_HELP } from "@/cloudsneeker/lib/score-help";
 import { FOCUS_RING_CLASS } from "@/cloudsneeker/lib/ui-classes";
 import {
   appSecurityHref,
   governanceHref,
   PRODUCT_ROUTE,
 } from "@/cloudsneeker/routes";
+import type { AppSecOverview } from "@/cloudsneeker/types/appsec";
 import {
   type AreaFindingResource,
   FINDING_AREA,
@@ -214,8 +218,7 @@ const ExecutiveOverviewSSR = async () => {
   const [
     providerCounts,
     cloudSeverity,
-    appOpen,
-    appCritical,
+    appOverviewResponse,
     frameworks,
     appTargets,
     appRuns,
@@ -226,10 +229,8 @@ const ExecutiveOverviewSSR = async () => {
   ] = await Promise.all([
     loadProviderCounts(),
     loadCloudSeverity(),
-    countAreaFindings(FINDING_AREA.APPLICATION_SECURITY),
-    countAreaFindings(FINDING_AREA.APPLICATION_SECURITY, {
-      "filter[severity__in]": "critical",
-    }),
+    // The Application Security page's own figures, so both pages agree.
+    getAppSecOverview(),
     loadComplianceFrameworks(),
     loadAppTargets(),
     loadAppRuns(),
@@ -241,6 +242,11 @@ const ExecutiveOverviewSSR = async () => {
   ]);
 
   const compliance = frameworks ? summarizeCompliance(frameworks) : null;
+  const appOverview = attributesOf<AppSecOverview>(appOverviewResponse);
+  const appOpen = appOverview?.findings.active ?? null;
+  const appCritical = appOverview
+    ? (appOverview.findings.by_severity.critical ?? 0)
+    : null;
   const cloudCriticalCount =
     cloudSeverity?.find((item) => item.severity === "critical") ?? null;
   const cloudOpen = cloudSeverity
@@ -301,18 +307,24 @@ const ExecutiveOverviewSSR = async () => {
     <div className="flex flex-col gap-6">
       <ul
         aria-label="Platform figures"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
       >
         <li className="min-w-0">
           <StatTile
             label="Cloud accounts"
             icon={<Cloud />}
-            value={formatCount(providerCounts?.total)}
+            value={formatCount(providerCounts?.cloudAccounts)}
             hint={
               providerCounts
-                ? `${providerCounts.connected} connected`
+                ? [
+                    `${formatCount(providerCounts.connectedCloudAccounts)} connected`,
+                    codeSourcesLabel(providerCounts),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
                 : "Could not be loaded"
             }
+            info={SCORE_HELP.sources}
             href="/providers"
           />
         </li>
@@ -332,7 +344,7 @@ const ExecutiveOverviewSSR = async () => {
         </li>
         <li className="min-w-0">
           <StatTile
-            label="Open vulnerabilities"
+            label="Active app findings"
             icon={<Boxes />}
             tone={STAT_TILE_TONE.HIGH}
             value={formatCount(appOpen)}
@@ -348,6 +360,7 @@ const ExecutiveOverviewSSR = async () => {
           <StatTile
             label="Compliance score"
             icon={<ShieldCheck />}
+            info={SCORE_HELP.compliance}
             tone={scoreTone(compliance?.percent ?? null)}
             value={
               compliance?.percent === null || compliance?.percent === undefined
@@ -391,8 +404,11 @@ const ExecutiveOverviewSSR = async () => {
           href={appSecurityHref()}
           linkLabel="Dashboard"
         >
-          <Figure label="Targets" value={formatCount(appTargets?.length)} />
-          <Figure label="Open findings" value={formatCount(appOpen)} />
+          <Figure
+            label="Assets"
+            value={formatCount(appOverview?.inventory.targets)}
+          />
+          <Figure label="Active findings" value={formatCount(appOpen)} />
           <Figure
             label="Critical"
             value={formatCount(appCritical)}
@@ -475,7 +491,7 @@ const ExecutiveOverviewSSR = async () => {
 
 const ExecutiveOverviewSkeleton = () => (
   <div className="flex flex-col gap-6">
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {Array.from({ length: 4 }, (_, index) => (
         <Skeleton key={index} className="h-24 rounded-xl" />
       ))}
