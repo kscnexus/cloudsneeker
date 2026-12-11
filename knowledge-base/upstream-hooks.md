@@ -294,6 +294,7 @@ Added on the `ux-simplification` branch (tasks in `UX_TASKS.md`, log in `UX_PROG
 | `ui/components/resources/table/column-resources.tsx` | `ReadableId` and readable resource type | T3. |
 | `ui/app/(prowler)/attack-paths/(workflow)/query-builder/_components/graph/nodes/resource-node.tsx` | `shortResourceName` on graph labels, full ID on hover | T3. |
 | `ui/actions/finding-groups/finding-groups.adapter.ts`, `ui/components/findings/table/column-finding-groups.tsx`, `ui/components/findings/table/column-standalone-findings.tsx` | `issueListTitle` / `showsStatusBadge` (`cloudsneeker/lib/problem-title`) | Open issues read as the problem, no "Fail" badge (T2). |
+| `ui/lib/finding-group-filter-options.test.ts` | Expected filter titles without the leading "Check" | Follows the `issueListTitle` hook above (T2). |
 | `ui/lib/registry/provider-options.ts` | `duplicatesBuiltInConnection(...)` filter | No duplicate "M365" next to Microsoft 365 (T5). |
 | `ui/app/(prowler)/alerts/_components/alerts-table.tsx` | `AlertDestinationsCell` | Warns when an alert reaches no one (T7). |
 | `ui/components/scans/table/scan-jobs-columns.tsx` | `ScanStatusCell` | Queued over 2 h shows "Stuck" with Retry (T7). |

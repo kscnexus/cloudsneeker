@@ -73,9 +73,10 @@ describe("getFindingGroupFilterOptions", () => {
       pageSize: 100,
       sort: "check_id",
     });
+    // cloudsneeker-hook: titles go through issueListTitle, which drops "Check".
     expect(options).toEqual([
-      { checkId: "check-a", checkTitle: "Check A updated" },
-      { checkId: "check-b", checkTitle: "Check B" },
+      { checkId: "check-a", checkTitle: "A updated" },
+      { checkId: "check-b", checkTitle: "B" },
     ]);
   });
 
@@ -229,7 +230,8 @@ describe("getSelectedFindingCheckOptions", () => {
       pageSize: 100,
       sort: "check_id",
     });
-    expect(options).toEqual([{ checkId: "check-a", checkTitle: "Check A" }]);
+    // cloudsneeker-hook: titles go through issueListTitle, which drops "Check".
+    expect(options).toEqual([{ checkId: "check-a", checkTitle: "A" }]);
   });
 
   it("requests nothing when no check is selected", async () => {
