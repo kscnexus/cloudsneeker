@@ -164,3 +164,14 @@ This deployment runs the original assistant (`components/lighthouse-v1/chat.tsx`
 - Product news moved to Profile › What's new (the same feed, plus a link to Release notes). The build version moved from the sidebar footer to Profile › About.
 - Note: the news feed shows whatever `RSS_FEED_SOURCES` points at. The local `.env` points at upstream releases, so leave it unset on the deployed site.
 - Not verified against live data. Failed scans are read from the newest 50 cloud scans; code and policy scans are not counted yet.
+
+## T20. Attack paths defaults
+
+- `cloudsneeker/components/use-attack-path-defaults.ts` (one hook call in `attack-paths-page.tsx`):
+  - With no `?scanId`, the page selects the newest scan whose graph is ready.
+  - It then selects one featured question and runs it, once per scan: the same pick the product tour uses (`pickDemoQuery`, a question without required parameters, preferring "IAM statements that allow all actions").
+  - A scan or question you already chose is left alone. Off while the Cloud-edition tour drives the page.
+- The question list shows the questions first and puts the custom openCypher query under an "Advanced" heading at the end (`advanced-query-items.tsx`).
+- Required fields already had a * marker; unchanged.
+- Blocked: tag key/value dropdowns (no API lists the tags in use).
+- Tests: unit (235 in the attack paths folder) pass. Browser integration: 39/40 pass. The failing one, "a 200-node graph finishes laying out within 5s", also fails with the defaults switched off (7.3 s on this machine), so it is a timing test on a slow machine. With defaults on it takes longer because the featured question has already drawn a graph.

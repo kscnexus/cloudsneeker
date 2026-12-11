@@ -295,6 +295,8 @@ Added on the `ux-simplification` branch (tasks in `UX_TASKS.md`, log in `UX_PROG
 | `ui/components/layout/nav-bar/navbar.tsx` | `<AttentionBell />` in place of `<FeedsServer limit={15} />` | T19; bell lists new critical issues, failed scans and alerts that notify no one. |
 | `ui/components/layout/app-sidebar/sidebar-footer.tsx` | Build version `<span>` and its `version` const removed | T19; version shows on Profile › About. `app-sidebar-content.test.tsx` asserts it is gone. |
 | `ui/app/(prowler)/profile/page.tsx` | `<WhatsNewCard />` and `<AboutCard />` after `PlanSummaryCard` | T19; product news and build version. |
+| `ui/app/(prowler)/attack-paths/(workflow)/query-builder/attack-paths-page.tsx` | `useAttackPathDefaults({...})` right after `handleExecuteQuery` | T20; newest ready scan and one featured question on load. |
+| `ui/app/(prowler)/attack-paths/(workflow)/query-builder/_components/query-selector.tsx` | `splitAdvancedQueries(queries).questions.map(...)` plus `<AdvancedQueryItems />` | T20; custom openCypher under "Advanced". |
 
 ## Adding a Hook
 

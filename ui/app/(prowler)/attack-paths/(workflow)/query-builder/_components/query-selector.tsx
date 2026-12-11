@@ -1,5 +1,7 @@
 "use client";
 
+import { AdvancedQueryItems } from "@/cloudsneeker/components/advanced-query-items"; // cloudsneeker-hook
+import { splitAdvancedQueries } from "@/cloudsneeker/lib/attack-path-defaults"; // cloudsneeker-hook
 import {
   Select,
   SelectContent,
@@ -32,7 +34,8 @@ export const QuerySelector = ({
       <SelectContent>
         {/* Radix drops `value` from the DOM; `data-value` is what tests
             select an option by. */}
-        {queries.map((query) => (
+        {/* cloudsneeker-hook: questions first, custom openCypher under Advanced */}
+        {splitAdvancedQueries(queries).questions.map((query) => (
           <SelectItem key={query.id} value={query.id} data-value={query.id}>
             <div className="flex flex-col gap-1">
               <span className="font-medium">{query.attributes.name}</span>
@@ -42,6 +45,7 @@ export const QuerySelector = ({
             </div>
           </SelectItem>
         ))}
+        <AdvancedQueryItems queries={splitAdvancedQueries(queries).advanced} />
       </SelectContent>
     </Select>
   );

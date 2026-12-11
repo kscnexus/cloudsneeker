@@ -52,13 +52,15 @@ Source: hands-on UX review of https://cloudsneeker.vercel.app (Dec 9–10, 2026)
 
 ## Phase 5: Navigation
 
-- [x] T18. Sidebar down to 9 entries. Home · Issues · Assets · Attack paths · Compliance · Reports · Ask AI · Scans · Settings.
+- [!] T18. Sidebar down to 9 entries. Home · Issues · Assets · Attack paths · Compliance · Reports · Ask AI · Scans · Settings.
   - Merge the three Findings pages and three Triage pages into Issues, with Source chips (All · Cloud · Code · Policy) and category chips.
   - Merge Launch Scan / Scans / Cloud scans / Cloud scan profiles / Scan setup / CLI import into Scans, with tabs Running · History · Schedules · Import.
   - Settings holds Connections · Notifications · Hidden issues · Integrations · Team.
   - Keep old URLs working with redirects.
+  - Blocked in part: an "All" chip needs one list that mixes cloud, code and policy issues, and no such API exists (search covers all three). Not done yet: Running · History · Schedules · Import tabs on one Scans page; the scan pages are grouped under Scans in the sidebar instead.
 - [x] T19. Bell = attention only. New critical issues, failed scans, misconfigured alerts. Move product news to Profile › What's new. Move the build hash to Profile › About.
-- [ ] T20. Attack paths defaults. Auto-select the latest scan and run featured questions on load. Tag key/value become dropdowns of existing tags. Mark required fields up front. Hide the custom openCypher query under "Advanced".
+- [!] T20. Attack paths defaults. Auto-select the latest scan and run featured questions on load. Tag key/value become dropdowns of existing tags. Mark required fields up front. Hide the custom openCypher query under "Advanced".
+  - Blocked in part: tag key/value dropdowns need an API that lists the tag keys and values in use; the API only returns tags per resource. Required fields were already marked with *.
 - [ ] T21. Integrations status. "Connected / Not connected" badge and last sync time on each card.
 
 ## Phase 6: Onboarding and help
