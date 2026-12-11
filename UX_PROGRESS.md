@@ -187,3 +187,14 @@ This deployment runs the original assistant (`components/lighthouse-v1/chat.tsx`
 - "Last sync" is shown as the last connection check. The API records no last-export time per integration.
 - Email delivery and Bitbucket (Cloudsneeker cards) are unchanged.
 - Browser tests in `app/(prowler)/integrations`: 58/61 pass. The 3 failures (two Slack channel-permission cases, and "omits Slack in a deployment that is not Prowler Cloud") fail the same way without this change. They come from the existing Slack hooks: Cloudsneeker shows Slack outside the Cloud edition.
+
+## T22. Getting-started checklist
+
+- Home shows a "Getting started" card above the summary until every step is done or it is dismissed (`getting-started.tsx` loads the facts, `getting-started-checklist.tsx` renders, steps in `cloudsneeker/lib/getting-started.ts`). It shows "N of 6 done".
+- Steps that tick themselves from data:
+  - Connect an account: any connection.
+  - Run the first scan: any completed cloud scan.
+  - Set up an alert: any alert.
+  - Invite your team: more than one user, or a pending invitation.
+- Steps that tick when opened from the card: "Review the top 3 issues" (opens Issues sorted by severity) and "Assign one issue" (opens Triage). The API cannot yet say whether you assigned anything.
+- Dismissal and opened steps are kept in this browser (localStorage), so they apply per user and per browser.

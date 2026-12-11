@@ -13,6 +13,7 @@ import { type ReactNode, Suspense } from "react";
 import { OverviewBanner } from "@/app/(prowler)/_overview/_components/overview-banner";
 import { OVERVIEW_BANNER_VARIANT } from "@/app/(prowler)/_overview/_lib/overview-banner";
 import { ActivityList } from "@/cloudsneeker/components/dashboard/activity-list";
+import { GettingStarted } from "@/cloudsneeker/components/getting-started";
 import { HomeToday } from "@/cloudsneeker/components/home-today";
 import { RiskOverview } from "@/cloudsneeker/components/risk-overview";
 import { SectionCard } from "@/cloudsneeker/components/section-card";
@@ -496,6 +497,9 @@ const ExecutiveOverviewSkeleton = () => (
 export const ExecutiveOverview = () => (
   <ContentLayout title="Overview" icon={<SquareChartGantt />}>
     <AppSidebarModeSync mode={APP_SIDEBAR_MODE.BROWSE} />
+    <Suspense fallback={null}>
+      <GettingStarted />
+    </Suspense>
     <HomeToday />
     {/* T14: the full figures stay one click away, so each number shows once. */}
     <details className="group mt-6">
