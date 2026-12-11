@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { updateFindingTriage } from "@/cloudsneeker/actions/finding-triage";
 import { BusyLabel } from "@/cloudsneeker/components/busy-label";
+import { showUndoToast } from "@/cloudsneeker/components/undo-toast";
 import { actionError } from "@/cloudsneeker/lib/appsec";
 import {
   TRIAGE_STATUS_FILTERS,
@@ -64,6 +65,22 @@ export const AppSecTriageControl = ({
     }
     setNote("");
     router.refresh();
+    // Restoring a closed status needs its reason again, so no undo then.
+    if (selected !== status && !REASON_REQUIRED.includes(status)) {
+      showUndoToast(
+        `Status set to ${triageStatusLabel(selected as FindingTriageStatus)}.`,
+        async () => {
+          const undo = await updateFindingTriage(findingUid, {
+            status: status as FindingTriageStatus,
+          });
+          const undoFailure = actionError(undo);
+          setError(undoFailure);
+          if (undoFailure) return;
+          setSelected(status);
+          router.refresh();
+        },
+      );
+    }
   };
 
   return (

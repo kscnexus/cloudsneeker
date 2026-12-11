@@ -58,3 +58,10 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - Scans: a scan still queued 2 hours after it was due shows "Stuck" (tooltip explains) with a Retry button that starts a new scan of the same connection (hook in the scans table). The retry action is loaded on click so the table does not pull in auth code.
 - Connections: a failed connection check now reads "Credentials invalid or expired" instead of "Connection failed"; the existing "Update credentials" action fixes it. The upstream test's expected label was updated with a hook comment.
 - Not done: a separate expiry date for credentials; the API only reports whether the last check passed.
+
+## T8. Undo toasts (partly blocked)
+
+- `cloudsneeker/components/undo-toast.tsx`: a toast with an Undo button.
+- Changing an issue's status in the issues tables or on the issue detail shows "Status set to Fixed." with Undo, which restores the previous status. No Undo when the previous status was Accepted risk or Not a problem, because restoring those needs the reason (and expiry) again. A failed undo shows its error.
+- Blocked: Undo after Hide. The API cannot unhide: deleting a hide rule keeps its issues hidden. Marked `[!]`.
+- Not covered: bulk status changes (rows had different previous statuses).

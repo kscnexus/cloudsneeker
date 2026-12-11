@@ -13,6 +13,7 @@ import {
 import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import { ReadableId } from "@/cloudsneeker/components/readable-id";
 import { StandardSeverityBadge } from "@/cloudsneeker/components/standard/standard-severity-badge";
+import { showUndoToast } from "@/cloudsneeker/components/undo-toast";
 import { securityCategoryShort } from "@/cloudsneeker/lib/app-security-categories";
 import {
   type AreaConfig,
@@ -189,14 +190,27 @@ export const AreaFindingsTable = ({
     );
   };
 
-  const setStatus = (uid: string, status: FindingTriageStatus) => {
+  const setStatus = (
+    uid: string,
+    status: FindingTriageStatus,
+    previous: FindingTriageStatus,
+  ) => {
     if (status === RISK_ACCEPTED_STATUS) {
       // Accepting a risk needs a reason and an expiry first.
       setError(null);
       setAccepting(uid);
       return;
     }
-    run(() => updateFindingTriage(uid, { status }));
+    run(
+      () => updateFindingTriage(uid, { status }),
+      // Restoring an accepted risk needs its reason and expiry, so no undo.
+      previous === RISK_ACCEPTED_STATUS
+        ? undefined
+        : () =>
+            showUndoToast(`Status set to ${triageStatusLabel(status)}.`, () =>
+              run(() => updateFindingTriage(uid, { status: previous })),
+            ),
+    );
   };
 
   const acceptRisk = (uid: string) => {
@@ -428,6 +442,7 @@ export const AreaFindingsTable = ({
                             setStatus(
                               finding.uid,
                               event.target.value as FindingTriageStatus,
+                              finding.triage_status,
                             )
                           }
                         >
