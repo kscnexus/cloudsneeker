@@ -47,7 +47,6 @@ export const TERM_RENAMES: readonly (readonly [string, string])[] = [
   ["Cloud Governance", TERMS.policies],
   ["Cloud posture", TERMS.cloudSetup],
   ["cloud posture", "cloud setup"],
-  ["Prowler ThreatScore", TERMS.cloudSecurityScore],
   ["Cloudsneeker ThreatScore", TERMS.cloudSecurityScore],
   ["ThreatScore", TERMS.cloudSecurityScore],
   ["Threat Score", TERMS.cloudSecurityScore],
