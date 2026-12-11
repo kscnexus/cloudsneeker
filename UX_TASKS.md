@@ -66,7 +66,7 @@ Source: hands-on UX review of https://cloudsneeker.vercel.app (Dec 9–10, 2026)
 ## Phase 6: Onboarding and help
 
 - [x] T22. Getting-started checklist on Home for new workspaces and users (dismissible): connect an account · run the first scan · review the top 3 issues · assign one issue · set up an alert · invite your team.
-- [ ] T23. 4-step first-visit tour. Grade → Fix these first → Fix card → Ask AI. Skippable, and replayable from a "?" menu.
+- [x] T23. 4-step first-visit tour. Grade → Fix these first → Fix card → Ask AI. Skippable, and replayable from a "?" menu.
 - [ ] T24. Empty states with a next action, for: no issues, no alerts, search with no results (suggest a query or Ask AI), attack paths before the first scan.
 - [ ] T25. ⓘ tooltips everywhere. Every score, column header and unusual term, with copy from the T1 terms file.
 - [ ] T26. Responsive and accessibility.

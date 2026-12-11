@@ -23,17 +23,26 @@ import {
   parseLastVisit,
   sinceLabel,
 } from "@/cloudsneeker/lib/home-today";
+import { TERMS } from "@/cloudsneeker/terms";
+import { HOME_TOUR_TARGETS, homeTour } from "@/cloudsneeker/tours/home.tour";
 import { FINDING_AREA } from "@/cloudsneeker/types/area-findings";
 import type { FindingTriageResource } from "@/cloudsneeker/types/finding-triage";
 import { Button } from "@/components/shadcn";
 import { Skeleton } from "@/components/shadcn/skeleton/skeleton";
 
+import { HomeTour } from "./home-tour";
 import { LastVisitMarker } from "./last-visit-marker";
 import { loadRiskOverview } from "./risk-overview";
 import { gradeTone } from "./risk-overview-panel";
 import { SectionCard } from "./section-card";
 import { StandardSeverityBadge } from "./standard/standard-severity-badge";
 import { StatTile } from "./stat-tile";
+
+const tourId = (target: string) => `${homeTour.id}-${target}`;
+
+const ASK_AI_FIX_FIRST_HREF = `/lighthouse?${new URLSearchParams({
+  prompt: "What should I fix first, and why?",
+}).toString()}`;
 
 /** Items read per list for "Since your last visit"; more shows as "N+". */
 const SINCE_LIMIT = 50;
@@ -134,8 +143,26 @@ export const HomeTodaySSR = async () => {
   return (
     <div className="flex flex-col gap-6">
       <LastVisitMarker />
-      <SectionCard title="What to do today">
-        <p className="text-text-neutral-primary text-base">
+      <SectionCard
+        title="What to do today"
+        actions={
+          <>
+            <Button asChild size="sm" variant="outline">
+              <Link
+                href={ASK_AI_FIX_FIRST_HREF}
+                data-tour-id={tourId(HOME_TOUR_TARGETS.ASK_AI)}
+              >
+                {TERMS.askAi}
+              </Link>
+            </Button>
+            {fixFirst.length > 0 ? <HomeTour /> : null}
+          </>
+        }
+      >
+        <p
+          className="text-text-neutral-primary text-base"
+          data-tour-id={tourId(HOME_TOUR_TARGETS.GRADE)}
+        >
           {grade ? <strong>{grade}</strong> : null}{" "}
           {fixFirstSentence(fixFirst.length)}
         </p>
@@ -147,11 +174,17 @@ export const HomeTodaySSR = async () => {
           title="Fix these first"
           description="The open issues that carry the most risk in your latest report."
         >
-          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {fixFirst.map((risk) => (
+          <ul
+            className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
+            data-tour-id={tourId(HOME_TOUR_TARGETS.FIX_FIRST)}
+          >
+            {fixFirst.map((risk, index) => (
               <li
                 key={risk.checkId}
                 className="border-border-neutral-secondary flex flex-col gap-2 rounded-lg border p-3"
+                data-tour-id={
+                  index === 0 ? tourId(HOME_TOUR_TARGETS.FIX_CARD) : undefined
+                }
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-text-neutral-primary text-sm font-medium">

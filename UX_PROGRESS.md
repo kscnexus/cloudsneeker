@@ -198,3 +198,19 @@ This deployment runs the original assistant (`components/lighthouse-v1/chat.tsx`
   - Invite your team: more than one user, or a pending invitation.
 - Steps that tick when opened from the card: "Review the top 3 issues" (opens Issues sorted by severity) and "Assign one issue" (opens Triage). The API cannot yet say whether you assigned anything.
 - Dismissal and opened steps are kept in this browser (localStorage), so they apply per user and per browser.
+
+## T23. First-visit tour
+
+- `cloudsneeker/tours/home.tour.ts` runs on the upstream tour engine (`useDriverTour`). Four steps on Home:
+  1. Your grade
+  2. Fix these first
+  3. The first fix card
+  4. Ask AI
+- It opens once on the first visit when Home has issues to fix. It can be skipped (closed) at any step, and finishing or closing it is remembered in the browser.
+- A "?" button ("Take the tour") on the "What to do today" card replays it.
+- An "Ask AI" button on that card opens the assistant with "What should I fix first, and why?". It is the tour's last anchor.
+- `home.tour.test.ts` checks every step has its `data-tour-id` on Home; the upstream alignment script only scans `ui/lib/tours/`.
+- Tour drift check (prowler-tour skill) for changes on this branch:
+  - `explore-findings` covers `app/(prowler)/findings/**`. Chips were added above the filters; its `filters` anchor is unchanged.
+  - `attack-paths` covers the query builder. The default scan and question are off while that (Cloud-only) tour runs, and the `query-selector` anchor is unchanged.
+  - No version bump needed.
