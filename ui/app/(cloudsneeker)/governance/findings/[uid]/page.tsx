@@ -38,7 +38,10 @@ export default async function GovernanceFindingPage({ params }: PageProps) {
   if (!finding) notFound();
 
   return (
-    <ContentLayout title={finding.check_id || "Finding"} icon={<ShieldAlert />}>
+    <ContentLayout
+      title={finding.title || finding.check_id || "Finding"}
+      icon={<ShieldAlert />}
+    >
       <PageHeader
         actions={
           <Button asChild variant="ghost" size="sm">

@@ -30,7 +30,10 @@ export default async function AppSecurityFindingPage({ params }: PageProps) {
   const workspace = workspaceForCategory(finding.category);
 
   return (
-    <ContentLayout title={finding.rule_id || "Finding"} icon={<ShieldAlert />}>
+    <ContentLayout
+      title={finding.title || finding.rule_id || "Finding"}
+      icon={<ShieldAlert />}
+    >
       <PageHeader
         actions={
           <Button asChild variant="ghost" size="sm">

@@ -73,3 +73,11 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - Under the picker: "Expected to take about 1.5 h, based on recent scans of this connection" (median of its last 5 completed scans; `cloudsneeker/lib/scan-duration.ts`, `cloudsneeker/actions/scan-estimate.ts`), or a first-scan note when there is no history.
 - Changed on purpose: the task's "We'll notify you when it's done" is not true today (there is no in-app notice when a scan ends). The dialog says progress shows in Scans and that alerts set to run after each scan will notify you.
 - Upstream modal test updated: "disables Save Schedule until a provider is selected" now uses two connections, because one is pre-selected. Added a pre-select test.
+
+## T10. One issue page layout
+
+- `cloudsneeker/lib/issue-sections.ts` names the sections every issue page uses, in order: Why it matters, How to fix, Affected items, Evidence, Context.
+- Application Security issue page: headline card, then Why it matters (description), How to fix (open, with a copy button on code fixes), Evidence (scanner facts, matches and code lines, collapsed), Context (references, related issues). Priority, Status, History and recent scans stay in the side column.
+- Policies issue page: the Overview/Remediation/Evidence tabs are replaced by the same stacked sections, so How to fix is visible without a click. Resource names, types and rule names are readable; the full IDs are in tooltips.
+- Both page titles show the issue title instead of the raw rule ID.
+- Partly done: cloud issues still open in the existing full-height drawer on the Issues page (upstream code). Moving them to this page needs a cloud issue route and repointing every upstream link. The CSV export of affected items is not added.
