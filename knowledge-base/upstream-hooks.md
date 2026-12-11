@@ -297,6 +297,7 @@ Added on the `ux-simplification` branch (tasks in `UX_TASKS.md`, log in `UX_PROG
 | `ui/app/(prowler)/profile/page.tsx` | `<WhatsNewCard />` and `<AboutCard />` after `PlanSummaryCard` | T19; product news and build version. |
 | `ui/app/(prowler)/attack-paths/(workflow)/query-builder/attack-paths-page.tsx` | `useAttackPathDefaults({...})` right after `handleExecuteQuery` | T20; newest ready scan and one featured question on load. |
 | `ui/app/(prowler)/attack-paths/(workflow)/query-builder/_components/query-selector.tsx` | `splitAdvancedQueries(queries).questions.map(...)` plus `<AdvancedQueryItems />` | T20; custom openCypher under "Advanced". |
+| `ui/components/integrations/{s3,security-hub,jira,slack}/*-integration-card.tsx` | `<IntegrationStatusBadge type="..." />` under the card title, hook comment on its own line | T21; Connected / Connection failing / Not connected and last check time. |
 
 ## Adding a Hook
 

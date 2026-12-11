@@ -61,7 +61,7 @@ Source: hands-on UX review of https://cloudsneeker.vercel.app (Dec 9–10, 2026)
 - [x] T19. Bell = attention only. New critical issues, failed scans, misconfigured alerts. Move product news to Profile › What's new. Move the build hash to Profile › About.
 - [!] T20. Attack paths defaults. Auto-select the latest scan and run featured questions on load. Tag key/value become dropdowns of existing tags. Mark required fields up front. Hide the custom openCypher query under "Advanced".
   - Blocked in part: tag key/value dropdowns need an API that lists the tag keys and values in use; the API only returns tags per resource. Required fields were already marked with *.
-- [ ] T21. Integrations status. "Connected / Not connected" badge and last sync time on each card.
+- [x] T21. Integrations status. "Connected / Not connected" badge and last sync time on each card.
 
 ## Phase 6: Onboarding and help
 

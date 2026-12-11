@@ -175,3 +175,15 @@ This deployment runs the original assistant (`components/lighthouse-v1/chat.tsx`
 - Required fields already had a * marker; unchanged.
 - Blocked: tag key/value dropdowns (no API lists the tags in use).
 - Tests: unit (235 in the attack paths folder) pass. Browser integration: 39/40 pass. The failing one, "a 200-node graph finishes laying out within 5s", also fails with the defaults switched off (7.3 s on this machine), so it is a timing test on a slow machine. With defaults on it takes longer because the featured question has already drawn a graph.
+
+## T21. Integrations status
+
+- Amazon S3, AWS Security Hub, Jira and Slack cards show a badge under their name (`integration-status-badge.tsx`, logic in `cloudsneeker/lib/integration-status.ts`):
+  - "Connected" when any configured entry connects;
+  - "Connection failing" when entries exist but none connect;
+  - "Not connected" when none exist.
+- Each badge also shows "Last checked 2 h ago", from the newest `connection_last_checked_at`.
+- One integrations request is shared by all four cards.
+- "Last sync" is shown as the last connection check. The API records no last-export time per integration.
+- Email delivery and Bitbucket (Cloudsneeker cards) are unchanged.
+- Browser tests in `app/(prowler)/integrations`: 58/61 pass. The 3 failures (two Slack channel-permission cases, and "omits Slack in a deployment that is not Prowler Cloud") fail the same way without this change. They come from the existing Slack hooks: Cloudsneeker shows Slack outside the Cloud edition.
