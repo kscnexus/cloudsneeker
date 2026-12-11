@@ -130,7 +130,7 @@ describe("buildTopRisks", () => {
     expect(risks).toHaveLength(1);
     expect(risks[0]).toMatchObject({
       checkId: "s3_bucket_public_access",
-      title: "S3 bucket allows public access",
+      title: "S3 bucket is public",
       severity: "critical",
       resources: 4,
     });
@@ -139,12 +139,16 @@ describe("buildTopRisks", () => {
         "filter[check_id__in]",
       ),
     ).toBe("s3_bucket_public_access");
+    // Opens with the group expanded: one more click reaches the fix.
+    expect(
+      new URLSearchParams(risks[0].href.split("?")[1]).get("expandedCheckId"),
+    ).toBe("s3_bucket_public_access");
   });
 
   it("falls back to the check id when a title is missing", () => {
     expect(
       buildTopRisks([{ check_id: "iam_root_mfa", severity: "high" }])[0].title,
-    ).toBe("iam_root_mfa");
+    ).toBe("IAM root MFA");
   });
 });
 

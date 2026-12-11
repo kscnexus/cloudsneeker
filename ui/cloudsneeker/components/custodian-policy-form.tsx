@@ -10,6 +10,7 @@ import {
   installCustodianPack,
   updateCustodianPolicy,
 } from "@/cloudsneeker/actions/custodian";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import {
   FormActions,
   FormAlert,
@@ -477,7 +478,9 @@ export const CustodianPolicyForm = ({
           Cancel
         </Button>
         <Button type="submit" disabled={saving || providers.length === 0}>
-          {saving ? "Saving…" : policyId ? "Save changes" : "Create policy"}
+          <BusyLabel busy={saving}>
+            {saving ? "Saving…" : policyId ? "Save changes" : "Create policy"}
+          </BusyLabel>
         </Button>
       </FormActions>
     </form>

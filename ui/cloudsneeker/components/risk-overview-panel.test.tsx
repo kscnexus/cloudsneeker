@@ -45,7 +45,7 @@ describe("RiskOverviewPanel", { timeout: 20_000 }, () => {
       within(areas).getByRole("link", { name: /Application Security/ }),
     ).toHaveAttribute("href", "/application-security");
     expect(
-      within(areas).getByRole("link", { name: /Cloud Governance/ }),
+      within(areas).getByRole("link", { name: /Policies/ }),
     ).toHaveAttribute("href", "/governance");
     expect(within(areas).getAllByText("Not connected yet")).toHaveLength(3);
     // Label queries: getByRole over this tree nears the 5 s timeout.
@@ -58,7 +58,7 @@ describe("RiskOverviewPanel", { timeout: 20_000 }, () => {
 
     expect(
       within(region).getByRole("link", {
-        name: /S3 bucket allows public access/,
+        name: /S3 bucket is public/,
       }),
     ).toHaveAttribute(
       "href",

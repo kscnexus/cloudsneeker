@@ -7,6 +7,7 @@ import {
   areaFindingHref,
   areaFindingsPageHref,
 } from "@/cloudsneeker/lib/area-findings";
+import { problemTitle } from "@/cloudsneeker/lib/problem-title";
 import {
   FINDING_AREA,
   type FindingArea,
@@ -48,7 +49,7 @@ export const SEARCH_GROUP_LABEL: Record<SearchGroupKind, string> = {
   [SEARCH_GROUP.ACCOUNTS]: "Cloud accounts",
   [SEARCH_GROUP.TARGETS]: `${BRAND.appSecurityName} targets`,
   [SEARCH_GROUP.APPLICATIONS]: "Applications",
-  [SEARCH_GROUP.POLICIES]: `${BRAND.governanceName} policies`,
+  [SEARCH_GROUP.POLICIES]: BRAND.governanceName,
   [SEARCH_GROUP.ALERT_RULES]: "Alert rules",
 };
 
@@ -161,7 +162,10 @@ export const toSearchGroups = (
           return [
             {
               id: text(record.id),
-              title: text(record.title) || text(record.id),
+              title:
+                id === SEARCH_GROUP.CLOUD_FINDINGS && text(record.title)
+                  ? problemTitle(text(record.title), text(record.check_id))
+                  : text(record.title) || text(record.id),
               subtitle: text(record.subtitle),
               severity: text(record.severity),
               href: searchHitHref(id, record),

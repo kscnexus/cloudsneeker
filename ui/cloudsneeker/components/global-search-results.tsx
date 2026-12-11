@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { EmptyState } from "@/cloudsneeker/components/empty-state";
+import { SearchEmptyActions } from "@/cloudsneeker/components/search-empty-actions";
 import { SectionCard } from "@/cloudsneeker/components/section-card";
 import { StandardSeverityBadge } from "@/cloudsneeker/components/standard/standard-severity-badge";
 import type { SearchGroupItem } from "@/cloudsneeker/lib/global-search";
@@ -30,7 +31,8 @@ export const GlobalSearchResults = ({
     return (
       <EmptyState
         title={`Nothing matches “${query}”`}
-        description="Search looks at finding titles, checks, rules, resources and IDs, account names and IDs, targets, applications, policies and alert rules."
+        description="Search looks at issue titles, checks, rules, resources and IDs, account names and IDs, targets, applications, policies and alert rules. Try fewer or shorter words."
+        action={<SearchEmptyActions query={query} />}
       />
     );
   }

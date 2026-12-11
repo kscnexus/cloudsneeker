@@ -7,7 +7,10 @@ import {
   getLatestFindingGroups,
 } from "@/actions/finding-groups";
 import { getScan, getScans } from "@/actions/scans";
-import { MobileFilters } from "@/cloudsneeker/components/mobile-filters"; // cloudsneeker-hook
+import { IssueQuickFilters } from "@/cloudsneeker/components/issue-quick-filters"; // cloudsneeker-hook
+import { IssueSourceChips } from "@/cloudsneeker/components/issue-source-chips"; // cloudsneeker-hook
+import { IssuesEmptyState } from "@/cloudsneeker/components/issues-empty-state"; // cloudsneeker-hook
+import { FINDING_AREA } from "@/cloudsneeker/types/area-findings"; // cloudsneeker-hook
 import {
   FindingsGroupTable,
   SkeletonTableFindings,
@@ -82,8 +85,10 @@ export default async function Findings({
     >
       <FilterTransitionWrapper>
         <div className="mb-6">
-          {/* cloudsneeker-hook: filters fold behind one button on phones */}
-          <MobileFilters>
+          {/* cloudsneeker-hook: switch to code or policy issues */}
+          <IssueSourceChips current={FINDING_AREA.CLOUD} />
+          {/* cloudsneeker-hook: quick chips; every filter in a side panel */}
+          <IssueQuickFilters>
             <Suspense fallback={<FindingsFiltersSkeleton />}>
               <FindingsFiltersSection
                 filters={filters}
@@ -94,7 +99,7 @@ export default async function Findings({
                 completedScans={completedScans}
               />
             </Suspense>
-          </MobileFilters>
+          </IssueQuickFilters>
         </div>
         <Suspense fallback={<SkeletonTableFindings />}>
           <SSRDataTable
@@ -147,14 +152,19 @@ const SSRDataTable = async ({
           <p>{findingGroupsData.errors[0].detail}</p>
         </div>
       )}
-      <FindingsGroupTable
-        key={groupKey}
-        data={groups}
-        metadata={findingGroupsData?.meta}
-        resolvedFilters={filters}
-        hasHistoricalData={hasHistoricalData}
-        expandedCheckId={expandedCheckId}
-      />
+      {/* cloudsneeker-hook: empty list says why and what to do next */}
+      {groups.length === 0 && !(findingGroupsData?.errors?.length > 0) ? (
+        <IssuesEmptyState filters={filters} />
+      ) : (
+        <FindingsGroupTable
+          key={groupKey}
+          data={groups}
+          metadata={findingGroupsData?.meta}
+          resolvedFilters={filters}
+          hasHistoricalData={hasHistoricalData}
+          expandedCheckId={expandedCheckId}
+        />
+      )}
     </>
   );
 };

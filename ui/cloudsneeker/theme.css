@@ -12,6 +12,9 @@
    washed neon cyan. Primary buttons stay light enough for black label text. */
 
 :root {
+  /* Low severity: 3.96:1 on white (was 1.13:1); set in .dark too, since this
+     file loads after globals.css. */
+  --bg-data-low: #9a7d00;
   --bg-neutral-primary: #eef3f4;
   --bg-neutral-secondary: #ffffff;
   --bg-neutral-tertiary: #f6fafb;
@@ -100,6 +103,7 @@
 }
 
 .dark {
+  --bg-data-low: #fdfbd4;
   --bg-neutral-primary: #071018;
   --bg-neutral-secondary: #0d1822;
   --bg-neutral-tertiary: #12202c;

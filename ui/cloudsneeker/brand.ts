@@ -2,14 +2,16 @@
 // one-line `cloudsneeker-hook` registrations; no other file hard-codes a name
 // or an external URL. Keep this file free of upstream names.
 
+import { TERMS } from "./terms";
+
 export const BRAND = {
   name: "Cloudsneeker",
   // In-app assistant. Chat routes and component names stay unchanged.
-  assistantName: "Seeker AI",
+  assistantName: TERMS.askAi,
   // Product areas. Engine names behind them never reach the UI.
   cloudSecurityName: "Cloud Security",
   appSecurityName: "Application Security",
-  governanceName: "Cloud Governance",
+  governanceName: TERMS.policies,
   shortName: "Cloudsneeker",
   vendor: "Cloudsneeker",
   tagline: "Cloud security posture, continuously.",

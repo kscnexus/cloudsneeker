@@ -8,6 +8,7 @@ import {
   areaTriagePageHref,
   areaTriageSearchParams,
 } from "@/cloudsneeker/lib/area-findings";
+import { loadAssignableUsers } from "@/cloudsneeker/lib/assignable-users";
 import { countNoun } from "@/cloudsneeker/lib/count-noun";
 import {
   parseTriagePage,
@@ -31,9 +32,12 @@ import { ContentLayout } from "@/components/shadcn/content-layout";
 import type { SearchParamsProps } from "@/types";
 import type { FindingTriageStatus } from "@/types/findings-triage";
 
+import { ISSUE_VIEW } from "../lib/issue-sources";
+
 import { EmptyState } from "./empty-state";
 import { FindingTriageStatusFilter } from "./finding-triage-status-filter";
 import { FindingTriageTable } from "./finding-triage-table";
+import { IssueSourceChips } from "./issue-source-chips";
 import { PageHeader } from "./page-header";
 import { PageNav } from "./page-nav";
 import { SectionCard } from "./section-card";
@@ -81,6 +85,7 @@ export const AreaTriageView = ({
   return (
     <ContentLayout title={title} icon={<ClipboardCheck />}>
       <PageHeader description={DESCRIPTION[area]} />
+      <IssueSourceChips current={area} view={ISSUE_VIEW.TRIAGE} />
       {intro ? <div className="mb-6">{intro}</div> : null}
       <Suspense
         key={`${area}-${status ?? "all"}-${page}`}
@@ -125,6 +130,7 @@ const SSRAreaTriageList = async ({
   }
 
   const triages = responseList<FindingTriageResource>(response);
+  const users = await loadAssignableUsers();
   const total = responseCount(response) ?? triages.length;
   const pages = pagesOf(response);
 
@@ -151,7 +157,11 @@ const SSRAreaTriageList = async ({
           }
         />
       ) : (
-        <FindingTriageTable triages={triages} area={area} />
+        <FindingTriageTable
+          triages={triages}
+          area={area}
+          owners={Object.fromEntries(users.map((user) => [user.id, user.name]))}
+        />
       )}
       <PageNav
         page={page}

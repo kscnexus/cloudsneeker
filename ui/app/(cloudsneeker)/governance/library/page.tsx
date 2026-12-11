@@ -2,7 +2,6 @@ import { LibraryBig } from "lucide-react";
 
 import { getProviders } from "@/actions/providers/providers";
 import { listCustodianLibrary } from "@/cloudsneeker/actions/custodian-library";
-import { BRAND } from "@/cloudsneeker/brand";
 import { CustodianLibraryBrowser } from "@/cloudsneeker/components/custodian-library-browser";
 import { EmptyState } from "@/cloudsneeker/components/empty-state";
 import { PageHeader } from "@/cloudsneeker/components/page-header";
@@ -45,7 +44,7 @@ export default async function PolicyLibraryPage({
   return (
     <ContentLayout title="Policy library" icon={<LibraryBig />}>
       <PageHeader
-        description={`Ready-made ${BRAND.governanceName} policies for ${LIBRARY_PROVIDER_LABEL[providerType]}, grouped by category with framework tags. Every policy runs as a dry-run and only reports what it finds.`}
+        description={`Ready-made policies for ${LIBRARY_PROVIDER_LABEL[providerType]}, grouped by category with framework tags. Every policy runs as a dry-run and only reports what it finds.`}
       />
       {library ? (
         <CustodianLibraryBrowser

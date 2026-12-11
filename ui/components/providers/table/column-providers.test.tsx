@@ -262,7 +262,7 @@ describe("getColumnProviders", () => {
     renderStatusCell(importedProviderWithCredentials);
 
     // Then
-    expect(screen.getByText("Connection failed")).toBeVisible();
+    expect(screen.getByText("Credentials invalid or expired")).toBeVisible(); // cloudsneeker-hook
     expect(screen.queryByText("Not connected")).not.toBeInTheDocument();
     const indicator = screen.getByLabelText("Imported provider");
     expect(indicator).not.toHaveTextContent("Imported");

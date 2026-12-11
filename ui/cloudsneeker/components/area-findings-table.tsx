@@ -10,7 +10,10 @@ import {
   listMatchingAreaFindingUids,
   updateFindingTriage,
 } from "@/cloudsneeker/actions/finding-triage";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
+import { ReadableId } from "@/cloudsneeker/components/readable-id";
 import { StandardSeverityBadge } from "@/cloudsneeker/components/standard/standard-severity-badge";
+import { showUndoToast } from "@/cloudsneeker/components/undo-toast";
 import { securityCategoryShort } from "@/cloudsneeker/lib/app-security-categories";
 import {
   type AreaConfig,
@@ -21,11 +24,17 @@ import {
   TRIAGE_STATUS_FILTERS,
   triageStatusLabel,
 } from "@/cloudsneeker/lib/finding-triage";
+import { formatCount } from "@/cloudsneeker/lib/format";
+import { ownerName } from "@/cloudsneeker/lib/issue-actions";
 import {
   matchingSelectionSize,
   selectionLabel,
 } from "@/cloudsneeker/lib/matching-selection";
-import { formatReportDate } from "@/cloudsneeker/lib/report-view";
+import { humanizeCheckId } from "@/cloudsneeker/lib/readable-id";
+import {
+  formatReportDate,
+  formatReportDay,
+} from "@/cloudsneeker/lib/report-view";
 import {
   defaultRiskAcceptance,
   RISK_ACCEPTED_STATUS,
@@ -61,6 +70,7 @@ import { FindingTriageStatusBadge } from "./finding-triage-status-badge";
 import { MuteFindingsButton } from "./mute-findings-button";
 import { RiskAcceptanceFields } from "./risk-acceptance-fields";
 import { RiskPriorityBadge } from "./risk-priority-badge";
+import { TermHint } from "./term-hint";
 
 interface AreaFindingsTableProps {
   config: AreaConfig;
@@ -70,6 +80,8 @@ interface AreaFindingsTableProps {
   query?: Record<string, string | undefined>;
   /** Findings matching the filters on every page. */
   total?: number;
+  /** User ID to name, for the Owner column. */
+  owners?: Record<string, string>;
 }
 
 const errorOf = (result: unknown): string | null => {
@@ -91,6 +103,7 @@ export const AreaFindingsTable = ({
   canTriage,
   query,
   total = 0,
+  owners = {},
 }: AreaFindingsTableProps) => {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -185,14 +198,27 @@ export const AreaFindingsTable = ({
     );
   };
 
-  const setStatus = (uid: string, status: FindingTriageStatus) => {
+  const setStatus = (
+    uid: string,
+    status: FindingTriageStatus,
+    previous: FindingTriageStatus,
+  ) => {
     if (status === RISK_ACCEPTED_STATUS) {
       // Accepting a risk needs a reason and an expiry first.
       setError(null);
       setAccepting(uid);
       return;
     }
-    run(() => updateFindingTriage(uid, { status }));
+    run(
+      () => updateFindingTriage(uid, { status }),
+      // Restoring an accepted risk needs its reason and expiry, so no undo.
+      previous === RISK_ACCEPTED_STATUS
+        ? undefined
+        : () =>
+            showUndoToast(`Status set to ${triageStatusLabel(status)}.`, () =>
+              run(() => updateFindingTriage(uid, { status: previous })),
+            ),
+    );
   };
 
   const acceptRisk = (uid: string) => {
@@ -225,6 +251,8 @@ export const AreaFindingsTable = ({
     ...(config.showCategory ? ["Priority"] : []),
     ...(config.showFix ? ["Fix"] : []),
     "Triage",
+    "Owner",
+    "Due",
     "Last seen",
   ];
 
@@ -247,8 +275,8 @@ export const AreaFindingsTable = ({
               disabled={pending}
             >
               {total > matchingCount
-                ? `Select the first ${matchingCount} of ${total} matching`
-                : `Select all ${total} matching`}
+                ? `Select the first ${formatCount(matchingCount)} of ${formatCount(total)} matching`
+                : `Select all ${formatCount(total)} matching`}
             </Button>
           ) : null}
           <label className="sr-only" htmlFor="area-bulk-status">
@@ -328,7 +356,10 @@ export const AreaFindingsTable = ({
                   scope="col"
                   className={TABLE_HEADER_CELL_CLASS}
                 >
-                  {column}
+                  <span className="inline-flex items-center gap-1">
+                    {column}
+                    <TermHint label={column} />
+                  </span>
                 </th>
               ))}
             </tr>
@@ -372,9 +403,11 @@ export const AreaFindingsTable = ({
                           <span className="text-text-neutral-primary line-clamp-2 font-medium">
                             {finding.title}
                           </span>
-                          <span className="text-text-neutral-tertiary truncate font-mono text-xs">
-                            {finding.check_id}
-                          </span>
+                          <ReadableId
+                            className="text-text-neutral-tertiary truncate text-xs"
+                            value={finding.check_id}
+                            label={humanizeCheckId(finding.check_id)}
+                          />
                         </span>
                       </button>
                     </td>
@@ -422,6 +455,7 @@ export const AreaFindingsTable = ({
                             setStatus(
                               finding.uid,
                               event.target.value as FindingTriageStatus,
+                              finding.triage_status,
                             )
                           }
                         >
@@ -445,6 +479,21 @@ export const AreaFindingsTable = ({
                           Until {finding.risk_expires_on}
                         </span>
                       ) : null}
+                    </td>
+                    <td className="text-text-neutral-secondary px-3 py-2 align-top text-xs whitespace-nowrap">
+                      {ownerName(finding.assignee_id, owners)}
+                    </td>
+                    <td
+                      className={cn(
+                        "px-3 py-2 align-top text-xs whitespace-nowrap",
+                        finding.overdue
+                          ? "text-text-error-primary font-medium"
+                          : "text-text-neutral-secondary",
+                      )}
+                    >
+                      {finding.due_at
+                        ? `${formatReportDay(finding.due_at)}${finding.overdue ? " · overdue" : ""}`
+                        : "—"}
                     </td>
                     <td className="text-text-neutral-secondary px-3 py-2 align-top text-xs whitespace-nowrap">
                       {formatReportDate(finding.last_seen_at)}
@@ -471,7 +520,9 @@ export const AreaFindingsTable = ({
                               onClick={() => acceptRisk(finding.uid)}
                               disabled={pending}
                             >
-                              {pending ? "Saving…" : "Accept risk"}
+                              <BusyLabel busy={pending}>
+                                {pending ? "Saving…" : "Accept risk"}
+                              </BusyLabel>
                             </Button>
                             <Button
                               size="xs"

@@ -5,6 +5,10 @@ import { getSamlConfig } from "@/actions/integrations/saml";
 import { getUserInfo } from "@/actions/users/users";
 import { auth } from "@/auth.config";
 import { PlanSummaryCard } from "@/cloudsneeker/components/plan-summary-card"; // cloudsneeker-hook
+import {
+  AboutCard,
+  WhatsNewCard,
+} from "@/cloudsneeker/components/profile-news"; // cloudsneeker-hook
 import { SamlIntegrationCard } from "@/components/integrations/saml/saml-integration-card";
 import { Card } from "@/components/shadcn";
 import { ContentLayout } from "@/components/shadcn/content-layout";
@@ -109,6 +113,9 @@ const SSRDataUser = async ({
       <UserBasicInfoCard user={userData} tenantId={userTenantId || ""} />
       {/* cloudsneeker-hook: plan name and end date */}
       <PlanSummaryCard />
+      {/* cloudsneeker-hook: product news and build version */}
+      <WhatsNewCard />
+      <AboutCard />
       <RolesCard roles={roleDetails} roleDetails={roleDetailsMap} />
       {hasManageAccount && (
         <div id="api-keys" className="scroll-mt-6">

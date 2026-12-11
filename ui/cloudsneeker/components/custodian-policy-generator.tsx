@@ -10,6 +10,7 @@ import {
   validateCustodianPolicyYaml,
 } from "@/cloudsneeker/actions/custodian-library";
 import { BRAND } from "@/cloudsneeker/brand";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import {
   FormActions,
   FormAlert,
@@ -340,7 +341,9 @@ export const CustodianPolicyGenerator = ({
               {checking ? "Checking…" : "Check policy"}
             </Button>
             <Button type="button" disabled={!canSave} onClick={save}>
-              {saving ? "Saving…" : "Save policy"}
+              <BusyLabel busy={saving}>
+                {saving ? "Saving…" : "Save policy"}
+              </BusyLabel>
             </Button>
           </>
         ) : null}

@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from api.models import Finding, Scan, StateChoices
 from cloudsneeker_api.models import AlertRule, CustodianPolicy, CustodianRun
+from cloudsneeker_api.services.area_findings import search_words
 from cloudsneeker_api.services.global_search import (
     GlobalSearchError,
     clean_query,
@@ -30,6 +31,14 @@ class TestCleanQuery:
     def test_rejects_short_queries(self, raw):
         with pytest.raises(GlobalSearchError):
             clean_query(raw)
+
+
+class TestSearchWords:
+    def test_splits_lowers_and_dedupes(self):
+        assert search_words("S3  Public s3") == ["s3", "public"]
+
+    def test_caps_the_number_of_words(self):
+        assert len(search_words(" ".join(f"w{i}" for i in range(20)))) == 8
 
 
 def _cloud_finding(provider, uid, check_id):
@@ -118,6 +127,21 @@ class TestGlobalSearchApi:
         )
         assert groups["alert_rules"]["hits"][0]["subtitle"] == "Enabled"
         assert "application_security_findings" in groups
+
+    @pytest.mark.parametrize("text", ["S3 bucket", "s3 public", "public S3"])
+    def test_issue_words_match_in_any_order(
+        self, authenticated_client, aws_provider, text
+    ):
+        _cloud_finding(aws_provider, "cloud-1", "s3_bucket_public_access")
+        _cloud_finding(aws_provider, "cloud-2", "iam_root_mfa_enabled")
+
+        groups = _groups(
+            authenticated_client.get(
+                reverse("global-search-list"), {"filter[search]": text}
+            )
+        )
+
+        assert [hit["id"] for hit in groups["cloud_findings"]["hits"]] == ["cloud-1"]
 
     def test_accounts_match_alias_or_uid(self, authenticated_client, aws_provider):
         aws_provider.alias = "Production"

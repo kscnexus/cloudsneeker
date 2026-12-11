@@ -1,14 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { AreaFindingAttributes } from "@/cloudsneeker/types/area-findings";
-
-vi.mock("@/cloudsneeker/components/mute-findings-button", () => ({
-  MuteFindingsButton: ({ findingUids }: { findingUids: string[] }) => (
-    <button type="button">{`mute:${findingUids.join(",")}`}</button>
-  ),
-}));
 
 import { GovernanceFindingDetail } from "./governance-finding-detail";
 
@@ -44,38 +38,38 @@ const finding = (
 
 describe("GovernanceFindingDetail", () => {
   it("shows the resource, policy, run and resource details", async () => {
-    render(<GovernanceFindingDetail finding={finding()} canTriage />);
+    render(<GovernanceFindingDetail finding={finding()} />);
 
     expect(screen.getByText("Unattached EBS volume")).toBeInTheDocument();
     expect(screen.getByText("scratch")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Unused volumes" }),
     ).toHaveAttribute("href", "/governance/p1");
-    await userEvent.click(screen.getByRole("tab", { name: "Remediation" }));
+    for (const section of [
+      "Why it matters",
+      "How to fix",
+      "Affected items",
+      "Evidence",
+      "Context",
+    ]) {
+      expect(screen.getByText(section)).toBeInTheDocument();
+    }
     expect(
       screen.getByRole("link", { name: "Open the run that reported it" }),
     ).toHaveAttribute("href", "/governance/p1/runs/run-9");
-    await userEvent.click(screen.getByRole("tab", { name: "Evidence" }));
+    await userEvent.click(
+      screen.getByText("The resource as the policy run reported it"),
+    );
     expect(screen.getByText(/"Size": 8/)).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "mute:custodian-p1-vol-1" }),
-    ).toBeInTheDocument();
   });
 
   it("shows the mute reason and no mute action when muted", () => {
     render(
       <GovernanceFindingDetail
         finding={finding({ muted: true, muted_reason: "scratch disk" })}
-        canTriage
       />,
     );
     expect(screen.getByText("Muted")).toBeInTheDocument();
     expect(screen.getByText(/scratch disk/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /mute:/ })).toBeNull();
-  });
-
-  it("offers no mute action without the manage permission", () => {
-    render(<GovernanceFindingDetail finding={finding()} canTriage={false} />);
-    expect(screen.queryByRole("button", { name: /mute:/ })).toBeNull();
   });
 });

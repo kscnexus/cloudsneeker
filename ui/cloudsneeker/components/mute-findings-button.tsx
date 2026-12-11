@@ -23,7 +23,7 @@ const errorText = (result: unknown): string | null => {
   }
   const error = (result as { error?: unknown }).error;
   if (!error) return null;
-  return typeof error === "string" ? error : "The findings were not muted.";
+  return typeof error === "string" ? error : "The issues were not hidden.";
 };
 
 /** Mute findings of any module through the shared mutelist. */
@@ -66,8 +66,8 @@ export const MuteFindingsButton = ({
           ?.skipped_uids ?? [];
       setMessage(
         skipped.length > 0
-          ? `Muted ${count - skipped.length} of ${count}; ${skipped.length} were already muted or not current.`
-          : `Muted ${count} finding${count === 1 ? "" : "s"}. Find them in the Mutelist.`,
+          ? `Hid ${count - skipped.length} of ${count}; ${skipped.length} were already hidden or not current.`
+          : `Hidden ${count === 1 ? "1 issue" : `${count} issues`}. Find ${count === 1 ? "it" : "them"} under Hidden issues.`,
       );
       setOpen(false);
       setReason("");
@@ -89,7 +89,7 @@ export const MuteFindingsButton = ({
           }}
         >
           <VolumeX aria-hidden="true" />
-          Mute
+          Hide…
         </Button>
         {message ? (
           <span role="status" className="text-text-neutral-secondary text-xs">
@@ -102,8 +102,14 @@ export const MuteFindingsButton = ({
 
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
+      <span className="text-text-neutral-secondary basis-full text-xs">
+        {/* shortcut: hide rules have no expiry in the API, so only "forever" is
+            offered; add 30 days / until it changes once the API stores one. */}
+        Still scanned, but left out of scores and lists. Hidden for good; it
+        does not come back on its own.
+      </span>
       <label className="sr-only" htmlFor="mute-reason">
-        Reason for muting
+        Reason for hiding
       </label>
       <Input
         id="mute-reason"
@@ -115,7 +121,7 @@ export const MuteFindingsButton = ({
         disabled={pending}
       />
       <Button size="xs" onClick={submit} disabled={pending}>
-        {pending ? "Muting…" : `Mute ${count}`}
+        {pending ? "Hiding…" : count === 1 ? "Hide" : `Hide ${count}`}
       </Button>
       <Button
         size="xs"

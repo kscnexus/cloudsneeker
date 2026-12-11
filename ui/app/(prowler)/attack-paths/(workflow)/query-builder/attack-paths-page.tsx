@@ -12,6 +12,7 @@ import {
   getAvailableQueries,
 } from "@/actions/attack-paths";
 import { adaptQueryResultToGraphData } from "@/actions/attack-paths/query-result.adapter";
+import { useAttackPathDefaults } from "@/cloudsneeker/components/use-attack-path-defaults"; // cloudsneeker-hook
 import { FindingDetailDrawer } from "@/components/findings/table";
 import { LighthouseContextContributor } from "@/components/lighthouse/context-contributor";
 import { PageReady } from "@/components/onboarding";
@@ -355,6 +356,23 @@ export default function AttackPathsPage() {
       graphState.stopLoading();
     }
   };
+
+  // cloudsneeker-hook: newest scan and a featured question on load
+  useAttackPathDefaults({
+    enabled: !onboardingEnabled,
+    scans,
+    scanId,
+    queries,
+    queriesLoading,
+    selectedQuery: queryBuilder.selectedQuery,
+    selectScan: (id) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("scanId", id);
+      router.replace(`${pathname}?${params.toString()}`);
+    },
+    selectQuery: queryBuilder.handleQueryChange,
+    runQuery: () => void handleExecuteQuery(),
+  });
 
   // Shared attack-path view: the same grouped/outcome transform the graph
   // renders, computed here so the PNG export and collapse-state pruning use the

@@ -13,6 +13,8 @@ import {
   workspaceForCategory,
 } from "@/cloudsneeker/lib/appsec";
 import { countNoun } from "@/cloudsneeker/lib/count-noun";
+import { formatCount } from "@/cloudsneeker/lib/format";
+import { ISSUE_SECTION } from "@/cloudsneeker/lib/issue-sections";
 import { branchDisplay } from "@/cloudsneeker/lib/repository-branches";
 import { labelForTrivyMode } from "@/cloudsneeker/lib/trivy-modes";
 import { appSecurityHref } from "@/cloudsneeker/routes";
@@ -24,6 +26,7 @@ import {
   type AppSecResource,
 } from "@/cloudsneeker/types/appsec";
 import { TRIVY_MODE } from "@/cloudsneeker/types/trivy";
+import { CodeSnippet } from "@/components/shadcn/code-snippet/code-snippet";
 import { cn } from "@/lib/utils";
 
 import { AppSecTriageControl } from "./appsec-triage-control";
@@ -34,7 +37,6 @@ import {
   ROW_LINK_CLASS,
 } from "./appsec-ui";
 import { FindingTriageStatusBadge } from "./finding-triage-status-badge";
-import { MuteFindingsButton } from "./mute-findings-button";
 import { RunStatusBadge } from "./run-status-badge";
 import { SectionCard } from "./section-card";
 
@@ -165,7 +167,7 @@ const RelatedList = ({
   total > 0 ? (
     <div className="flex flex-col gap-2">
       <h3 className="text-text-neutral-primary text-sm font-semibold">
-        {title} ({total})
+        {title} ({formatCount(total)})
       </h3>
       <ul className="divide-border-neutral-secondary border-border-neutral-secondary divide-y rounded-lg border">
         {findings.map(({ id, attributes }) => (
@@ -191,7 +193,7 @@ const RelatedList = ({
       </ul>
       {total > findings.length ? (
         <Link href={moreHref} className="text-sm underline">
-          Show all {total}
+          Show all {formatCount(total)}
         </Link>
       ) : null}
     </div>
@@ -334,150 +336,167 @@ export const AppSecFindingDetail = ({
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-6 xl:col-span-2">
-          <SectionCard title="Technical details">
-            {finding.description ? (
-              <p className="text-text-neutral-secondary text-sm whitespace-pre-line">
-                {finding.description}
-              </p>
-            ) : null}
-            {text(details.message) ? (
-              <p className="text-text-neutral-primary text-sm">
-                {text(details.message)}
-              </p>
-            ) : null}
-            <Facts
-              facts={[
-                { label: "Package", value: finding.pkg_name },
-                { label: "Installed version", value: finding.pkg_version },
-                {
-                  label: "Fixed version",
-                  value: isVulnerability
-                    ? finding.fixed_version || "None published"
-                    : "",
-                },
-                { label: "Ecosystem", value: finding.ecosystem },
-                {
-                  label: "Dependency",
-                  value:
-                    details.direct_dependency === true
-                      ? "Direct"
-                      : details.direct_dependency === false
-                        ? "Transitive"
-                        : "",
-                },
-                { label: "Vendor status", value: text(details.status) },
-                {
-                  label: "CVSS base score",
-                  value:
-                    finding.cvss_score !== null
-                      ? `${finding.cvss_score}${text(details.severity_source) ? ` (${text(details.severity_source)})` : ""}`
-                      : "",
-                },
-                {
-                  label: "Exploit probability (EPSS)",
-                  value:
-                    finding.epss_score !== null
-                      ? `${(finding.epss_score * 100).toFixed(1)}%`
-                      : "",
-                },
-                {
-                  label: "Exploited in the wild",
-                  value:
-                    finding.known_exploited === null
-                      ? ""
-                      : finding.known_exploited
-                        ? "Yes"
-                        : "No",
-                },
-                {
-                  label: "Weaknesses",
-                  value: list(details.cwe_ids).join(", "),
-                },
-                {
-                  label: "Other identifiers",
-                  value: list(details.vendor_ids).join(", "),
-                },
-                { label: "Data source", value: text(dataSource.Name) },
-                { label: "Package URL", value: finding.purl },
-                {
-                  label: "Also at versions",
-                  value: instances
-                    .map((item) => item.version)
-                    .filter(Boolean)
-                    .join(", "),
-                },
-                { label: "File", value: finding.file_path },
-                {
-                  label: "Lines",
-                  value: finding.start_line
-                    ? finding.end_line &&
-                      finding.end_line !== finding.start_line
-                      ? `${finding.start_line}–${finding.end_line}`
-                      : String(finding.start_line)
-                    : "",
-                },
-                { label: "Resource", value: finding.resource },
-                {
-                  label: "Kubernetes resource",
-                  value: text(kubernetes.kind)
-                    ? `${text(kubernetes.namespace) || "cluster"}/${text(kubernetes.kind)}/${text(kubernetes.name)}`
-                    : "",
-                },
-                {
-                  label: "Configuration type",
-                  value:
-                    finding.category === APPSEC_CATEGORY.MISCONFIGURATION
-                      ? finding.finding_type
-                      : "",
-                },
-                { label: "Cloud provider", value: text(details.provider) },
-                { label: "Service", value: text(details.service) },
-                { label: "Check namespace", value: text(details.namespace) },
-                { label: "Secret type", value: text(details.category) },
-                {
-                  label: "License category",
-                  value: text(details.license_category),
-                },
-                {
-                  label: "Classifier confidence",
-                  value:
-                    typeof details.confidence === "number"
-                      ? String(details.confidence)
-                      : "",
-                },
-                { label: "Image layer", value: text(layer.DiffID) },
-                { label: "Scan location", value: finding.location },
-              ]}
-            />
-            {text(details.match) ? (
-              <div className="flex flex-col gap-1">
-                <span className="text-text-neutral-tertiary text-xs font-medium tracking-wide uppercase">
-                  Match (masked)
-                </span>
-                <code className="bg-bg-neutral-tertiary rounded px-2 py-1 text-xs break-all">
-                  {text(details.match)}
-                </code>
-              </div>
-            ) : null}
-            {code.length > 0 ? <CodeBlock lines={code} /> : null}
-          </SectionCard>
+          {finding.description || text(details.message) ? (
+            <SectionCard title={ISSUE_SECTION.why}>
+              {finding.description ? (
+                <p className="text-text-neutral-secondary text-sm whitespace-pre-line">
+                  {finding.description}
+                </p>
+              ) : null}
+              {text(details.message) ? (
+                <p className="text-text-neutral-primary text-sm">
+                  {text(details.message)}
+                </p>
+              ) : null}
+            </SectionCard>
+          ) : null}
 
           {remediation ? (
-            <SectionCard title="Remediation">
+            <SectionCard title={ISSUE_SECTION.fix}>
               <p className="text-text-neutral-primary text-sm whitespace-pre-line">
                 {remediation}
               </p>
               {text(details.fix) &&
               finding.category === APPSEC_CATEGORY.CODE ? (
-                <pre className="bg-bg-neutral-tertiary overflow-x-auto rounded-lg p-3 text-xs">
-                  {text(details.fix)}
-                </pre>
+                <CodeSnippet
+                  value={text(details.fix)}
+                  multiline
+                  ariaLabel="Copy fix"
+                />
               ) : null}
             </SectionCard>
           ) : null}
 
+          <SectionCard title={ISSUE_SECTION.evidence}>
+            <details>
+              <summary className="text-text-neutral-secondary cursor-pointer text-sm">
+                Show scanner details
+              </summary>
+              <div className="mt-3 flex flex-col gap-3">
+                <Facts
+                  facts={[
+                    { label: "Package", value: finding.pkg_name },
+                    { label: "Installed version", value: finding.pkg_version },
+                    {
+                      label: "Fixed version",
+                      value: isVulnerability
+                        ? finding.fixed_version || "None published"
+                        : "",
+                    },
+                    { label: "Ecosystem", value: finding.ecosystem },
+                    {
+                      label: "Dependency",
+                      value:
+                        details.direct_dependency === true
+                          ? "Direct"
+                          : details.direct_dependency === false
+                            ? "Transitive"
+                            : "",
+                    },
+                    { label: "Vendor status", value: text(details.status) },
+                    {
+                      label: "CVSS base score",
+                      value:
+                        finding.cvss_score !== null
+                          ? `${finding.cvss_score}${text(details.severity_source) ? ` (${text(details.severity_source)})` : ""}`
+                          : "",
+                    },
+                    {
+                      label: "Exploit probability (EPSS)",
+                      value:
+                        finding.epss_score !== null
+                          ? `${(finding.epss_score * 100).toFixed(1)}%`
+                          : "",
+                    },
+                    {
+                      label: "Exploited in the wild",
+                      value:
+                        finding.known_exploited === null
+                          ? ""
+                          : finding.known_exploited
+                            ? "Yes"
+                            : "No",
+                    },
+                    {
+                      label: "Weaknesses",
+                      value: list(details.cwe_ids).join(", "),
+                    },
+                    {
+                      label: "Other identifiers",
+                      value: list(details.vendor_ids).join(", "),
+                    },
+                    { label: "Data source", value: text(dataSource.Name) },
+                    { label: "Package URL", value: finding.purl },
+                    {
+                      label: "Also at versions",
+                      value: instances
+                        .map((item) => item.version)
+                        .filter(Boolean)
+                        .join(", "),
+                    },
+                    { label: "File", value: finding.file_path },
+                    {
+                      label: "Lines",
+                      value: finding.start_line
+                        ? finding.end_line &&
+                          finding.end_line !== finding.start_line
+                          ? `${finding.start_line}–${finding.end_line}`
+                          : String(finding.start_line)
+                        : "",
+                    },
+                    { label: "Resource", value: finding.resource },
+                    {
+                      label: "Kubernetes resource",
+                      value: text(kubernetes.kind)
+                        ? `${text(kubernetes.namespace) || "cluster"}/${text(kubernetes.kind)}/${text(kubernetes.name)}`
+                        : "",
+                    },
+                    {
+                      label: "Configuration type",
+                      value:
+                        finding.category === APPSEC_CATEGORY.MISCONFIGURATION
+                          ? finding.finding_type
+                          : "",
+                    },
+                    { label: "Cloud provider", value: text(details.provider) },
+                    { label: "Service", value: text(details.service) },
+                    {
+                      label: "Check namespace",
+                      value: text(details.namespace),
+                    },
+                    { label: "Secret type", value: text(details.category) },
+                    {
+                      label: "License category",
+                      value: text(details.license_category),
+                    },
+                    {
+                      label: "Classifier confidence",
+                      value:
+                        typeof details.confidence === "number"
+                          ? String(details.confidence)
+                          : "",
+                    },
+                    { label: "Image layer", value: text(layer.DiffID) },
+                    { label: "Scan location", value: finding.location },
+                  ]}
+                />
+                {text(details.match) ? (
+                  <div className="flex flex-col gap-1">
+                    <span className="text-text-neutral-tertiary text-xs font-medium tracking-wide uppercase">
+                      Match (masked)
+                    </span>
+                    <code className="bg-bg-neutral-tertiary rounded px-2 py-1 text-xs break-all">
+                      {text(details.match)}
+                    </code>
+                  </div>
+                ) : null}
+                {code.length > 0 ? <CodeBlock lines={code} /> : null}
+              </div>
+            </details>
+          </SectionCard>
+
           {finding.primary_url || references.length > 0 ? (
-            <SectionCard title="References">
+            <SectionCard title={ISSUE_SECTION.context}>
               <ul className="flex flex-col gap-1 text-sm">
                 {[finding.primary_url, ...references]
                   .filter(
@@ -554,24 +573,10 @@ export const AppSecFindingDetail = ({
             description="Status, notes and exceptions follow the finding across scans."
           >
             {canTriage ? (
-              <div className="flex flex-col gap-3">
-                <AppSecTriageControl
-                  findingUid={finding.uid}
-                  status={finding.triage_status}
-                />
-                {finding.suppressed ? null : (
-                  <div className="flex flex-col gap-1">
-                    <span className="text-text-neutral-secondary text-xs">
-                      Muting hides the finding from active views, reports count
-                      it as suppressed, and it stops raising alerts.
-                    </span>
-                    <MuteFindingsButton
-                      findingUids={[finding.uid]}
-                      label="Application Security finding"
-                    />
-                  </div>
-                )}
-              </div>
+              <AppSecTriageControl
+                findingUid={finding.uid}
+                status={finding.triage_status}
+              />
             ) : (
               <p className="text-text-neutral-secondary text-sm">
                 Your role can read findings. Changing triage needs the manage

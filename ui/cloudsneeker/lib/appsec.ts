@@ -4,6 +4,7 @@
 
 import { TRIAGE_STATUS_FILTERS } from "@/cloudsneeker/lib/finding-triage";
 import { appSecurityHref } from "@/cloudsneeker/routes";
+import { TERMS } from "@/cloudsneeker/terms";
 import {
   APPSEC_CATEGORY,
   APPSEC_FEATURE_STATUS,
@@ -160,7 +161,7 @@ export const APPSEC_WORKSPACES: readonly AppSecWorkspace[] = [
   {
     segment: APPSEC_SEGMENT.MISCONFIGURATIONS,
     category: APPSEC_CATEGORY.MISCONFIGURATION,
-    title: "Misconfigurations",
+    title: TERMS.insecureSettings,
     description:
       "Failed configuration checks in Terraform, CloudFormation, Kubernetes, Helm, Dockerfile, Azure ARM and Ansible files, and in cluster resources.",
     ruleLabel: "Check",
@@ -198,7 +199,7 @@ export const APPSEC_WORKSPACES: readonly AppSecWorkspace[] = [
   {
     segment: APPSEC_SEGMENT.FINDINGS,
     category: null,
-    title: "All findings",
+    title: `All ${TERMS.issues.toLowerCase()}`,
     description:
       "Every application security finding, ordered by priority. Priority combines scanner severity with exploitability, fix availability and the criticality of the application.",
     ruleLabel: "Rule",

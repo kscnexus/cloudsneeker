@@ -102,7 +102,8 @@ describe("AppSidebarContent", () => {
       "href",
       "/scans?launchScan=true",
     );
-    expect(screen.getByText("5.8.0")).toBeVisible();
+    // cloudsneeker-hook: the build version moved to Profile > About
+    expect(screen.queryByText("5.8.0")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Chat" }));
     expect(openCloudUpgradeMock).toHaveBeenCalledWith(

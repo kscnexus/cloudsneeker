@@ -3,6 +3,7 @@
 import { SettingsIcon } from "lucide-react";
 import Link from "next/link";
 
+import { IntegrationStatusBadge } from "@/cloudsneeker/components/integration-status-badge"; // cloudsneeker-hook
 import { AmazonS3Icon } from "@/components/icons/services/IconServices";
 import { Button, Card, CardContent, CardHeader } from "@/components/shadcn";
 import { CustomLink } from "@/components/shadcn/custom/custom-link";
@@ -18,6 +19,8 @@ export const S3IntegrationCard = () => {
               <h4 className="text-lg font-bold text-gray-900 dark:text-gray-100">
                 Amazon S3
               </h4>
+              {/* cloudsneeker-hook: connection badge */}
+              <IntegrationStatusBadge type="amazon_s3" />
               <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
                 <p className="text-xs text-nowrap text-gray-500 dark:text-gray-300">
                   Export security findings to Amazon S3 buckets.

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import type { CustodianDashboardMetrics } from "@/cloudsneeker/lib/custodian-dashboard";
+import { humanizeCheckId } from "@/cloudsneeker/lib/readable-id";
 import { CARD_LIST_CLASS } from "@/cloudsneeker/lib/ui-classes";
 import { governanceHref } from "@/cloudsneeker/routes";
 import { cn } from "@/lib/utils";
@@ -81,7 +82,7 @@ export const CustodianDashboardPanel = ({
                     {item.templateName}
                   </span>
                   <span className="text-text-neutral-secondary text-xs break-all">
-                    {item.checkId} · {item.providerType}
+                    {humanizeCheckId(item.checkId)} · {item.providerType}
                   </span>
                 </div>
                 <div className="flex flex-wrap gap-3">

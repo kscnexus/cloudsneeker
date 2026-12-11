@@ -1,5 +1,6 @@
 import { format, parseISO } from "date-fns";
 
+import { formatShortRelative } from "@/cloudsneeker/lib/format"; // cloudsneeker-hook
 import {
   Tooltip,
   TooltipContent,
@@ -60,8 +61,10 @@ export const DateWithTime = ({
               "text-text-neutral-tertiary text-xs font-medium whitespace-nowrap",
               inline && "truncate",
             )}
+            title={fullText}
           >
-            {timeWithZone}
+            {/* cloudsneeker-hook: relative time in tables, exact time on hover */}
+            {formatShortRelative(dateTime) || timeWithZone}
           </span>
         )}
       </div>

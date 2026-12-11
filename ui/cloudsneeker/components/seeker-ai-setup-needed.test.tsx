@@ -14,7 +14,7 @@ describe("SeekerAiSetupNeeded", () => {
     render(<SeekerAiSetupNeeded />);
 
     expect(
-      screen.getByRole("heading", { name: "Connect a model to use Seeker AI" }),
+      screen.getByRole("heading", { name: "Connect a model to use Ask AI" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Connect a model" }),

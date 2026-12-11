@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { plural } from "@/cloudsneeker/lib/format";
 import {
   findingsHrefForScan,
   labelForTrivyMode,
@@ -71,7 +72,7 @@ export const AppSecurityRunList = ({
                 run.attributes.branch ? `Branch ${run.attributes.branch}` : "",
                 run.attributes.trigger,
                 typeof findingCount === "number"
-                  ? `${findingCount} findings`
+                  ? plural(findingCount, "finding")
                   : "",
                 showTarget ? when : "",
               ]

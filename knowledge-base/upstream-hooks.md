@@ -138,7 +138,6 @@ Test-side hooks (API): `conftest.py` imports the autouse fixture `cloudsneeker_a
 | `lib/shared/env.ts` | `isSelfRegistrationEnabled()` returns `isCloudsneekerSelfRegistrationEnabled()` (`ui/cloudsneeker/lib/self-registration.ts`) instead of `true` outside cloud mode | EB-002: `CLOUDSNEEKER_SELF_REGISTRATION_ENABLED=false` hides the sign-up link, redirects `/sign-up` without an invitation to `/sign-in`, and hides "create organization". Cloud mode keeps the upstream flag. |
 | `lib/date-utils.ts` | `formatLocalTimeWithZone` zone from `localTimeZoneLabel(date)` (`ui/cloudsneeker/lib/time-zone.ts`) | Shows "IST" / "GMT+5:30" instead of the first three letters of the IANA city ("CAL"). |
 | `components/shadcn/breadcrumbs/breadcrumb-navigation.tsx` | `displayName = breadcrumbSegmentLabel(segment, displayName)`; `isClickable: !isLast && isBreadcrumbPathLinkable(currentPath)` | UUID path segments read "Details"; segments with no page of their own (`/settings`) are plain text, not a link to a 404 (`ui/cloudsneeker/breadcrumbs.ts`). |
-| `app/(prowler)/findings/page.tsx` | `import { MobileFilters } from "@/cloudsneeker/components/mobile-filters"; // cloudsneeker-hook`; the filters `Suspense` wrapped in `<MobileFilters>` with `{/* cloudsneeker-hook */}` | UI review 2026-11-18: below 768px the three provider filters fold behind one "Filters" button so the list is on screen first. |
 | `app/(prowler)/lighthouse/page.tsx` | `import { SeekerAiSetupNeeded } from "@/cloudsneeker/components/seeker-ai-setup-needed"; // cloudsneeker-hook`; the self-hosted `if (!hasConfig)` branch returns `<SeekerAiSetupNeeded />` instead of `redirect(LIGHTHOUSE_ROUTE.SETTINGS)` | UI review 2026-11-18: the nav item explained nothing and landed on provider settings. Errors loading a configured provider still redirect. |
 | `components/lighthouse-v1/managed-lighthouse-callout.tsx` | renders nothing unless `BRAND.showUpsell` | Hides the managed-AI upsell card on Seeker AI settings. |
 | `components/survey/runtime-feedback-survey.tsx` | `SURVEY_NAME = BRAND.surveyName` | — |
@@ -280,6 +279,38 @@ See [Platform Integration Audit](platform-integration/PLATFORM_INTEGRATION_AUDIT
 | `ui/lib/lighthouse-v1/allowed-tools.ts` | `...CLOUDSNEEKER_AREA_TOOLS` in `ALLOWED_TOOLS` | One spread plus the import. |
 | `mcp_server/prowler_mcp_server/prowler_app/server.py` | Second `load_all_tools` for `prowler_mcp_server.cloudsneeker.tools` | One line after the upstream loader. |
 | `api/src/backend/cloudsneeker_api/signals.py` (Cloudsneeker file) | `post_save` / `post_delete` on upstream `MuteRule` | Not an upstream edit; listed because it reacts to an upstream model. |
+
+## UX Simplification Hooks
+
+Added on the `ux-simplification` branch (tasks in `UX_TASKS.md`, log in `UX_PROGRESS.md`). Each hook imports from `ui/cloudsneeker/`; re-add the marked lines after a merge.
+
+| File | Hook | Notes |
+| --- | --- | --- |
+| `ui/app/(prowler)/layout.tsx` | `<LinkProgress />` (`cloudsneeker/components/link-progress`) | Top progress bar on link clicks (T6). |
+| `ui/app/(prowler)/loading.tsx` | New file re-exporting `RouteSkeleton` as default | Route skeleton while a page loads (T6). Not upstream; recreate if upstream adds its own. |
+| `ui/components/shadcn/content-layout/content-layout.tsx` | `<DocumentTitle title={...} />` | Browser tab title per page (T4). |
+| `ui/components/shadcn/entities/date-with-time.tsx` | `formatShortRelative` in the table cell, exact time in the tooltip | T4. |
+| `ui/components/shadcn/entities/entity-info.tsx` | `formatter={shortResourceName}` | ARN/URL shown as a short name; the copy button keeps the full ID (T3). |
+| `ui/components/resources/table/column-resources.tsx` | `ReadableId` and readable resource type | T3. |
+| `ui/app/(prowler)/attack-paths/(workflow)/query-builder/_components/graph/nodes/resource-node.tsx` | `shortResourceName` on graph labels, full ID on hover | T3. |
+| `ui/actions/finding-groups/finding-groups.adapter.ts`, `ui/components/findings/table/column-finding-groups.tsx`, `ui/components/findings/table/column-standalone-findings.tsx` | `issueListTitle` / `showsStatusBadge` (`cloudsneeker/lib/problem-title`) | Open issues read as the problem, no "Fail" badge (T2). |
+| `ui/lib/registry/provider-options.ts` | `duplicatesBuiltInConnection(...)` filter | No duplicate "M365" next to Microsoft 365 (T5). |
+| `ui/app/(prowler)/alerts/_components/alerts-table.tsx` | `AlertDestinationsCell` | Warns when an alert reaches no one (T7). |
+| `ui/components/scans/table/scan-jobs-columns.tsx` | `ScanStatusCell` | Queued over 2 h shows "Stuck" with Retry (T7). |
+| `ui/components/providers/table/column-providers.tsx` | `GUARDRAIL_COPY.expiredCredentials` | Plain credentials error (T7); `column-providers.test.tsx` reads it too. |
+| `ui/components/scans/launch-scan-modal.tsx` | Pre-select the only connection, `LaunchScanHint`, `!providerId` disables Launch | T9; `launch-scan-modal.test.tsx` uses two providers where a choice is needed. |
+| `ui/components/findings/table/data-table-row-actions.tsx`, `jira-dispatch-action-item.tsx`, `recheck-resource-action-item.tsx` | `description={ISSUE_ACTION_HINT.x}` | One-line hint per row action (T12). |
+| `ui/app/(prowler)/findings/page.tsx` | `IssueSourceChips current={FINDING_AREA.CLOUD}`, `IssueQuickFilters` wrapping `FindingsFiltersSection` (replaces main's phone-only `MobileFilters`: the side panel folds the filters on every screen size), and in `SSRDataTable` `IssuesEmptyState` instead of `FindingsGroupTable` when there are no groups and no error | Source chips (T18), quick chips and the All filters panel (T15), empty state (T24). |
+| `ui/components/layout/nav-bar/navbar-client.tsx` | `GlobalSearchBox` (lg and up) plus `GlobalSearchLink` (below lg) | Live search and Ctrl/Cmd+K (T16); search button on small screens (T18). |
+| `ui/components/lighthouse-v1/chat.tsx` | `useAskAiSuggestions`, `friendlyChatError` (question stays in the thread), `AskAiRetryButton`, `friendlyModelName`; upstream `SUGGESTED_ACTIONS` renamed `_SUGGESTED_ACTIONS` | T17. |
+| `ui/app/api/lighthouse/analyst/route.ts` | `export const maxDuration = 300` | T17; long answers hit the default function limit. |
+| `ui/components/layout/nav-bar/navbar.tsx` | `<AttentionBell />` in place of `<FeedsServer limit={15} />` | T19; bell lists new critical issues, failed scans and alerts that notify no one. |
+| `ui/components/layout/app-sidebar/sidebar-footer.tsx` | Build version `<span>` and its `version` const removed | T19; version shows on Profile › About. `app-sidebar-content.test.tsx` asserts it is gone. |
+| `ui/app/(prowler)/profile/page.tsx` | `<WhatsNewCard />` and `<AboutCard />` after `PlanSummaryCard` | T19; product news and build version. |
+| `ui/app/(prowler)/attack-paths/(workflow)/query-builder/attack-paths-page.tsx` | `useAttackPathDefaults({...})` right after `handleExecuteQuery` | T20; newest ready scan and one featured question on load. |
+| `ui/app/(prowler)/attack-paths/(workflow)/query-builder/_components/query-selector.tsx` | `splitAdvancedQueries(queries).questions.map(...)` plus `<AdvancedQueryItems />` | T20; custom openCypher under "Advanced". |
+| `ui/components/integrations/{s3,security-hub,jira,slack}/*-integration-card.tsx` | `<IntegrationStatusBadge type="..." />` under the card title, hook comment on its own line | T21; Connected / Connection failing / Not connected and last check time. |
+| `ui/components/shadcn/table/data-table-column-header.tsx` | `<TermHint label={title} />` after the title; the sortable header is wrapped in a `span` so the ⓘ sits beside the sort button | T25; ⓘ on every upstream column whose name has a hint in `TERM_HINTS`. |
 
 ## Agent Guidance (`AGENTS.md`, `skills/`)
 

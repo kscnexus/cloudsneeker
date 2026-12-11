@@ -7,11 +7,17 @@ import type { AreaFindingResource } from "@/cloudsneeker/types/area-findings";
 
 import { AreaFindingsTable } from "./area-findings-table";
 
-const { bulkMock, updateMock, refreshMock, matchingMock } = vi.hoisted(() => ({
-  bulkMock: vi.fn(),
-  updateMock: vi.fn(),
-  refreshMock: vi.fn(),
-  matchingMock: vi.fn(),
+const { bulkMock, updateMock, refreshMock, matchingMock, undoMock } =
+  vi.hoisted(() => ({
+    bulkMock: vi.fn(),
+    updateMock: vi.fn(),
+    refreshMock: vi.fn(),
+    matchingMock: vi.fn(),
+    undoMock: vi.fn(),
+  }));
+
+vi.mock("@/cloudsneeker/components/undo-toast", () => ({
+  showUndoToast: undoMock,
 }));
 
 vi.mock("@/cloudsneeker/actions/finding-triage", () => ({
@@ -83,6 +89,35 @@ describe("AreaFindingsTable", () => {
     bulkMock.mockReset().mockResolvedValue({ data: {} });
     updateMock.mockReset().mockResolvedValue({ data: {} });
     refreshMock.mockReset();
+    undoMock.mockReset();
+  });
+
+  it("offers undo after a status change and restores the old status", async () => {
+    // Given
+    const user = userEvent.setup();
+    render(
+      <AreaFindingsTable
+        config={config}
+        findings={[finding("a", { triage_status: "under_review" })]}
+        canTriage
+      />,
+    );
+
+    // When
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Triage status of Title a" }),
+      "resolved",
+    );
+
+    // Then
+    await waitFor(() => expect(undoMock).toHaveBeenCalledTimes(1));
+    expect(updateMock).toHaveBeenCalledWith("a", { status: "resolved" });
+    undoMock.mock.calls[0][1]();
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenLastCalledWith("a", {
+        status: "under_review",
+      }),
+    );
   });
 
   it("shows the area's columns and finding fields", () => {
@@ -132,7 +167,7 @@ describe("AreaFindingsTable", () => {
     expect(
       await screen.findByText("120 selected across pages"),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Set status" }));
+    await user.click(await screen.findByRole("button", { name: "Set status" }));
     await waitFor(() =>
       expect(bulkMock).toHaveBeenCalledWith(matching, expect.any(String)),
     );
@@ -156,7 +191,7 @@ describe("AreaFindingsTable", () => {
     );
     expect(
       screen.getByRole("button", {
-        name: "Select the first 500 of 9000 matching",
+        name: "Select the first 500 of 9,000 matching",
       }),
     ).toBeInTheDocument();
   });

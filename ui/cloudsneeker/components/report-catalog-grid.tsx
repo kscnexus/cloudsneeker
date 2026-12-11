@@ -24,6 +24,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { createReportRun } from "@/cloudsneeker/actions/reports";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import {
   REPORT_AUDIENCE,
   type ReportCatalogEntry,
@@ -227,7 +228,9 @@ export const ReportCatalogGrid = ({
                 Cancel
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? "Starting…" : "Generate report"}
+                <BusyLabel busy={saving}>
+                  {saving ? "Starting…" : "Generate report"}
+                </BusyLabel>
               </Button>
             </DialogFooter>
           </form>

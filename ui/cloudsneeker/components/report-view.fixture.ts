@@ -38,7 +38,7 @@ export const EXECUTIVE_REPORT_FIXTURE: ReportPayload = {
   top_risks: [
     {
       check_id: "s3_bucket_public_access",
-      title: "S3 bucket allows public access",
+      title: "S3 bucket does not allow public access",
       severity: "critical",
       findings: 4,
       resources: 4,

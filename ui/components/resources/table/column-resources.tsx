@@ -3,6 +3,11 @@
 import { ColumnDef } from "@tanstack/react-table";
 import { AlertTriangle, Container, Eye } from "lucide-react";
 
+import { ReadableId } from "@/cloudsneeker/components/readable-id"; // cloudsneeker-hook
+import {
+  humanizeResourceType,
+  shortResourceName,
+} from "@/cloudsneeker/lib/readable-id"; // cloudsneeker-hook
 import {
   ActionDropdown,
   ActionDropdownItem,
@@ -36,7 +41,9 @@ const ResourceNameCell = ({ row }: { row: { original: ResourceProps } }) => {
   const entityAlias =
     typeof resourceName === "string" && resourceName.trim().length > 0
       ? resourceName
-      : "Unnamed resource";
+      : typeof resourceUid === "string" && resourceUid // cloudsneeker-hook
+        ? shortResourceName(resourceUid)
+        : "Unnamed resource";
 
   return (
     <div className="max-w-[240px]">
@@ -166,7 +173,12 @@ export function getColumnResources({
 
         return (
           <p className="text-text-neutral-primary max-w-[150px] truncate text-sm">
-            {typeof type === "string" ? type : "-"}
+            {/* cloudsneeker-hook: readable type, raw type in the tooltip */}
+            {typeof type === "string" ? (
+              <ReadableId value={type} label={humanizeResourceType(type)} />
+            ) : (
+              "-"
+            )}
           </p>
         );
       },

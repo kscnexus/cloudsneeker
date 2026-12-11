@@ -1,6 +1,6 @@
 import { Suspense, type ReactElement } from "react";
 
-import { FeedsServer } from "@/components/feeds";
+import { AttentionBell } from "@/cloudsneeker/components/attention-bell"; // cloudsneeker-hook
 
 import {
   FeedsLoadingFallback,
@@ -24,7 +24,8 @@ export function Navbar({ title, icon, onboardingAction }: NavbarProps) {
       onboardingAction={onboardingAction}
       feedsSlot={
         <Suspense key="feeds" fallback={<FeedsLoadingFallback />}>
-          <FeedsServer limit={15} />
+          {/* cloudsneeker-hook: attention only; news is on Profile */}
+          <AttentionBell />
         </Suspense>
       }
     />

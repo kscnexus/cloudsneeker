@@ -5,6 +5,7 @@ import { VolumeOff, VolumeX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useContext, useState } from "react";
 
+import { ISSUE_ACTION_HINT } from "@/cloudsneeker/lib/issue-actions"; // cloudsneeker-hook
 import { JiraDispatchActionItem } from "@/components/findings/jira-dispatch-action-item";
 import { MuteFindingsModal } from "@/components/findings/mute-findings-modal";
 import { RecheckResourceActionItem } from "@/components/findings/recheck-resource-action-item";
@@ -316,6 +317,7 @@ export function DataTableRowActions<T extends FindingRowData>({
               )
             }
             label={isResolving ? "Resolving..." : getMuteLabel()}
+            description={ISSUE_ACTION_HINT.hide} // cloudsneeker-hook
             disabled={!canMute || isResolving}
             onSelect={handleMuteClick}
           />

@@ -10,6 +10,7 @@ import { getProviders } from "@/actions/providers";
 import { getScansByState } from "@/actions/scans/scans";
 import { auth } from "@/auth.config";
 import { BRAND } from "@/cloudsneeker/brand";
+import { LinkProgress } from "@/cloudsneeker/components/link-progress"; // cloudsneeker-hook
 import { CloudsneekerPlanStatus } from "@/cloudsneeker/components/plan-status"; // cloudsneeker-hook
 import { SkipToContent } from "@/cloudsneeker/components/skip-to-content"; // cloudsneeker-hook
 import MainLayout from "@/components/layout/main-layout/main-layout";
@@ -123,6 +124,7 @@ export default async function RootLayout({
           <Suspense>
             <NavigationProgress />
           </Suspense>
+          <LinkProgress /> {/* cloudsneeker-hook: start the bar on click */}
           {/* Tri-state for both: an unknown count leaves the store unresolved and the gate closed. */}
           <StoreInitializer values={{ hasProviders, registryEligible }} />
           {/* Every deployment: an empty tenant lands on the add-provider wizard once. */}

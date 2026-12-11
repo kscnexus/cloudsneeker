@@ -20,6 +20,7 @@ import {
   hasLegacyAreaParams,
   parseAreaFilters,
 } from "@/cloudsneeker/lib/area-findings";
+import { loadAssignableUsers } from "@/cloudsneeker/lib/assignable-users";
 import {
   isListResponse,
   responseCount,
@@ -40,6 +41,7 @@ import { AreaFindingsFilters } from "./area-findings-filters";
 import { AreaFindingsTable } from "./area-findings-table";
 import { pagesOf } from "./area-triage-view";
 import { EmptyState } from "./empty-state";
+import { IssueSourceChips } from "./issue-source-chips";
 import { PageHeader } from "./page-header";
 import { PageNav } from "./page-nav";
 import { RiskPriorityFilter } from "./risk-priority-filter";
@@ -119,6 +121,7 @@ export const AreaFindingsView = ({
           </>
         }
       />
+      <IssueSourceChips current={area} />
       <Suspense
         key={JSON.stringify(filters)}
         fallback={<Skeleton className="h-64 w-full rounded-xl" />}
@@ -137,9 +140,10 @@ const SSRAreaFindings = async ({
   filters: AreaFindingFilters;
 }) => {
   const config = AREA_CONFIG[area];
-  const [response, session] = await Promise.all([
+  const [response, session, users] = await Promise.all([
     listAreaFindings(areaFindingsSearchParams(area, filters)),
     auth(),
+    loadAssignableUsers(),
   ]);
   const canTriage = Boolean(session?.user?.permissions?.manage_scans);
 
@@ -246,6 +250,9 @@ const SSRAreaFindings = async ({
             canTriage={canTriage}
             query={areaFindingsSearchParams(area, filters)}
             total={total}
+            owners={Object.fromEntries(
+              users.map((user) => [user.id, user.name]),
+            )}
           />
         )}
       </StandardTableCard>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { createReportRun } from "@/cloudsneeker/actions/reports";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import { REPORT_FORMAT, REPORT_TYPE_ID } from "@/cloudsneeker/types/reports";
 import { Button } from "@/components/shadcn";
 
@@ -81,7 +82,7 @@ export const RiskOverviewRefreshButton = ({
         disabled={pending}
       >
         <RefreshCw aria-hidden="true" />
-        {pending ? "Starting…" : label}
+        <BusyLabel busy={pending}>{pending ? "Starting…" : label}</BusyLabel>
       </Button>
       {error ? (
         <p role="alert" className="text-text-error-primary text-xs">

@@ -14,7 +14,8 @@ import { OverviewBanner } from "@/app/(prowler)/_overview/_components/overview-b
 import { OVERVIEW_BANNER_VARIANT } from "@/app/(prowler)/_overview/_lib/overview-banner";
 import { getAppSecOverview } from "@/cloudsneeker/actions/appsec";
 import { ActivityList } from "@/cloudsneeker/components/dashboard/activity-list";
-import { PageHeader } from "@/cloudsneeker/components/page-header";
+import { GettingStarted } from "@/cloudsneeker/components/getting-started";
+import { HomeToday } from "@/cloudsneeker/components/home-today";
 import { RiskOverview } from "@/cloudsneeker/components/risk-overview";
 import { SectionCard } from "@/cloudsneeker/components/section-card";
 import { SeverityBreakdown } from "@/cloudsneeker/components/severity-breakdown";
@@ -43,6 +44,8 @@ import {
   mergeActivity,
   summarizeCompliance,
 } from "@/cloudsneeker/lib/dashboards";
+import { problemTitle } from "@/cloudsneeker/lib/problem-title";
+import { humanizeCheckId } from "@/cloudsneeker/lib/readable-id";
 import { SCORE_HELP } from "@/cloudsneeker/lib/score-help";
 import { FOCUS_RING_CLASS } from "@/cloudsneeker/lib/ui-classes";
 import {
@@ -185,7 +188,13 @@ const CriticalList = ({ findings }: { findings: AreaFindingResource[] }) => {
               />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-text-neutral-primary truncate text-sm font-medium">
-                  {attributes.title || attributes.check_id}
+                  {attributes.area === FINDING_AREA.CLOUD
+                    ? problemTitle(
+                        attributes.title ||
+                          humanizeCheckId(attributes.check_id),
+                        attributes.check_id,
+                      )
+                    : attributes.title || humanizeCheckId(attributes.check_id)}
                 </span>
                 <span className="text-text-neutral-tertiary truncate text-xs">
                   {[
@@ -504,16 +513,27 @@ const ExecutiveOverviewSkeleton = () => (
 export const ExecutiveOverview = () => (
   <ContentLayout title="Overview" icon={<SquareChartGantt />}>
     <AppSidebarModeSync mode={APP_SIDEBAR_MODE.BROWSE} />
-    <PageHeader description="Security posture across cloud accounts, applications and governance. Open an area's dashboard for the detail." />
-    <RiskOverview />
-    <Suspense fallback={<ExecutiveOverviewSkeleton />}>
-      <ExecutiveOverviewSSR />
+    <Suspense fallback={null}>
+      <GettingStarted />
     </Suspense>
-    <div className="mt-6">
-      <OverviewBanner
-        variant={OVERVIEW_BANNER_VARIANT.AGENTS}
-        href={LIGHTHOUSE_ROUTE.CHAT}
-      />
-    </div>
+    <HomeToday />
+    {/* T14: the full figures stay one click away, so each number shows once. */}
+    <details className="group mt-6">
+      <summary className="text-text-neutral-secondary hover:text-text-neutral-primary cursor-pointer text-sm font-medium">
+        More detail
+      </summary>
+      <div className="mt-4">
+        <RiskOverview />
+        <Suspense fallback={<ExecutiveOverviewSkeleton />}>
+          <ExecutiveOverviewSSR />
+        </Suspense>
+        <div className="mt-6">
+          <OverviewBanner
+            variant={OVERVIEW_BANNER_VARIANT.AGENTS}
+            href={LIGHTHOUSE_ROUTE.CHAT}
+          />
+        </div>
+      </div>
+    </details>
   </ContentLayout>
 );

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { updateAppSecSettings } from "@/cloudsneeker/actions/appsec";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import { actionError } from "@/cloudsneeker/lib/appsec";
 import { FORM_SELECT_CLASS } from "@/cloudsneeker/lib/ui-classes";
 import type {
@@ -230,7 +231,9 @@ export const AppSecSettingsForm = ({
       ) : null}
       <FormActions>
         <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save settings"}
+          <BusyLabel busy={saving}>
+            {saving ? "Saving…" : "Save settings"}
+          </BusyLabel>
         </Button>
       </FormActions>
     </form>

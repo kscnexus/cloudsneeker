@@ -5,6 +5,7 @@ import { PencilIcon, PowerIcon, TrashIcon } from "lucide-react";
 
 import type { AlertRule } from "@/app/(prowler)/alerts/_types";
 import { AlertStatusBadge } from "@/cloudsneeker/components/alert-status-badge"; // cloudsneeker-hook
+import { AlertDestinationsCell } from "@/cloudsneeker/components/guardrail-cells"; // cloudsneeker-hook
 import {
   alertAreaLabel,
   alertConditionAreas,
@@ -199,7 +200,15 @@ const getAlertsTableColumns = ({
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Destinations" />
     ),
-    cell: ({ row }) => formatDestinations(row.original),
+    // cloudsneeker-hook: warn when an alert reaches no one
+    cell: ({ row }) => (
+      <AlertDestinationsCell
+        summary={formatDestinations(row.original)}
+        recipientEmails={row.original.attributes.recipient_emails}
+        slackChannels={row.original.attributes.slack_channels}
+        onAddDestination={() => onEdit(row.original)}
+      />
+    ),
   },
   {
     id: "inserted_at",

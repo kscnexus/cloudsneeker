@@ -4,6 +4,7 @@ import { Column } from "@tanstack/react-table";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { HTMLAttributes } from "react";
 
+import { TermHint } from "@/cloudsneeker/components/term-hint"; // cloudsneeker-hook
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -80,18 +81,24 @@ export const DataTableColumnHeader = <TData, TValue>({
     return (
       <div className={baseClassName}>
         <span className="block break-normal whitespace-nowrap">{title}</span>
+        {/* cloudsneeker-hook: ⓘ explains known column names */}
+        <TermHint label={title} />
       </div>
     );
   }
 
   return (
-    <button
-      type="button"
-      className={`${baseClassName} hover:text-text-neutral-tertiary cursor-pointer`}
-      onClick={getToggleSortingHandler}
-    >
-      <span className="block break-normal whitespace-nowrap">{title}</span>
-      {renderSortIcon()}
-    </button>
+    // cloudsneeker-hook: wrapper so the ⓘ sits beside the sort button
+    <span className="inline-flex items-center gap-1">
+      <button
+        type="button"
+        className={`${baseClassName} hover:text-text-neutral-tertiary cursor-pointer`}
+        onClick={getToggleSortingHandler}
+      >
+        <span className="block break-normal whitespace-nowrap">{title}</span>
+        {renderSortIcon()}
+      </button>
+      <TermHint label={title} />
+    </span>
   );
 };

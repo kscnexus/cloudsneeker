@@ -1,5 +1,6 @@
 "use client";
 
+import { ISSUE_ACTION_HINT } from "@/cloudsneeker/lib/issue-actions"; // cloudsneeker-hook
 import { JiraIcon } from "@/components/icons/services/IconServices";
 import { ActionDropdownItem } from "@/components/shadcn/dropdown";
 import {
@@ -47,6 +48,7 @@ export const JiraDispatchActionItem = ({
     <ActionDropdownItem
       icon={<JiraIcon size={20} />}
       label={label}
+      description={ISSUE_ACTION_HINT.jira} // cloudsneeker-hook
       aria-label={label}
       tooltip={requiresUpgrade ? PROWLER_CLOUD_ONLY_TOOLTIP : undefined}
       onSelect={handleSelect}

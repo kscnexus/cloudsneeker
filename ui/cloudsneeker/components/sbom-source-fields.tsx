@@ -4,6 +4,7 @@ import { Sparkles } from "lucide-react";
 import { type ChangeEvent, useState } from "react";
 
 import { generateSbomFromDescription } from "@/cloudsneeker/actions/sbom";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import { FormField } from "@/cloudsneeker/components/form-layout";
 import {
   buildCycloneDxSbom,
@@ -137,7 +138,9 @@ export const SbomSourceFields = ({
               onClick={onGenerate}
             >
               <Sparkles aria-hidden="true" />
-              {generating ? "Generating…" : "Generate with Seeker AI"}
+              <BusyLabel busy={generating}>
+                {generating ? "Generating…" : "Generate with Seeker AI"}
+              </BusyLabel>
             </Button>
           </div>
         </div>

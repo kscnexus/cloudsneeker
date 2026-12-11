@@ -6,6 +6,12 @@ import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { getLighthouseModelIds } from "@/actions/lighthouse-v1/lighthouse";
+import { AskAiRetryButton } from "@/cloudsneeker/components/ask-ai-retry-button"; // cloudsneeker-hook
+import { useAskAiSuggestions } from "@/cloudsneeker/components/use-ask-ai-suggestions"; // cloudsneeker-hook
+import {
+  friendlyChatError,
+  friendlyModelName,
+} from "@/cloudsneeker/lib/ask-ai"; // cloudsneeker-hook
 import {
   Conversation,
   ConversationContent,
@@ -76,7 +82,8 @@ interface ExtendedError extends Error {
   body?: Record<string, unknown>;
 }
 
-const SUGGESTED_ACTIONS: SuggestedAction[] = [
+// cloudsneeker-hook: replaced by useAskAiSuggestions
+const _SUGGESTED_ACTIONS: SuggestedAction[] = [
   {
     title: "Are there any exposed S3",
     label: "buckets in my AWS accounts?",
@@ -107,6 +114,7 @@ export const Chat = ({
   initialPrompt,
 }: ChatProps) => {
   const { toast } = useToast();
+  const askAiSuggestions = useAskAiSuggestions(); // cloudsneeker-hook
 
   // Consolidated UI state
   const [uiState, setUiState] = useState<{
@@ -258,10 +266,8 @@ export const Chat = ({
         return;
       }
 
-      restoreLastUserMessage();
-      setErrorMessage(
-        error?.message || "An error occurred. Please retry your message.",
-      );
+      // cloudsneeker-hook: keep the question in the thread; Retry resends it
+      setErrorMessage(friendlyChatError(error?.message));
     },
   });
 
@@ -403,6 +409,13 @@ export const Chat = ({
                   error?.message ||
                   "An error occurred. Please retry your message."}
               </p>
+              {/* cloudsneeker-hook: retry the last question */}
+              <AskAiRetryButton
+                onRetry={() => {
+                  setErrorMessage(null);
+                  void regenerate();
+                }}
+              />
               {/* Original error details for native errors */}
               {error && (error as ExtendedError).status && (
                 <p className="text-text-neutral-tertiary mt-1 text-xs">
@@ -429,7 +442,8 @@ export const Chat = ({
           <div className="w-full max-w-2xl">
             <h2 className="mb-4 text-center font-sans text-xl">Suggestions</h2>
             <div className="grid gap-2 sm:grid-cols-2">
-              {SUGGESTED_ACTIONS.map((action, index) => (
+              {/* cloudsneeker-hook: questions that fit what is connected */}
+              {askAiSuggestions.map((action, index) => (
                 <Button
                   key={`suggested-action-${index}`}
                   aria-label={`Send message: ${action.action}`}
@@ -540,12 +554,15 @@ export const Chat = ({
                   heading: provider.name,
                   options: provider.models.map((model) => ({
                     value: `${provider.id}:${model.id}`,
-                    label: model.name,
+                    label: friendlyModelName(model.name), // cloudsneeker-hook
                   })),
                 }))}
                 loading={loadingProviders.size > 0}
                 loadingMessage="Loading models..."
-                placeholder={selectedModel.modelName || "Select model..."}
+                placeholder={
+                  friendlyModelName(selectedModel.modelName) ||
+                  "Select model..."
+                } // cloudsneeker-hook
                 searchPlaceholder="Search models..."
                 emptyMessage="No model found."
                 showSelectedFirst={true}

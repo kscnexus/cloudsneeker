@@ -5,7 +5,6 @@ import { GlobalSearchBox } from "@/cloudsneeker/components/global-search-box";
 import { GlobalSearchResults } from "@/cloudsneeker/components/global-search-results";
 import { PageHeader } from "@/cloudsneeker/components/page-header";
 import {
-  SEARCH_MIN_LENGTH,
   searchQueryOf,
   toSearchGroups,
 } from "@/cloudsneeker/lib/global-search";
@@ -27,7 +26,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
     <ContentLayout title="Search" icon={<Search />}>
       <PageHeader description="One search across Cloud Security, Application Security and Cloud Governance." />
       <div className="mb-6 max-w-2xl">
-        <GlobalSearchBox defaultValue={query} autoFocus={!query} />
+        <GlobalSearchBox defaultValue={query} autoFocus={!query} live={false} />
       </div>
       {query ? (
         <GlobalSearchResults
@@ -37,7 +36,8 @@ export default async function SearchPage({ searchParams }: PageProps) {
         />
       ) : (
         <p className="text-text-neutral-secondary text-sm">
-          Type at least {SEARCH_MIN_LENGTH} characters.
+          Search issue titles, check names, resources, accounts, targets and
+          policies. Words can be in any order.
         </p>
       )}
     </ContentLayout>

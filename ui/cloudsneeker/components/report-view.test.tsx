@@ -8,7 +8,11 @@ import { EXECUTIVE_REPORT_FIXTURE } from "./report-view.fixture";
 // Charts need layout measurements jsdom does not provide; assert the data
 // handed to them instead.
 vi.mock("@/components/graphs", () => ({
-  HorizontalBarChart: ({ data }: { data: { name: string; value: number }[] }) => (
+  HorizontalBarChart: ({
+    data,
+  }: {
+    data: { name: string; value: number }[];
+  }) => (
     <ul data-testid="severity-chart">
       {data.map((item) => (
         <li key={item.name}>{`${item.name}: ${item.value}`}</li>
@@ -49,11 +53,11 @@ describe("ReportView", () => {
   it("shows risks with business impact, posture and next actions", () => {
     render(<ReportView report={EXECUTIVE_REPORT_FIXTURE} />);
 
+    expect(screen.getByText("S3 bucket is public")).toBeInTheDocument();
     expect(
-      screen.getByText("S3 bucket allows public access"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Customer data could be read by anyone on the internet."),
+      screen.getByText(
+        "Customer data could be read by anyone on the internet.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText("Cloud posture")).toBeInTheDocument();
     expect(
@@ -91,7 +95,9 @@ describe("ReportView", () => {
       />,
     );
 
-    expect(screen.getByText("No static analysis scans yet.")).toBeInTheDocument();
+    expect(
+      screen.getByText("No static analysis scans yet."),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId("severity-chart")).not.toBeInTheDocument();
   });
 

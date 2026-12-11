@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 
 import { resendAdminInvitation } from "@/cloudsneeker/actions/operator";
 import { AdminInvitationLink } from "@/cloudsneeker/components/admin-invitation-link";
+import { BusyLabel } from "@/cloudsneeker/components/busy-label";
 import { FormAlert, FormField } from "@/cloudsneeker/components/form-layout";
 import { SectionCard } from "@/cloudsneeker/components/section-card";
 import {
@@ -88,7 +89,9 @@ export const AdminInvitationCard = ({
             />
           </FormField>
           <Button type="submit" variant="outline" disabled={sending}>
-            {sending ? "Sending…" : "New invitation link"}
+            <BusyLabel busy={sending}>
+              {sending ? "Sending…" : "New invitation link"}
+            </BusyLabel>
           </Button>
         </form>
       ) : null}

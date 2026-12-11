@@ -22,6 +22,12 @@ fi
 echo "==> Rewriting display copy"
 "${PYTHON[@]}" "$ROOT/cloudsneeker/tools/rebrand.py" --apply --allow-git-tree --root "$ROOT"
 
+# Product terms from ui/cloudsneeker/terms.ts (Findings -> Issues, ...).
+# shortcut: only this Vercel build runs it; add it to source.Dockerfile if the UI image ships again.
+echo "==> Rewriting product terms"
+node "$ROOT/ui/scripts/apply-terms.mjs" --apply
+node "$ROOT/ui/scripts/apply-terms.mjs" --check
+
 # Same gate as the release workflow's build/tree audit. That tree is exported
 # without .github, so drop it here too.
 echo "==> Auditing the build tree"
