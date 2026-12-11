@@ -44,6 +44,7 @@ from cloudsneeker_api.services.app_security_priority import (
     priority,
     priority_case,
 )
+from cloudsneeker_api.services.area_mute import muted_uid_map
 from cloudsneeker_api.services.finding_fix import (
     FIX_AVAILABLE,
     FIX_FILTER_VALUES,
@@ -56,7 +57,6 @@ from cloudsneeker_api.services.finding_triage import (
     effective_status,
     with_note_summary,
 )
-from cloudsneeker_api.services.area_mute import muted_uid_map
 from cloudsneeker_api.services.governance_findings import (
     GovernanceFinding,
     governance_findings,
@@ -108,6 +108,18 @@ OPEN = FindingTriage.Status.OPEN
 
 class AreaFindingsError(ValueError):
     """Invalid area findings query."""
+
+
+SEARCH_WORD_LIMIT = 8
+
+
+def search_words(text: str) -> list[str]:
+    """Lower-case words of a search, at most eight, duplicates removed."""
+    words: list[str] = []
+    for word in text.lower().split():
+        if word not in words:
+            words.append(word)
+    return words[:SEARCH_WORD_LIMIT]
 
 
 @dataclass(frozen=True)
@@ -222,9 +234,7 @@ def parse_query(params: dict[str, Any]) -> AreaFindingQuery:
     overdue = str(params.get("filter[overdue]") or "").lower() in ("true", "1")
     applications = _csv(params.get("filter[application__in]"))
     uid = str(params.get("filter[uid]") or "").strip()
-    if (priorities or overdue or applications) and (
-        area != AREA.APPLICATION_SECURITY
-    ):
+    if (priorities or overdue or applications) and (area != AREA.APPLICATION_SECURITY):
         raise AreaFindingsError(
             "Priority, overdue and application filters apply to "
             "application_security only."
@@ -431,13 +441,17 @@ def _finding_queryset(
     if query.uid:
         queryset = queryset.filter(uid=query.uid)
     if query.search:
+        # Every word must match, in any order and in any of the fields, so
+        # "s3 public" finds s3_bucket_public_access.
         queryset = queryset.annotate(
             cs_title=KeyTextTransform("CheckTitle", "check_metadata")
-        ).filter(
-            Q(check_id__icontains=query.search)
-            | Q(cs_title__icontains=query.search)
-            | Q(uid__icontains=query.search)
         )
+        for word in search_words(query.search):
+            queryset = queryset.filter(
+                Q(check_id__icontains=word)
+                | Q(cs_title__icontains=word)
+                | Q(uid__icontains=word)
+            )
     if query.fix:
         # A CASE, not ~Q: missing JSON keys compare as NULL, and NOT NULL
         # would drop every row from the "no fix" list.
@@ -718,15 +732,16 @@ def _governance_matches(
     if query.sources and finding.policy_id not in query.sources:
         return False
     if query.search:
-        needle = query.search.lower()
-        haystack = (
-            finding.uid,
-            finding.title,
-            finding.policy_name,
-            finding.resource_id,
-            finding.resource_name,
-        )
-        if not any(needle in value.lower() for value in haystack):
+        haystack = " ".join(
+            (
+                finding.uid,
+                finding.title,
+                finding.policy_name,
+                finding.resource_id,
+                finding.resource_name,
+            )
+        ).lower()
+        if not all(word in haystack for word in search_words(query.search)):
             return False
     if finding.uid in excluded:
         return False
@@ -819,9 +834,7 @@ def _governance_page(
         if is_governance_uid(uid)
     }
     # One finding asked for by uid (its detail page) is shown even when muted.
-    excluded: set[str] = (
-        set() if query.include_muted or query.uid else set(muted)
-    )
+    excluded: set[str] = set() if query.include_muted or query.uid else set(muted)
     kept: set[str] | None = None
     if query.triage_statuses:
         uids, exclude = _triage_filter_uids(
@@ -861,7 +874,9 @@ def _governance_facets(tenant_id: str, findings: list[Any]) -> dict[str, Any]:
     """Accounts, regions and resource types of the visible findings."""
     from api.models import Provider
 
-    provider_ids = sorted({finding.provider_id for finding in findings if finding.provider_id})
+    provider_ids = sorted(
+        {finding.provider_id for finding in findings if finding.provider_id}
+    )
     names = {
         str(row["id"]): row["alias"] or row["uid"]
         for row in Provider.objects.filter(

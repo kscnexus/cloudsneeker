@@ -47,7 +47,7 @@ Source: hands-on UX review of https://cloudsneeker.vercel.app (Dec 9–10, 2026)
   - Everything else behind a "More detail" toggle. Show each number once; every number links to its list.
 - [!] T15. Quick filter chips above the Issues table: Critical · High · New this week · Internet-facing · Assigned to me. Move the 16 filters into an "All filters" side panel. Add saved views.
   - Blocked in part: "Assigned to me" and "New this week" on the cloud Issues table. The issue-type list API has no owner filter, and its only date is the scan date. "New" (first found in the latest scan) is offered instead of "New this week".
-- [ ] T16. Fix global search. Index cloud issue titles, check IDs and resource names. Match words in any order. Show live results (debounced) without needing Enter. Remove the stale "Type at least 2 characters" hint. Open search with Ctrl/Cmd+K from any page. Done when: "S3 bucket" and "s3 public" both return the Cloud Security S3 issues.
+- [x] T16. Fix global search. Index cloud issue titles, check IDs and resource names. Match words in any order. Show live results (debounced) without needing Enter. Remove the stale "Type at least 2 characters" hint. Open search with Ctrl/Cmd+K from any page. Done when: "S3 bucket" and "s3 public" both return the Cloud Security S3 issues.
 - [ ] T17. Seeker AI reliability. Stream progress steps. Fix the timeout behind "network error" after ~80 s. Keep the user's message in the thread, and show a Retry button on errors. Suggested questions should match what's connected (no Kubernetes prompt for AWS-only workspaces). Hide the raw model ID.
 
 ## Phase 5: Navigation
