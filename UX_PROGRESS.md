@@ -214,3 +214,13 @@ This deployment runs the original assistant (`components/lighthouse-v1/chat.tsx`
   - `explore-findings` covers `app/(prowler)/findings/**`. Chips were added above the filters; its `filters` anchor is unchanged.
   - `attack-paths` covers the query builder. The default scan and question are off while that (Cloud-only) tour runs, and the `query-selector` anchor is unchanged.
   - No version bump needed.
+
+## T24. Empty states with a next action
+
+- No issues: the cloud Issues list shows a card instead of a "No results." row (`issues-empty-state.tsx`, hook in `app/(prowler)/findings/page.tsx`).
+  - With filters on: "No issues match these filters" and a Clear filters button.
+  - Without filters: "No open issues", explains why, and offers Run a scan and Connect an account.
+- Search with no results: suggests three searches that usually match ("s3 public", "root mfa", "encryption"), asks for fewer or shorter words, and offers "Ask AI about …" with the query (`search-empty-actions.tsx`).
+- No alerts: unchanged. It already says "No alerts yet" and links to Issues, where alerts are created.
+- Attack paths before the first scan: unchanged. It already says a scan is needed and links to scans.
+- The code and policy issue lists already had their own empty states.

@@ -9,6 +9,7 @@ import {
 import { getScan, getScans } from "@/actions/scans";
 import { IssueQuickFilters } from "@/cloudsneeker/components/issue-quick-filters"; // cloudsneeker-hook
 import { IssueSourceChips } from "@/cloudsneeker/components/issue-source-chips"; // cloudsneeker-hook
+import { IssuesEmptyState } from "@/cloudsneeker/components/issues-empty-state"; // cloudsneeker-hook
 import { FINDING_AREA } from "@/cloudsneeker/types/area-findings"; // cloudsneeker-hook
 import {
   FindingsGroupTable,
@@ -151,14 +152,19 @@ const SSRDataTable = async ({
           <p>{findingGroupsData.errors[0].detail}</p>
         </div>
       )}
-      <FindingsGroupTable
-        key={groupKey}
-        data={groups}
-        metadata={findingGroupsData?.meta}
-        resolvedFilters={filters}
-        hasHistoricalData={hasHistoricalData}
-        expandedCheckId={expandedCheckId}
-      />
+      {/* cloudsneeker-hook: empty list says why and what to do next */}
+      {groups.length === 0 && !(findingGroupsData?.errors?.length > 0) ? (
+        <IssuesEmptyState filters={filters} />
+      ) : (
+        <FindingsGroupTable
+          key={groupKey}
+          data={groups}
+          metadata={findingGroupsData?.meta}
+          resolvedFilters={filters}
+          hasHistoricalData={hasHistoricalData}
+          expandedCheckId={expandedCheckId}
+        />
+      )}
     </>
   );
 };
