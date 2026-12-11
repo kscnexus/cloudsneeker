@@ -257,3 +257,28 @@ The app could not be run here: no local API or database. Each task below is the 
 6. **Show only critical issues (1 click).** Issues → the "Critical" quick chip. 1 click from Issues, 2 from Home.
 
 Build check: `next build --webpack`, with the copy rewrites applied the same way the Vercel build does, compiled successfully (7.9 min). Its type-check step then failed on one upstream page: `app/(prowler)/lighthouse/settings/(connect-llm)/connect/page.tsx` exports `BEDROCK_AUTH_MODES`, which a page file may not export. This branch does not touch that file, which comes from `main`. The Turbopack build (the default) could not start in this worktree because `ui/node_modules` is a junction outside the worktree. `tsc --noEmit` on the whole UI passes.
+
+## Live walkthrough (2026-12-11, cloudsneeker.vercel.app, signed in, narrow browser pane)
+
+| Task | Result | Clicks |
+| --- | --- | --- |
+| 1. What to fix first | Grade, "Start with these 5 issues", and five cards at the top of Home | 0 |
+| 2. Open the top risk, see the fix | "See how to fix" opens Issues with the group expanded; an affected item opens the detail with Remediation | 2 |
+| 3. Search "S3 bucket" | 1,269 cloud issues, 57 policy matches, 2 policies, grouped. About 15 s on the Search page | Enter |
+| 4. Mark "Not a problem" | Code issue: action bar › Set status › Not a problem. Stopped before saving, because choosing it saves | 2 |
+| 5. Connect AWS (stop before save) | Settings › Connections › Add a connection › AWS › IAM role form | 4 |
+| 6. Only critical issues | Issues › Critical chip: 17 groups, all critical | 1 |
+
+Also checked: the 9-entry sidebar, the bell (19 new critical issues, 1 alert that notifies no one), Ask AI suggestions and the model name (no question sent, to save credits), and attack paths (newest scan, featured question and graph without any clicks).
+
+Fixed after the walkthrough:
+- The first-visit tour opened while sections above it were still loading. The layout shift left step 1's highlight on the wrong element. The tour now re-measures on layout changes.
+- The cloud issue drawer showed the check's pass wording ("Lambda function code contains no hardcoded secrets") for a failing issue. It now shows the problem title used in the list.
+- Search hits showed stored check IDs ("S3_bucket_policy_public_write_access"). They now read as words. CVE and GHSA IDs are unchanged.
+- The breadcrumb on code issues said "Findings". It now says "Issues".
+
+Found, not fixed here:
+- "Create the IAM role in AWS" and the attack-path documentation link point at `docs.cloudsneeker.example`, a rebrand placeholder. The CloudFormation template (`permissions/templates/cloudformation/prowler-scan-role.yml`) is not hosted anywhere.
+- The wizard title reads "Adding A Connection".
+- On a code issue, "Back to vulnerabilities" leads to the category list, not the list the user came from. The summary shows "Open" twice.
+- Connections and the Search page each take 10–15 s to load.
