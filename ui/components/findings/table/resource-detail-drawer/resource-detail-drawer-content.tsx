@@ -24,6 +24,7 @@ import {
   requestPanelChatMessage,
   requestPanelSkillLaunch,
 } from "@/app/(prowler)/lighthouse/_lib/panel-chat-store";
+import { shouldRenderDocumentationHref } from "@/cloudsneeker/docs-links"; // cloudsneeker-hook
 import { issueListTitle } from "@/cloudsneeker/lib/problem-title"; // cloudsneeker-hook
 import { JiraDispatchActionItem } from "@/components/findings/jira-dispatch-action-item";
 import { MarkdownContainer } from "@/components/findings/markdown-container";
@@ -451,12 +452,13 @@ export function ResourceDetailDrawerContent({
     : isNonEmptyString(checkRecommendationUrl)
       ? checkRecommendationUrl
       : null;
-  const recommendationLink = recommendationUrl
-    ? {
-        href: recommendationUrl,
-        label: getRecommendationLinkLabel(recommendationUrl),
-      }
-    : null;
+  const recommendationLink =
+    recommendationUrl && shouldRenderDocumentationHref(recommendationUrl) // cloudsneeker-hook
+      ? {
+          href: recommendationUrl,
+          label: getRecommendationLinkLabel(recommendationUrl),
+        }
+      : null;
   const overviewStatusExtended =
     currentResource?.statusExtended || f?.statusExtended;
   const showOverviewStatusExtended = Boolean(overviewStatusExtended);

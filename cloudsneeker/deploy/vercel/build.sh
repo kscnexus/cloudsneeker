@@ -19,6 +19,11 @@ else
   PYTHON=("$(python3 -m site --user-base)/bin/uv" run --no-project --python 3.12 python)
 fi
 
+# CloudFormation fetches the AWS scan-role template by URL
+# (BRAND.cloudformationTemplateUrl), so the web app serves the branded copy.
+echo "==> Publishing the AWS scan-role template"
+"${PYTHON[@]}" "$ROOT/cloudsneeker/tools/gen_check_docs.py" --templates-only --docs-dir "$ROOT/ui/public"
+
 echo "==> Rewriting display copy"
 "${PYTHON[@]}" "$ROOT/cloudsneeker/tools/rebrand.py" --apply --allow-git-tree --root "$ROOT"
 

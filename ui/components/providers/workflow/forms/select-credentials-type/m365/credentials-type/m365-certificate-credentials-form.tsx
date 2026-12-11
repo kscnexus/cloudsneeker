@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Control } from "react-hook-form";
 
+import { showDocumentationLinks } from "@/cloudsneeker/docs-links"; // cloudsneeker-hook
 import {
   WizardInputField,
   WizardTextareaField,
@@ -57,17 +58,23 @@ export const M365CertificateCredentialsForm = ({
       />
       <p className="text-text-neutral-tertiary text-sm">
         The certificate content must be base64 encoded from an unsigned
-        certificate. For detailed instructions on how to generate and encode
-        your certificate, please refer to the{" "}
-        <Link
-          href="https://docs.prowler.com/user-guide/providers/microsoft365/authentication#generate-the-certificate"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-button-tertiary p-0 text-sm"
-        >
-          certificate generation guide
-        </Link>
-        .
+        certificate.
+        {showDocumentationLinks() && ( // cloudsneeker-hook
+          <>
+            {" "}
+            For detailed instructions on how to generate and encode your
+            certificate, please refer to the{" "}
+            <Link
+              href="https://docs.prowler.com/user-guide/providers/microsoft365/authentication#generate-the-certificate"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-button-tertiary p-0 text-sm"
+            >
+              certificate generation guide
+            </Link>
+            .
+          </>
+        )}
       </p>
     </>
   );

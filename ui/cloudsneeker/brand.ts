@@ -26,9 +26,10 @@ export const BRAND = {
   logoMarkPath: "/brand/cloudsneeker-mark.svg",
   logoWordmarkPath: "/brand/cloudsneeker-wordmark.svg",
   faviconPath: "/brand/cloudsneeker-mark.svg",
-  // CloudFormation template used by the AWS quick-create links.
+  // AWS scan-role template, served from ui/public by the Vercel build. An
+  // Amazon S3 URL here turns the upload steps back into one-click quick-create.
   cloudformationTemplateUrl:
-    "https://docs.cloudsneeker.example/templates/cloudsneeker-scan-role.yml",
+    "https://cloudsneeker.vercel.app/templates/cloudsneeker-scan-role.yml",
   cloudformationStackName: "Cloudsneeker",
   // Name pre-filled in third-party token creation forms.
   credentialDisplayName: "Cloudsneeker Security Scanner",

@@ -28,7 +28,7 @@ export const QueryDescription = ({ query }: QueryDescriptionProps) => {
   // Every built-in query has a Prowler Hub page keyed by its id. The synthetic
   // custom query has no catalog entry, so it gets no hub link.
   const hubUrl =
-    query.id === ATTACK_PATH_QUERY_IDS.CUSTOM
+    query.id === ATTACK_PATH_QUERY_IDS.CUSTOM || !showDocumentationLinks() // cloudsneeker-hook
       ? null
       : getAttackPathHubUrl(query.id);
 
