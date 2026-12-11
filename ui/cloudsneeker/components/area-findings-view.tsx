@@ -41,6 +41,7 @@ import { AreaFindingsFilters } from "./area-findings-filters";
 import { AreaFindingsTable } from "./area-findings-table";
 import { pagesOf } from "./area-triage-view";
 import { EmptyState } from "./empty-state";
+import { IssueSourceChips } from "./issue-source-chips";
 import { PageHeader } from "./page-header";
 import { PageNav } from "./page-nav";
 import { RiskPriorityFilter } from "./risk-priority-filter";
@@ -120,6 +121,7 @@ export const AreaFindingsView = ({
           </>
         }
       />
+      <IssueSourceChips current={area} />
       <Suspense
         key={JSON.stringify(filters)}
         fallback={<Skeleton className="h-64 w-full rounded-xl" />}

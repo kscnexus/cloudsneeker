@@ -8,6 +8,8 @@ import {
 } from "@/actions/finding-groups";
 import { getScan, getScans } from "@/actions/scans";
 import { IssueQuickFilters } from "@/cloudsneeker/components/issue-quick-filters"; // cloudsneeker-hook
+import { IssueSourceChips } from "@/cloudsneeker/components/issue-source-chips"; // cloudsneeker-hook
+import { FINDING_AREA } from "@/cloudsneeker/types/area-findings"; // cloudsneeker-hook
 import {
   FindingsGroupTable,
   SkeletonTableFindings,
@@ -82,6 +84,8 @@ export default async function Findings({
     >
       <FilterTransitionWrapper>
         <div className="mb-6">
+          {/* cloudsneeker-hook: switch to code or policy issues */}
+          <IssueSourceChips current={FINDING_AREA.CLOUD} />
           {/* cloudsneeker-hook: quick chips; every filter in a side panel */}
           <IssueQuickFilters>
             <Suspense fallback={<FindingsFiltersSkeleton />}>

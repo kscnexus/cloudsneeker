@@ -79,6 +79,7 @@ import {
 import { pagesOf } from "./area-triage-view";
 import { EmptyState } from "./empty-state";
 import { FindingTriageStatusBadge } from "./finding-triage-status-badge";
+import { IssueSourceChips } from "./issue-source-chips";
 import { PageHeader } from "./page-header";
 import { PageNav } from "./page-nav";
 import { SortSelect } from "./standard/sort-select";
@@ -142,6 +143,7 @@ export const AppSecFindingsWorkspace = ({
           </>
         }
       />
+      <IssueSourceChips current={FINDING_AREA.APPLICATION_SECURITY} />
       <Suspense
         key={JSON.stringify(filters)}
         fallback={<Skeleton className="h-96 w-full rounded-xl" />}

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ReactNode, Suspense, type ReactElement } from "react";
 
 import { GlobalSearchBox } from "@/cloudsneeker/components/global-search-box"; // cloudsneeker-hook
+import { GlobalSearchLink } from "@/cloudsneeker/components/global-search-link"; // cloudsneeker-hook
 import { isCloudsneekerFeatureEnabled } from "@/cloudsneeker/features"; // cloudsneeker-hook
 import { MobileAppSidebar } from "@/components/layout/app-sidebar";
 import {
@@ -135,7 +136,10 @@ export function NavbarClient({
         <div className="flex flex-1 items-center justify-end gap-3">
           {/* cloudsneeker-hook: search every product area */}
           {isCloudsneekerFeatureEnabled("globalSearch") ? (
-            <GlobalSearchBox className="hidden max-w-xs lg:block" />
+            <>
+              <GlobalSearchBox className="hidden max-w-xs lg:block" />
+              <GlobalSearchLink className="lg:hidden" />
+            </>
           ) : null}
           <SidePanelTrigger />
           <ThemeSwitch />

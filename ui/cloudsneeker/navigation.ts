@@ -1,25 +1,17 @@
 // Product sidebar. Upstream `navigation-config.ts` builds its own sections and
 // passes them here through one `cloudsneeker-hook` line; this pass regroups
-// them into the product areas (Cloud Security, Application Security, Cloud
-// Governance, Reports, Operations, Settings). Upstream item objects are reused by href
+// them into nine entries (Home, Issues, Assets, Attack paths, Compliance,
+// Reports, Ask AI, Scans, Settings). Upstream item objects are reused by href
 // so permissions, active state and highlight keep working. Add new pages here,
 // not in the upstream file.
 
 import {
-  Bell,
   Boxes,
-  ClipboardCheck,
   FileBarChart,
-  ListChecks,
   type LucideIcon,
-  Package,
-  Scale,
   ScanSearch,
+  Settings,
   ShieldAlert,
-  ShieldCheck,
-  Search,
-  SlidersHorizontal,
-  Upload,
 } from "lucide-react";
 
 import {
@@ -33,7 +25,6 @@ import {
 } from "@/components/layout/app-sidebar/types";
 import { CLOUD_UPGRADE_FEATURE } from "@/types/cloud-upgrade";
 
-import { BRAND } from "./brand";
 import { SINGLE_SCAN_COMPLIANCE_HREF } from "./compliance/single-scan-scope";
 import { isCloudsneekerFeatureEnabled } from "./features";
 import {
@@ -42,22 +33,13 @@ import {
   APPSEC_WORKSPACES,
 } from "./lib/appsec";
 import { isHrefInPlan } from "./lib/entitlements";
-import { SEARCH_PATH } from "./lib/global-search";
 import {
   AREA_PAGE_SEGMENT,
   appSecurityHref,
   governanceHref,
   PRODUCT_ROUTE,
 } from "./routes";
-
-export const NAVIGATION_SECTION_LABEL = {
-  CLOUD_SECURITY: BRAND.cloudSecurityName.toUpperCase(),
-  APPLICATION_SECURITY: BRAND.appSecurityName.toUpperCase(),
-  GOVERNANCE: "GOVERNANCE",
-  REPORTS: "REPORTS",
-  OPERATIONS: "OPERATIONS",
-  SETTINGS: "SETTINGS",
-} as const;
+import { TERMS } from "./terms";
 
 const UPSTREAM_SECTION_LABEL = {
   SECURITY: "SECURITY",
@@ -65,25 +47,33 @@ const UPSTREAM_SECTION_LABEL = {
   HELP: "HELP",
 } as const;
 
+/** The nine sidebar entries (T18). */
+export const NAVIGATION_ENTRY = {
+  HOME: "Home",
+  ISSUES: TERMS.issues,
+  ASSETS: "Assets",
+  ATTACK_PATHS: "Attack paths",
+  SCANS: "Scans",
+  SETTINGS: "Settings",
+} as const;
+
+const relabelItem = (
+  item: NavigationLink | undefined,
+  label: string,
+  pathname: string,
+): NavigationLink | undefined =>
+  item
+    ? {
+        ...item,
+        label,
+        active: item.active || pathname === hrefPath(item.href),
+      }
+    : undefined;
+
 const UPSTREAM_COLLAPSIBLE_LABEL = {
   CONFIGURATION: "Configuration",
   ORGANIZATION: "Organization",
 } as const;
-
-const SETTINGS_CHILD_LABEL = {
-  SOURCES: "Sources & Providers",
-  ASSISTANT_SETTINGS: `${BRAND.assistantName} settings`,
-} as const;
-
-const OPERATIONS_LINKS = [
-  { href: "/alerts", label: "Alerts", icon: Bell },
-  { href: "/scans/config", label: "Scan profiles", icon: SlidersHorizontal },
-  { href: "/scans?import=1", label: "CLI Import", icon: Upload },
-] as const satisfies readonly {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-}[];
 
 const FEATURE_LINKS: Partial<
   Record<
@@ -236,36 +226,6 @@ const productLink = (
   active: isRouteActive(pathname, href),
 });
 
-/**
- * Area hub link plus its Findings and Triage pages. The hub stays active on
- * its target and policy pages but not on the area findings or triage page.
- */
-const areaLinks = (
-  hubHref: string,
-  hubLabel: string,
-  hubIcon: LucideIcon,
-  hrefFor: (segment: string) => string,
-  pathname: string,
-): NavigationLink[] => {
-  const findings = productLink(
-    hrefFor(AREA_PAGE_SEGMENT.FINDINGS),
-    "Findings",
-    ListChecks,
-    pathname,
-  );
-  const triage = isCloudsneekerFeatureEnabled("findingTriage")
-    ? productLink(
-        hrefFor(AREA_PAGE_SEGMENT.TRIAGE),
-        "Triage",
-        ClipboardCheck,
-        pathname,
-      )
-    : undefined;
-  const hub = productLink(hubHref, hubLabel, hubIcon, pathname);
-  hub.active = hub.active && !findings.active && !triage?.active;
-  return [hub, findings, ...(triage ? [triage] : [])];
-};
-
 const childLink = (
   href: string,
   label: string,
@@ -276,90 +236,6 @@ const childLink = (
   label,
   active: isRouteActive(pathname, href),
 });
-
-const collapsible = (
-  label: string,
-  icon: LucideIcon,
-  children: NavigationChildLink[],
-  open = false,
-): NavigationCollapsible => ({
-  kind: NAVIGATION_ITEM_KIND.COLLAPSIBLE,
-  label,
-  icon,
-  children,
-  defaultOpen: open || children.some((child) => child.active),
-});
-
-/**
- * Application Security: overview, application inventory, scans, then the
- * finding workspaces, the software inventory and scan setup as groups.
- * Target and scan pages (`/application-security/<id>/...`) belong to Scans.
- */
-const appSecurityItems = (pathname: string): NavigationItem[] => {
-  const hubHref = PRODUCT_ROUTE.APPLICATION_SECURITY;
-  const segment = pathname.startsWith(`${hubHref}/`)
-    ? (pathname.slice(hubHref.length + 1).split("/")[0] ?? "")
-    : "";
-  const onTargetPage =
-    segment !== "" &&
-    (segment === "new" || !APPSEC_RESERVED_SEGMENTS.includes(segment));
-
-  const overview = productLink(
-    hubHref,
-    BRAND.appSecurityName,
-    ShieldCheck,
-    pathname,
-  );
-  overview.active = pathname === hubHref;
-  const scans = productLink(
-    appSecurityHref(APPSEC_SEGMENT.SCANS),
-    "Scans",
-    ScanSearch,
-    pathname,
-  );
-  scans.active = scans.active || onTargetPage;
-
-  const findings = APPSEC_WORKSPACES.map((workspace) =>
-    childLink(appSecurityHref(workspace.segment), workspace.title, pathname),
-  );
-  if (isCloudsneekerFeatureEnabled("findingTriage")) {
-    findings.push(
-      childLink(appSecurityHref(AREA_PAGE_SEGMENT.TRIAGE), "Triage", pathname),
-    );
-  }
-
-  return [
-    overview,
-    productLink(
-      appSecurityHref(APPSEC_SEGMENT.APPLICATIONS),
-      "Applications",
-      Boxes,
-      pathname,
-    ),
-    scans,
-    collapsible("Findings", ShieldAlert, findings, true),
-    collapsible("Software inventory", Package, [
-      childLink(
-        appSecurityHref(APPSEC_SEGMENT.COMPONENTS),
-        "Components",
-        pathname,
-      ),
-      childLink(appSecurityHref(APPSEC_SEGMENT.SBOMS), "SBOMs", pathname),
-    ]),
-    collapsible("Scan setup", SlidersHorizontal, [
-      childLink(
-        appSecurityHref(APPSEC_SEGMENT.PROFILES),
-        "Scan profiles",
-        pathname,
-      ),
-      childLink(
-        appSecurityHref(APPSEC_SEGMENT.SETTINGS),
-        "Engine and policies",
-        pathname,
-      ),
-    ]),
-  ];
-};
 
 const sectionOrNull = (
   label: string | undefined,
@@ -400,7 +276,7 @@ const withOperatorConsoleLink = (
     ...section,
     items: section.items.map((item) =>
       item.kind === NAVIGATION_ITEM_KIND.COLLAPSIBLE &&
-      item.label === UPSTREAM_COLLAPSIBLE_LABEL.ORGANIZATION &&
+      item.label === NAVIGATION_ENTRY.SETTINGS &&
       !item.children.some(
         (entry) => entry.label === OPERATOR_CONSOLE_CHILD.label,
       )
@@ -486,158 +362,197 @@ const regroupNavigation = (
       )
       .map(({ item }) => item);
 
-  // Overview and the assistant.
-  const assistant = takeLink("/lighthouse");
-  const overviewItems = [
-    takeLink("/"),
-    assistant ? { ...assistant, label: BRAND.assistantName } : undefined,
-    isCloudsneekerFeatureEnabled("globalSearch")
-      ? productLink(SEARCH_PATH, "Search", Search, pathname)
-      : undefined,
-  ];
-
-  const cloudSecurityItems = [
-    takeLink("/findings"),
-    // --- Finding triage (EB-010) ---
-    isCloudsneekerFeatureEnabled("findingTriage")
-      ? productLink(
-          PRODUCT_ROUTE.FINDING_TRIAGE,
-          "Triage",
-          ClipboardCheck,
-          pathname,
-        )
-      : undefined,
-    // --- End finding triage (EB-010) ---
-    takeLink("/resources"),
-    takeLink("/attack-paths"),
-    singleScanCompliance(takeLink("/compliance")),
-  ];
-
-  const applicationSecurity = isCloudsneekerFeatureEnabled("trivy")
-    ? sectionOrNull(
-        NAVIGATION_SECTION_LABEL.APPLICATION_SECURITY,
-        appSecurityItems(pathname),
-      )
-    : null;
-
-  const governance = isCloudsneekerFeatureEnabled("custodian")
-    ? sectionOrNull(
-        NAVIGATION_SECTION_LABEL.GOVERNANCE,
-        areaLinks(
-          PRODUCT_ROUTE.GOVERNANCE,
-          BRAND.governanceName,
-          Scale,
-          governanceHref,
-          pathname,
-        ),
-      )
-    : null;
-
-  const reports = isCloudsneekerFeatureEnabled("reports")
-    ? sectionOrNull(NAVIGATION_SECTION_LABEL.REPORTS, [
-        productLink(PRODUCT_ROUTE.REPORTS, "Reports", FileBarChart, pathname),
-      ])
-    : null;
-
-  const operationsItems: (NavigationItem | undefined)[] = [takeLink("/scans")];
-  for (const link of OPERATIONS_LINKS) {
-    const child = takeChild(link.href);
-    if (!child) continue;
-    operationsItems.push({
-      kind: NAVIGATION_ITEM_KIND.LINK,
-      href: child.href,
-      label: link.label,
-      icon: link.icon,
-      active: isRouteActive(pathname, child.href),
-      highlight: child.highlight,
-      requiredPermission: child.requiredPermission,
-    });
-  }
-
-  // Settings: sources, policies applied to scans, connected apps, assistant.
+  const link = (
+    path: string,
+    label: string,
+  ): NavigationChildLink | undefined => {
+    const item = takeLink(path);
+    return item
+      ? {
+          kind: NAVIGATION_ITEM_KIND.LINK,
+          href: item.href,
+          label,
+          active: item.active || pathname === hrefPath(item.href),
+          highlight: item.highlight,
+          requiredPermission: item.requiredPermission,
+        }
+      : undefined;
+  };
+  const child = (href: string, label: string, active?: boolean) => {
+    const entry = childLink(href, label, pathname);
+    if (active !== undefined) entry.active = active;
+    return entry;
+  };
   const relabel = (
-    child: NavigationChildLink | undefined,
+    entry: NavigationChildLink | undefined,
     label: string,
   ): NavigationChildLink | undefined =>
-    child ? { ...child, label } : undefined;
-
-  const configurationChildren: NavigationChild[] = [
-    relabel(takeChild("/providers"), SETTINGS_CHILD_LABEL.SOURCES),
-    takeChild("/mutelist"),
-    takeChild("/integrations"),
-    relabel(
-      takeChild("/lighthouse/settings"),
-      SETTINGS_CHILD_LABEL.ASSISTANT_SETTINGS,
-    ),
-  ].filter((child): child is NavigationChildLink => child !== undefined);
-  // Upstream additions to Configuration stay reachable there.
-  configurationChildren.push(
-    ...upstream.configurationChildren.filter(
-      (child) => !placedChildren.has(child),
-    ),
-  );
-
-  const configuration: NavigationCollapsible | undefined =
-    upstream.configuration && configurationChildren.length > 0
-      ? { ...upstream.configuration, children: configurationChildren }
-      : undefined;
-
-  const withProductChild = (
-    children: NavigationChild[],
-    productChild: NavigationChildLink,
-    position: "start" | "end",
-  ): NavigationChild[] => {
-    if (children.some((entry) => entry.label === productChild.label)) {
-      return children;
-    }
-    const entry = {
-      ...productChild,
-      active: isRouteActive(pathname, productChild.href),
+    entry ? { ...entry, label } : undefined;
+  const present = (
+    children: (NavigationChild | undefined | false)[],
+  ): NavigationChild[] =>
+    children.filter((entry): entry is NavigationChild => Boolean(entry));
+  const group = (
+    label: string,
+    icon: LucideIcon,
+    children: (NavigationChild | undefined | false)[],
+    open = false,
+  ): NavigationCollapsible | undefined => {
+    const kept = present(children);
+    if (kept.length === 0) return undefined;
+    return {
+      kind: NAVIGATION_ITEM_KIND.COLLAPSIBLE,
+      label,
+      icon,
+      children: kept,
+      defaultOpen:
+        open ||
+        kept.some(
+          (entry) => entry.kind === NAVIGATION_ITEM_KIND.LINK && entry.active,
+        ),
     };
-    return position === "start" ? [entry, ...children] : [...children, entry];
   };
 
-  const organization: NavigationCollapsible | undefined = upstream.organization
-    ? {
-        ...upstream.organization,
-        children: withProductChild(
-          withProductChild(
-            withProductChild(
-              withProductChild(
-                withProductChild(
-                  upstream.organization.children,
-                  SECURITY_CHILD,
-                  "start",
-                ),
-                PROFILE_CHILD,
-                "start",
-              ),
-              CONTENT_VERSIONS_CHILD,
-              "end",
-            ),
-            RELEASE_NOTES_CHILD,
-            "end",
-          ),
-          AUDIT_LOG_CHILD,
-          "end",
-        ),
-      }
-    : undefined;
+  const trivy = isCloudsneekerFeatureEnabled("trivy");
+  const custodian = isCloudsneekerFeatureEnabled("custodian");
+  const triage = isCloudsneekerFeatureEnabled("findingTriage");
+  const appSecHub = PRODUCT_ROUTE.APPLICATION_SECURITY;
+  const appSecSegment = pathname.startsWith(`${appSecHub}/`)
+    ? (pathname.slice(appSecHub.length + 1).split("/")[0] ?? "")
+    : "";
+  const onAppSecWorkspace = APPSEC_WORKSPACES.some(
+    (workspace) => workspace.segment === appSecSegment,
+  );
+  const onAppSecTarget =
+    appSecSegment !== "" &&
+    (appSecSegment === "new" ||
+      !APPSEC_RESERVED_SEGMENTS.includes(appSecSegment));
+  const onTriage = [
+    PRODUCT_ROUTE.FINDING_TRIAGE,
+    appSecurityHref(AREA_PAGE_SEGMENT.TRIAGE),
+    governanceHref(AREA_PAGE_SEGMENT.TRIAGE),
+  ].some((href) => isRouteActive(pathname, href));
+  const onGovernanceIssues = [
+    governanceHref(AREA_PAGE_SEGMENT.FINDINGS),
+    governanceHref(AREA_PAGE_SEGMENT.TRIAGE),
+  ].some((href) => isRouteActive(pathname, href));
 
-  // Items upstream adds later stay in the matching product section.
+  // Issues: one place for cloud, code and policy issues; pages switch with
+  // source chips (Cloud / Code / Policy).
+  const issues = group(
+    NAVIGATION_ENTRY.ISSUES,
+    ShieldAlert,
+    [
+      link("/findings", "Cloud"),
+      trivy &&
+        child(
+          appSecurityHref(APPSEC_SEGMENT.FINDINGS),
+          "Code",
+          onAppSecWorkspace,
+        ),
+      custodian &&
+        child(
+          governanceHref(AREA_PAGE_SEGMENT.FINDINGS),
+          "Policy",
+          isRouteActive(pathname, governanceHref(AREA_PAGE_SEGMENT.FINDINGS)),
+        ),
+      triage && child(PRODUCT_ROUTE.FINDING_TRIAGE, "Triage", onTriage),
+    ],
+    true,
+  );
+
+  const assets = group(NAVIGATION_ENTRY.ASSETS, Boxes, [
+    link("/resources", "Cloud resources"),
+    trivy &&
+      child(appSecurityHref(APPSEC_SEGMENT.APPLICATIONS), "Applications"),
+    trivy && child(appSecurityHref(APPSEC_SEGMENT.COMPONENTS), "Components"),
+    trivy && child(appSecurityHref(APPSEC_SEGMENT.SBOMS), "SBOMs"),
+  ]);
+
+  const attackPaths = takeLink("/attack-paths");
+  const compliance = singleScanCompliance(takeLink("/compliance"));
+  const reports = isCloudsneekerFeatureEnabled("reports")
+    ? productLink(PRODUCT_ROUTE.REPORTS, "Reports", FileBarChart, pathname)
+    : undefined;
+  const assistant = takeLink("/lighthouse");
+
+  const scans = group(NAVIGATION_ENTRY.SCANS, ScanSearch, [
+    link("/scans", "Cloud scans"),
+    trivy &&
+      child(
+        appSecurityHref(APPSEC_SEGMENT.SCANS),
+        "Code scans",
+        isRouteActive(pathname, appSecurityHref(APPSEC_SEGMENT.SCANS)) ||
+          onAppSecTarget,
+      ),
+    trivy && child(appSecHub, "Code overview", pathname === appSecHub),
+    custodian &&
+      child(
+        PRODUCT_ROUTE.GOVERNANCE,
+        "Policy scans",
+        isRouteActive(pathname, PRODUCT_ROUTE.GOVERNANCE) &&
+          !onGovernanceIssues,
+      ),
+    relabel(takeChild("/scans/config"), "Scan profiles"),
+    trivy &&
+      child(appSecurityHref(APPSEC_SEGMENT.PROFILES), "Code scan profiles"),
+    trivy &&
+      child(
+        appSecurityHref(APPSEC_SEGMENT.SETTINGS),
+        "Code engine and policies",
+      ),
+    relabel(takeChild("/scans?import=1"), "Import"),
+  ]);
+
+  // Settings: Connections, Notifications, Hidden issues, Integrations, Team,
+  // then everything else that used to sit under Configuration/Organization.
+  const organizationChildren = upstream.organization?.children ?? [];
+  const team = organizationChildren.find(
+    (entry) =>
+      entry.kind === NAVIGATION_ITEM_KIND.LINK && entry.href === "/users",
+  );
+  const settings = group(NAVIGATION_ENTRY.SETTINGS, Settings, [
+    relabel(takeChild("/providers"), "Connections"),
+    relabel(takeChild("/alerts"), "Notifications"),
+    relabel(takeChild("/mutelist"), TERMS.hiddenIssues),
+    takeChild("/integrations"),
+    team && { ...team, label: "Team" },
+    ...organizationChildren.filter((entry) => entry !== team),
+    relabel(takeChild("/lighthouse/settings"), `${TERMS.askAi} settings`),
+    ...upstream.configurationChildren.filter(
+      (entry) => !placedChildren.has(entry),
+    ),
+    ...[
+      PROFILE_CHILD,
+      SECURITY_CHILD,
+      AUDIT_LOG_CHILD,
+      CONTENT_VERSIONS_CHILD,
+      RELEASE_NOTES_CHILD,
+    ]
+      .filter(
+        (entry) =>
+          !organizationChildren.some((other) => other.label === entry.label),
+      )
+      .map((entry) => ({
+        ...entry,
+        active: isRouteActive(pathname, entry.href),
+      })),
+  ]);
+
+  // Nine entries; items upstream adds later follow them.
   const result: (NavigationSection | null)[] = [
-    sectionOrNull(undefined, [...overviewItems, ...leftovers(undefined)]),
-    sectionOrNull(NAVIGATION_SECTION_LABEL.CLOUD_SECURITY, [
-      ...cloudSecurityItems,
+    sectionOrNull(undefined, [
+      relabelItem(takeLink("/"), NAVIGATION_ENTRY.HOME, pathname),
+      issues,
+      assets,
+      relabelItem(attackPaths, NAVIGATION_ENTRY.ATTACK_PATHS, pathname),
+      compliance,
+      reports,
+      relabelItem(assistant, TERMS.askAi, pathname),
+      scans,
+      settings,
+      ...leftovers(undefined),
       ...leftovers(UPSTREAM_SECTION_LABEL.SECURITY),
-    ]),
-    applicationSecurity,
-    governance,
-    reports,
-    sectionOrNull(NAVIGATION_SECTION_LABEL.OPERATIONS, operationsItems),
-    sectionOrNull(NAVIGATION_SECTION_LABEL.SETTINGS, [
-      configuration,
-      organization,
       ...leftovers(UPSTREAM_SECTION_LABEL.SETTINGS),
     ]),
   ];

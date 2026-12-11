@@ -10,10 +10,9 @@ import {
 } from "@/components/layout/app-sidebar/types";
 import { CLOUD_UPGRADE_FEATURE } from "@/types/cloud-upgrade";
 
-import { BRAND } from "./brand";
 import {
   filterNavigationByPlan,
-  NAVIGATION_SECTION_LABEL,
+  NAVIGATION_ENTRY,
   withCloudsneekerNavigation,
   withCloudsneekerPlan,
 } from "./navigation";
@@ -142,436 +141,181 @@ const allLabels = (sections: NavigationSection[]): string[] =>
     ),
   ]);
 
-describe("withCloudsneekerNavigation", () => {
-  it("groups the sidebar into one product structure", () => {
-    const result = withCloudsneekerNavigation(upstreamSections(), "/");
+const NINE = [
+  "Home",
+  "Issues",
+  "Assets",
+  "Attack paths",
+  "Compliance",
+  "Reports",
+  "Ask AI",
+  "Scans",
+  "Settings",
+];
 
-    expect(labelsOf(result)).toEqual([
-      { label: null, items: ["Overview", BRAND.assistantName, "Search"] },
-      {
-        label: NAVIGATION_SECTION_LABEL.CLOUD_SECURITY,
-        items: [
-          "Findings",
-          "Triage",
-          "Resources",
-          "Attack Paths",
-          "Compliance",
-        ],
-      },
-      {
-        label: NAVIGATION_SECTION_LABEL.APPLICATION_SECURITY,
-        items: [
-          BRAND.appSecurityName,
-          "Applications",
-          "Scans",
-          "Findings",
-          "Software inventory",
-          "Scan setup",
-        ],
-      },
-      {
-        label: NAVIGATION_SECTION_LABEL.GOVERNANCE,
-        items: [BRAND.governanceName, "Findings", "Triage"],
-      },
-      {
-        label: NAVIGATION_SECTION_LABEL.REPORTS,
-        items: ["Reports"],
-      },
-      {
-        label: NAVIGATION_SECTION_LABEL.OPERATIONS,
-        items: ["Scans", "Alerts", "Scan profiles", "CLI Import"],
-      },
-      {
-        label: NAVIGATION_SECTION_LABEL.SETTINGS,
-        items: ["Configuration", "Organization"],
-      },
-    ]);
+const hrefsOf = (sections: NavigationSection[], label: string) =>
+  childrenOf(sections, label).map((entry) =>
+    entry.kind === NAVIGATION_ITEM_KIND.LINK ? entry.href : entry.label,
+  );
+
+const activeLabels = (sections: NavigationSection[]): string[] =>
+  sections.flatMap((section) =>
+    section.items.flatMap((item) =>
+      item.kind === NAVIGATION_ITEM_KIND.COLLAPSIBLE
+        ? item.children
+            .filter(
+              (entry) =>
+                entry.kind === NAVIGATION_ITEM_KIND.LINK && entry.active,
+            )
+            .map((entry) => `${item.label} > ${entry.label}`)
+        : item.active
+          ? [item.label]
+          : [],
+    ),
+  );
+
+describe("withCloudsneekerNavigation", () => {
+  it("shows nine entries", () => {
+    const result = withCloudsneekerNavigation(upstreamSections(), "/");
+    expect(labelsOf(result)).toEqual([{ label: null, items: NINE }]);
   });
 
-  it("never shows engine names and keeps product areas top-level", () => {
-    const result = withCloudsneekerNavigation(upstreamSections(), "/");
-
-    for (const label of allLabels(result)) {
+  it("never shows engine or upstream names", () => {
+    for (const label of allLabels(
+      withCloudsneekerNavigation(upstreamSections(), "/"),
+    )) {
       expect(label).not.toMatch(/trivy|custodian|c7n|prowler|lighthouse/i);
     }
+  });
 
-    expect(findItem(result, BRAND.appSecurityName)).toMatchObject({
-      kind: NAVIGATION_ITEM_KIND.LINK,
-      href: "/application-security",
-    });
-    expect(findItem(result, BRAND.governanceName)).toMatchObject({
-      kind: NAVIGATION_ITEM_KIND.LINK,
-      href: "/governance",
-    });
-
-    const configurationHrefs = childrenOf(result, "Configuration").map(
-      (entry) => (entry.kind === NAVIGATION_ITEM_KIND.LINK ? entry.href : ""),
-    );
-    expect(configurationHrefs).not.toContain("/application-security");
-    expect(configurationHrefs).not.toContain("/governance");
+  it("merges the cloud, code and policy issue pages into Issues", () => {
+    const result = withCloudsneekerNavigation(upstreamSections(), "/");
     expect(
-      configurationHrefs.some((href) => /trivy|custodian/.test(href)),
-    ).toBe(false);
-  });
-
-  it("keeps Configuration to settings-only children", () => {
-    const sections = upstreamSections();
-    const result = withCloudsneekerNavigation(sections, "/providers");
-    const children = childrenOf(result, "Configuration");
-
-    expect(children).toEqual([
-      expect.objectContaining({
-        label: "Sources & Providers",
-        href: "/providers",
-      }),
-      expect.objectContaining({ label: "Mutelist", href: "/mutelist" }),
-      expect.objectContaining({
-        label: "Integrations",
-        href: "/integrations",
-        requiredPermission: NAVIGATION_PERMISSION.MANAGE_INTEGRATIONS,
-      }),
-      expect.objectContaining({
-        label: `${BRAND.assistantName} settings`,
-        href: "/lighthouse/settings",
-      }),
+      childrenOf(result, NAVIGATION_ENTRY.ISSUES).map((e) => e.label),
+    ).toEqual(["Cloud", "Code", "Policy", "Triage"]);
+    expect(hrefsOf(result, NAVIGATION_ENTRY.ISSUES)).toEqual([
+      "/findings?filter[muted]=false&filter[status__in]=FAIL",
+      "/application-security/findings",
+      "/governance/findings",
+      "/triage",
     ]);
-
-    // Unchanged upstream children are reused, not copied.
-    const upstreamConfiguration = sections[2]?.items[0];
-    if (upstreamConfiguration?.kind !== NAVIGATION_ITEM_KIND.COLLAPSIBLE) {
-      throw new Error("fixture Configuration missing");
-    }
-    expect(children[1]).toBe(upstreamConfiguration.children[2]);
   });
 
-  it("turns cloud-only controls into Operations links", () => {
-    const result = withCloudsneekerNavigation(upstreamSections(), "/alerts");
-    const operations = result.find(
-      (section) => section.label === NAVIGATION_SECTION_LABEL.OPERATIONS,
-    );
-
-    expect(operations?.items).toEqual([
-      expect.objectContaining({ label: "Scans", href: "/scans" }),
-      expect.objectContaining({
-        kind: NAVIGATION_ITEM_KIND.LINK,
-        label: "Alerts",
-        href: "/alerts",
-        active: true,
-        highlight: true,
-      }),
-      expect.objectContaining({
-        label: "Scan profiles",
-        href: "/scans/config",
-        active: false,
-      }),
-      expect.objectContaining({
-        label: "CLI Import",
-        href: "/scans?import=1",
-        active: false,
-      }),
-    ]);
-    for (const item of operations?.items ?? []) {
-      expect(item.icon).toBeDefined();
-    }
-  });
-
-  it("marks the product areas active on their routes", () => {
-    const appSecurity = withCloudsneekerNavigation(
-      upstreamSections(),
+  it("keeps every scan page under Scans", () => {
+    const result = withCloudsneekerNavigation(upstreamSections(), "/");
+    expect(hrefsOf(result, NAVIGATION_ENTRY.SCANS)).toEqual([
+      "/scans",
+      "/application-security/scans",
       "/application-security",
-    );
-    expect(findItem(appSecurity, BRAND.appSecurityName)).toMatchObject({
-      active: true,
-    });
-    // Target and scan pages belong to Scans.
-    const scanPage = withCloudsneekerNavigation(
-      upstreamSections(),
-      "/application-security/abc/runs/def",
-    );
-    expect(findItem(scanPage, BRAND.appSecurityName)).toMatchObject({
-      active: false,
-    });
-    expect(findItem(scanPage, "Scans")).toMatchObject({ active: true });
-    expect(findItem(appSecurity, BRAND.governanceName)).toMatchObject({
-      active: false,
-    });
-
-    const governance = withCloudsneekerNavigation(
-      upstreamSections(),
       "/governance",
-    );
-    expect(findItem(governance, BRAND.governanceName)).toMatchObject({
-      active: true,
-    });
-  });
-
-  it("links Reports between Governance and Operations", () => {
-    const result = withCloudsneekerNavigation(
-      upstreamSections(),
-      "/reports/run-1",
-    );
-    const labels = result.map((section) => section.label);
-
-    expect(labels.indexOf(NAVIGATION_SECTION_LABEL.REPORTS)).toBe(
-      labels.indexOf(NAVIGATION_SECTION_LABEL.GOVERNANCE) + 1,
-    );
-    expect(labels.indexOf(NAVIGATION_SECTION_LABEL.OPERATIONS)).toBe(
-      labels.indexOf(NAVIGATION_SECTION_LABEL.REPORTS) + 1,
-    );
-    expect(findItem(result, "Reports")).toMatchObject({
-      kind: NAVIGATION_ITEM_KIND.LINK,
-      href: "/reports",
-      active: true,
-    });
-    expect(findItem(result, "Reports")?.icon).toBeDefined();
-  });
-
-  it("adds Profile under Organization", () => {
-    const result = withCloudsneekerNavigation(upstreamSections(), "/profile");
-
-    expect(childrenOf(result, "Organization")).toEqual([
-      expect.objectContaining({
-        label: "Profile",
-        href: "/profile",
-        kind: NAVIGATION_ITEM_KIND.LINK,
-        active: true,
-      }),
-      expect.objectContaining({
-        label: "Security",
-        href: "/settings/security",
-        active: false,
-      }),
-      expect.objectContaining({ label: "Users", href: "/users" }),
-      expect.objectContaining({ label: "Invitations", href: "/invitations" }),
-      expect.objectContaining({ label: "Roles", href: "/roles" }),
-      expect.objectContaining({
-        label: "Content versions",
-        href: "/settings/content-versions",
-        active: false,
-      }),
-      expect.objectContaining({
-        label: "Release notes",
-        href: "/settings/release-notes",
-        active: false,
-      }),
-      expect.objectContaining({
-        label: "Audit log",
-        href: "/settings/audit-log",
-        active: false,
-      }),
+      "/scans/config",
+      "/application-security/profiles",
+      "/application-security/settings",
+      "/scans?import=1",
     ]);
   });
 
-  it("adds the audit log under Organization and marks it active", () => {
-    const result = withCloudsneekerNavigation(
-      upstreamSections(),
-      "/settings/audit-log",
+  it("puts connections, notifications, hidden issues, integrations and team first in Settings", () => {
+    const result = withCloudsneekerNavigation(upstreamSections(), "/");
+    const labels = childrenOf(result, NAVIGATION_ENTRY.SETTINGS).map(
+      (entry) => entry.label,
     );
-
-    const children = childrenOf(result, "Organization");
-    expect(children.at(-1)).toMatchObject({
-      kind: NAVIGATION_ITEM_KIND.LINK,
-      label: "Audit log",
-      href: "/settings/audit-log",
-      active: true,
+    expect(labels.slice(0, 5)).toEqual([
+      "Connections",
+      "Notifications",
+      "Hidden issues",
+      "Integrations",
+      "Team",
+    ]);
+    for (const label of [
+      "Invitations",
+      "Roles",
+      "Ask AI settings",
+      "Profile",
+      "Security",
+      "Audit log",
+      "Content versions",
+      "Release notes",
+    ]) {
+      expect(labels).toContain(label);
+    }
+    // Permissions on upstream children are kept.
+    expect(
+      childrenOf(result, NAVIGATION_ENTRY.SETTINGS).find(
+        (entry) => entry.label === "Integrations",
+      ),
+    ).toMatchObject({
+      requiredPermission: NAVIGATION_PERMISSION.MANAGE_INTEGRATIONS,
     });
+  });
+
+  it("puts resources and code inventory under Assets", () => {
+    const result = withCloudsneekerNavigation(upstreamSections(), "/");
+    expect(hrefsOf(result, NAVIGATION_ENTRY.ASSETS)).toEqual([
+      "/resources",
+      "/application-security/applications",
+      "/application-security/components",
+      "/application-security/sboms",
+    ]);
+  });
+
+  it.each([
+    ["/", ["Home"]],
+    ["/findings", ["Issues > Cloud"]],
+    ["/application-security/secrets", ["Issues > Code"]],
+    ["/application-security/findings/abc", ["Issues > Code"]],
+    ["/governance/findings", ["Issues > Policy"]],
+    ["/governance/triage", ["Issues > Triage"]],
+    ["/application-security/triage", ["Issues > Triage"]],
+    ["/application-security/target-1", ["Scans > Code scans"]],
+    ["/application-security", ["Scans > Code overview"]],
+    ["/governance", ["Scans > Policy scans"]],
+    ["/governance/policy-1", ["Scans > Policy scans"]],
+    ["/scans", ["Scans > Cloud scans"]],
+    ["/settings/audit-log", ["Settings > Audit log"]],
+  ])("marks one entry active on %s", (pathname, expected) => {
     expect(
-      children.filter((entry) => entry.label === "Audit log"),
-    ).toHaveLength(1);
-    expect(
-      result
-        .find((section) => section.label === NAVIGATION_SECTION_LABEL.SETTINGS)
-        ?.items.map((item) => item.label),
-    ).toEqual(["Configuration", "Organization"]);
+      activeLabels(withCloudsneekerNavigation(upstreamSections(), pathname)),
+    ).toEqual(expected);
+  });
+
+  it("opens the group holding the current page", () => {
+    const result = withCloudsneekerNavigation(upstreamSections(), "/scans");
+    expect(findItem(result, NAVIGATION_ENTRY.SCANS)).toMatchObject({
+      defaultOpen: true,
+    });
+    expect(findItem(result, NAVIGATION_ENTRY.ASSETS)).toMatchObject({
+      defaultOpen: false,
+    });
   });
 
   it("removes HELP and does not mutate the upstream sections", () => {
     const sections = upstreamSections();
-    const before = structuredClone(
-      sections.map((section) => ({
-        label: section.label,
-        items: section.items.map((item) => item.label),
-      })),
-    );
-
-    const result = withCloudsneekerNavigation(sections, "/");
-
-    expect(result.some((section) => section.label === "HELP")).toBe(false);
-    expect(findItem(result, "Documentation")).toBeUndefined();
-    expect(
-      sections.map((section) => ({
-        label: section.label,
-        items: section.items.map((item) => item.label),
-      })),
-    ).toEqual(before);
-    expect(childrenOf(sections, "Configuration")[0]).toMatchObject({
-      label: "Providers",
-    });
+    const before = JSON.stringify(sections);
+    const result = withCloudsneekerNavigation(sections, "/findings");
+    expect(allLabels(result)).not.toContain("Documentation");
+    expect(JSON.stringify(sections)).toBe(before);
   });
 
-  it("keeps items upstream adds in the matching product section", () => {
+  it("keeps items upstream adds after the nine entries", () => {
     const result = withCloudsneekerNavigation(
-      upstreamSections({
-        security: [link("/registry", "Registry")],
-        settings: [link("/billing", "Billing")],
-      }),
+      upstreamSections({ security: [link("/new-page", "New page")] }),
       "/",
     );
-
-    const itemLabels = (label: string) =>
-      result
-        .find((section) => section.label === label)
-        ?.items.map((item) => item.label);
-
-    expect(itemLabels(NAVIGATION_SECTION_LABEL.CLOUD_SECURITY)).toEqual([
-      "Findings",
-      "Triage",
-      "Resources",
-      "Attack Paths",
-      "Compliance",
-      "Registry",
-    ]);
-    expect(itemLabels(NAVIGATION_SECTION_LABEL.SETTINGS)).toEqual([
-      "Configuration",
-      "Organization",
-      "Billing",
-    ]);
+    expect(labelsOf(result)[0].items).toEqual([...NINE, "New page"]);
   });
 
   it("omits the assistant when upstream does not offer it", () => {
     const sections = upstreamSections();
-    sections[0] = { items: [link("/", "Overview", true)] };
-
-    const result = withCloudsneekerNavigation(sections, "/");
-
-    expect(result[0]?.items.map((item) => item.label)).toEqual([
-      "Overview",
-      "Search",
-    ]);
-  });
-});
-
-// --- Finding triage (EB-010) ---
-describe("withCloudsneekerNavigation finding triage", () => {
-  const triageLink = (sections: NavigationSection[]) =>
-    sections
-      .find(
-        (section) => section.label === NAVIGATION_SECTION_LABEL.CLOUD_SECURITY,
-      )
-      ?.items.find((item) => item.label === "Triage");
-
-  it("links the Triage page right after Findings", () => {
-    const item = triageLink(
-      withCloudsneekerNavigation(upstreamSections(), "/"),
+    sections[0].items = sections[0].items.filter(
+      (item) => item.label !== "Lighthouse AI",
     );
-
-    expect(item).toMatchObject({
-      kind: NAVIGATION_ITEM_KIND.LINK,
-      href: "/triage",
-      active: false,
-    });
-  });
-
-  it("marks Triage active on its page only", () => {
-    expect(
-      triageLink(withCloudsneekerNavigation(upstreamSections(), "/triage")),
-    ).toMatchObject({ active: true });
-    expect(
-      triageLink(withCloudsneekerNavigation(upstreamSections(), "/findings")),
-    ).toMatchObject({ active: false });
-  });
-});
-// --- End finding triage (EB-010) ---
-
-describe("withCloudsneekerNavigation area findings", () => {
-  const sectionItems = (sections: NavigationSection[], label: string) =>
-    sections.find((section) => section.label === label)?.items ?? [];
-
-  it("gives Application Security and Governance their own Findings and Triage", () => {
-    const sections = withCloudsneekerNavigation(upstreamSections(), "/");
-    const hrefs = (label: string) =>
-      sectionItems(sections, label).map((item) =>
-        item.kind === NAVIGATION_ITEM_KIND.LINK ? item.href : item.label,
-      );
-
-    expect(hrefs(NAVIGATION_SECTION_LABEL.APPLICATION_SECURITY)).toEqual([
-      "/application-security",
-      "/application-security/applications",
-      "/application-security/scans",
-      "Findings",
-      "Software inventory",
-      "Scan setup",
-    ]);
-    const children = (label: string) => {
-      const item = sectionItems(
-        sections,
-        NAVIGATION_SECTION_LABEL.APPLICATION_SECURITY,
-      ).find((entry) => entry.label === label);
-      return item?.kind === NAVIGATION_ITEM_KIND.COLLAPSIBLE
-        ? item.children.map((child) =>
-            child.kind === NAVIGATION_ITEM_KIND.LINK ? child.href : child.label,
-          )
-        : [];
-    };
-    expect(children("Findings")).toEqual([
-      "/application-security/vulnerabilities",
-      "/application-security/misconfigurations",
-      "/application-security/secrets",
-      "/application-security/licenses",
-      "/application-security/code",
-      "/application-security/findings",
-      "/application-security/triage",
-    ]);
-    expect(children("Software inventory")).toEqual([
-      "/application-security/components",
-      "/application-security/sboms",
-    ]);
-    expect(children("Scan setup")).toEqual([
-      "/application-security/profiles",
-      "/application-security/settings",
-    ]);
-    expect(hrefs(NAVIGATION_SECTION_LABEL.GOVERNANCE)).toEqual([
-      "/governance",
-      "/governance/findings",
-      "/governance/triage",
-    ]);
-  });
-
-  it("keeps one active link per area page", () => {
-    const active = (pathname: string) =>
-      sectionItems(
-        withCloudsneekerNavigation(upstreamSections(), pathname),
-        NAVIGATION_SECTION_LABEL.APPLICATION_SECURITY,
-      ).flatMap((item) =>
-        item.kind === NAVIGATION_ITEM_KIND.LINK
-          ? item.active
-            ? [item.label]
-            : []
-          : item.children
-              .filter(
-                (child) =>
-                  child.kind === NAVIGATION_ITEM_KIND.LINK && child.active,
-              )
-              .map((child) => child.label),
-      );
-
-    expect(active("/application-security")).toEqual([BRAND.appSecurityName]);
-    expect(active("/application-security/findings")).toEqual(["All issues"]);
-    expect(active("/application-security/findings/abc")).toEqual([
-      "All issues",
-    ]);
-    expect(active("/application-security/secrets")).toEqual(["Secrets"]);
-    expect(active("/application-security/triage")).toEqual(["Triage"]);
-    expect(active("/application-security/sboms/abc")).toEqual(["SBOMs"]);
-    expect(active("/application-security/applications/abc")).toEqual([
-      "Applications",
-    ]);
-    expect(active("/application-security/abc/runs/1")).toEqual(["Scans"]);
-    expect(active("/application-security/new")).toEqual(["Scans"]);
+    expect(allLabels(withCloudsneekerNavigation(sections, "/"))).not.toContain(
+      "Ask AI",
+    );
   });
 });
 
-// --- Operator console (Phase 1): plan features and operator link ---
 describe("withCloudsneekerNavigation plan filtering", () => {
   const starter = ["cloud_posture", "compliance", "reports", "finding_triage"];
 
@@ -595,15 +339,15 @@ describe("withCloudsneekerNavigation plan filtering", () => {
     expect(labels).toContain("Compliance");
     expect(labels).toContain("Reports");
     expect(labels).toContain("Triage");
-    expect(labels).not.toContain("Attack Paths");
-    expect(labels).not.toContain(BRAND.appSecurityName);
-    expect(labels).not.toContain(BRAND.governanceName);
-    expect(labels).not.toContain(BRAND.assistantName);
+    expect(labels).not.toContain("Attack paths");
+    expect(labels).not.toContain("Code");
+    expect(labels).not.toContain("Policy");
+    expect(labels).not.toContain("Ask AI");
     expect(labels).not.toContain("Integrations");
     expect(labels).not.toContain("Audit log");
     // Core pages never depend on the plan.
-    expect(labels).toContain("Findings");
-    expect(labels).toContain("Scans");
+    expect(labels).toContain("Cloud");
+    expect(labels).toContain("Cloud scans");
   });
 
   it("drops a section or collapsible left empty", () => {
@@ -627,12 +371,12 @@ describe("withCloudsneekerNavigation plan filtering", () => {
     ).toEqual([]);
   });
 
-  it("adds the operator console for operators only", () => {
+  it("adds the operator console under Settings for operators only", () => {
     const operator = withCloudsneekerNavigation(upstreamSections(), "/", {
       features: null,
       isOperator: true,
     });
-    expect(childrenOf(operator, "Organization")).toContainEqual(
+    expect(childrenOf(operator, NAVIGATION_ENTRY.SETTINGS)).toContainEqual(
       expect.objectContaining({ label: "Operator console", href: "/operator" }),
     );
     const customer = withCloudsneekerNavigation(upstreamSections(), "/", {
@@ -652,16 +396,14 @@ describe("withCloudsneekerNavigation plan filtering", () => {
     );
     expect(labels).not.toContain("Compliance");
     expect(labels).toContain("Operator console");
-    // Applying twice adds the link once.
     const twice = withCloudsneekerPlan(
       withCloudsneekerPlan(built, { features: null, isOperator: true }),
       { features: null, isOperator: true },
     );
     expect(
-      childrenOf(twice, "Organization").filter(
+      childrenOf(twice, NAVIGATION_ENTRY.SETTINGS).filter(
         (entry) => entry.label === "Operator console",
       ),
     ).toHaveLength(1);
   });
 });
-// --- End operator console ---

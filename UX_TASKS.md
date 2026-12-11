@@ -52,7 +52,7 @@ Source: hands-on UX review of https://cloudsneeker.vercel.app (Dec 9–10, 2026)
 
 ## Phase 5: Navigation
 
-- [ ] T18. Sidebar down to 9 entries. Home · Issues · Assets · Attack paths · Compliance · Reports · Ask AI · Scans · Settings.
+- [x] T18. Sidebar down to 9 entries. Home · Issues · Assets · Attack paths · Compliance · Reports · Ask AI · Scans · Settings.
   - Merge the three Findings pages and three Triage pages into Issues, with Source chips (All · Cloud · Code · Policy) and category chips.
   - Merge Launch Scan / Scans / Cloud scans / Cloud scan profiles / Scan setup / CLI import into Scans, with tabs Running · History · Schedules · Import.
   - Settings holds Connections · Notifications · Hidden issues · Integrations · Team.

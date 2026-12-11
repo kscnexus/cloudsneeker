@@ -140,3 +140,16 @@ This deployment runs the original assistant (`components/lighthouse-v1/chat.tsx`
 - Model picker shows names ("Claude Sonnet 4.5", "GPT-4o") instead of raw model IDs.
 - Progress steps: the assistant already shows each finished tool step while it works (`chain-of-thought-display.tsx`); unchanged.
 - Not changed: the Cloud edition chat (v2), which this deployment does not use.
+
+## T18. Sidebar down to 9 entries
+
+- `cloudsneeker/navigation.ts` now builds one list: Home · Issues · Assets · Attack paths · Compliance · Reports · Ask AI · Scans · Settings. Issues, Assets, Scans and Settings open to show their pages; the group holding the current page opens itself.
+  - Issues: Cloud, Code, Policy, Triage.
+  - Assets: Cloud resources, Applications, Components, SBOMs.
+  - Scans: Cloud scans, Code scans, Code overview, Policy scans, Scan profiles, Code scan profiles, Code engine and policies, Import.
+  - Settings: Connections, Notifications, Hidden issues, Integrations, Team, then invitations, roles, Ask AI settings, profile, security, audit log, content versions, release notes (and the operator console for operators).
+- Source chips (Cloud · Code · Policy, `issue-source-chips.tsx`) sit on the three issue lists (cloud list via a hook in `app/(prowler)/findings/page.tsx`) and on the three triage pages, so you switch source without the sidebar.
+- Search left the sidebar: the top-bar box and Ctrl/Cmd+K cover it, and small screens get a search button in the top bar.
+- Old URLs: every page keeps its URL, so no redirects were needed; nothing was removed.
+- Not done: an "All" chip (there is no list that mixes cloud, code and policy issues; search covers all three), and Running · History · Schedules · Import tabs on one Scans page. The scan pages are grouped under Scans in the sidebar instead.
+- The E2E sidebar tests in `ui/tests/` were not run (no local stack).
