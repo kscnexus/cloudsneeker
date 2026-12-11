@@ -12,6 +12,10 @@ import { scanOnDemand } from "@/actions/scans";
 import { getSchedule } from "@/actions/schedules";
 import { AccountsSelector } from "@/app/(prowler)/_overview/_components/accounts-selector";
 import {
+  LaunchScanHint,
+  soleProviderId,
+} from "@/cloudsneeker/components/launch-scan-hint"; // cloudsneeker-hook
+import {
   Badge,
   Field,
   FieldError,
@@ -102,7 +106,8 @@ function LaunchScanForm({
   const searchParams = useSearchParams();
   const form = useForm<LaunchScanFormValues>({
     resolver: zodResolver(launchScanSchema),
-    defaultValues: { providerId: "", scanAlias: "" },
+    // cloudsneeker-hook: pre-select the only connection
+    defaultValues: { providerId: soleProviderId(providers), scanAlias: "" },
   });
   const scheduleForm = useForm<ScheduleFormValues>({
     resolver: zodResolver(scheduleFormSchema),
@@ -381,6 +386,9 @@ function LaunchScanForm({
         />
       )}
 
+      {/* cloudsneeker-hook: expected duration and what happens next */}
+      {!isScheduleMode && <LaunchScanHint providerId={providerId} />}
+
       {rootError && <FieldError>{rootError}</FieldError>}
 
       <FormButtons
@@ -400,7 +408,7 @@ function LaunchScanForm({
           !providers.length ||
           isScheduleLoading ||
           isBlocked ||
-          (isScheduleMode && !providerId)
+          !providerId // cloudsneeker-hook: Launch needs a connection
         }
         rightIcon={<Rocket className="size-4" />}
       />

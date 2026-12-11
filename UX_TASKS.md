@@ -26,7 +26,7 @@ Source: hands-on UX review of https://cloudsneeker.vercel.app (Dec 9–10, 2026)
 - [x] T7. Guardrail warnings. Flag an alert with no destination as "Won't notify anyone", with an "Add destination" button. Show a scan in Queued for more than 2 h as "Stuck", with Retry. Badge expired connection credentials.
 - [!] T8. Undo toasts. After Hide or a status change: "Hidden. Undo".
   - Blocked in part: status changes have Undo. Hide has none, because the API has no way to unhide (deleting a hide rule leaves its issues hidden). Needs a backend unhide endpoint.
-- [ ] T9. Launch scan dialog. Disable Launch until a connection is chosen. Pre-select it when there's only one. Show the expected duration ("about 1.5 h") and "We'll notify you when it's done".
+- [x] T9. Launch scan dialog. Disable Launch until a connection is chosen. Pre-select it when there's only one. Show the expected duration ("about 1.5 h") and "We'll notify you when it's done".
 
 ## Phase 3: Issue "Fix card"
 

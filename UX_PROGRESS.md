@@ -65,3 +65,11 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - Changing an issue's status in the issues tables or on the issue detail shows "Status set to Fixed." with Undo, which restores the previous status. No Undo when the previous status was Accepted risk or Not a problem, because restoring those needs the reason (and expiry) again. A failed undo shows its error.
 - Blocked: Undo after Hide. The API cannot unhide: deleting a hide rule keeps its issues hidden. Marked `[!]`.
 - Not covered: bulk status changes (rows had different previous statuses).
+
+## T9. Launch scan dialog
+
+- Launch stays disabled until a connection is chosen (it was only enforced for scheduling).
+- When exactly one connection is connected, it is pre-selected.
+- Under the picker: "Expected to take about 1.5 h, based on recent scans of this connection" (median of its last 5 completed scans; `cloudsneeker/lib/scan-duration.ts`, `cloudsneeker/actions/scan-estimate.ts`), or a first-scan note when there is no history.
+- Changed on purpose: the task's "We'll notify you when it's done" is not true today (there is no in-app notice when a scan ends). The dialog says progress shows in Scans and that alerts set to run after each scan will notify you.
+- Upstream modal test updated: "disables Save Schedule until a provider is selected" now uses two connections, because one is pre-selected. Added a pre-select test.

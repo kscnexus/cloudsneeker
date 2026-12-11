@@ -545,7 +545,15 @@ describe("LaunchScanModal", () => {
 
     it("disables Save Schedule until a provider is selected", async () => {
       const user = userEvent.setup();
-      renderAdvanced();
+      // cloudsneeker-hook: a sole connected provider is pre-selected
+      render(
+        <LaunchScanModal
+          open
+          onOpenChange={vi.fn()}
+          providers={[provider, { ...provider, id: "provider-2" }]}
+          capability={SCAN_SCHEDULE_CAPABILITY.ADVANCED}
+        />,
+      );
 
       await user.click(screen.getByRole("radio", { name: "On a schedule" }));
 
@@ -642,5 +650,13 @@ describe("LaunchScanModal", () => {
       expect(getScheduleMock).not.toHaveBeenCalled();
       expect(updateScheduleMock).not.toHaveBeenCalled();
     });
+  });
+
+  // cloudsneeker-hook: T9 launch dialog
+  it("pre-selects the only connected provider", () => {
+    render(
+      <LaunchScanModal open onOpenChange={vi.fn()} providers={[provider]} />,
+    );
+    expect(screen.getByLabelText("Providers")).toHaveValue(provider.id);
   });
 });
