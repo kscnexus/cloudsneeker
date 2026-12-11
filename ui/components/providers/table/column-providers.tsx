@@ -3,6 +3,7 @@
 import { ColumnDef, Row, RowSelectionState } from "@tanstack/react-table";
 import { Building2, FolderTree, Terminal } from "lucide-react";
 
+import { GUARDRAIL_COPY } from "@/cloudsneeker/lib/guardrails"; // cloudsneeker-hook
 import type {
   OrgWizardInitialData,
   ProviderWizardInitialData,
@@ -100,7 +101,7 @@ const ProviderStatusCell = ({
   } else if (connected === false) {
     statusBadge = (
       <Badge variant="error" className="text-sm">
-        Connection failed
+        {GUARDRAIL_COPY.expiredCredentials} {/* cloudsneeker-hook */}
       </Badge>
     );
   } else {

@@ -50,3 +50,11 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - `app/(prowler)/loading.tsx` and `app/(cloudsneeker)/loading.tsx` show a skeleton (header, filters, table rows) the moment any page starts loading; pages with their own `loading.tsx` (Issues) keep theirs.
 - `cloudsneeker/components/busy-label.tsx`: a spinner next to the "Saving…/Starting…/Creating…" text of 15 Cloudsneeker buttons that start work. Those buttons were already disabled while running. Upstream buttons are unchanged; most already use their own loading state.
 - Not measured: the "under ~300 ms" target needs the deployed site.
+
+## T7. Guardrails
+
+- `cloudsneeker/lib/guardrails.ts` holds the rules and copy; `cloudsneeker/components/guardrail-cells.tsx` the table cells.
+- Alerts: an alert with no email and no Slack channel shows "Won't notify anyone" with an "Add destination" button that opens the alert's edit form (hook in the alerts table).
+- Scans: a scan still queued 2 hours after it was due shows "Stuck" (tooltip explains) with a Retry button that starts a new scan of the same connection (hook in the scans table). The retry action is loaded on click so the table does not pull in auth code.
+- Connections: a failed connection check now reads "Credentials invalid or expired" instead of "Connection failed"; the existing "Update credentials" action fixes it. The upstream test's expected label was updated with a hook comment.
+- Not done: a separate expiry date for credentials; the API only reports whether the last check passed.

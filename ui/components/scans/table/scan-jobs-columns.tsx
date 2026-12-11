@@ -2,9 +2,9 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 
+import { ScanStatusCell } from "@/cloudsneeker/components/guardrail-cells"; // cloudsneeker-hook
 import { StackedCell } from "@/components/shadcn";
 import { DataTableColumnHeader } from "@/components/shadcn/table";
-import { StatusBadge } from "@/components/shadcn/table/status-badge";
 import { formatLocalDate, formatLocalTimeWithZone } from "@/lib/date-utils";
 import { SCAN_JOBS_TAB, type ScanJobsTab, type ScanProps } from "@/types";
 import type { ScanScheduleCapability } from "@/types/schedules";
@@ -190,7 +190,15 @@ const completedColumns = (
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Status" />
     ),
-    cell: ({ row }) => <StatusBadge status={row.original.attributes.state} />,
+    // cloudsneeker-hook: queued > 2 h shows "Stuck" with Retry
+    cell: ({ row }) => (
+      <ScanStatusCell
+        state={row.original.attributes.state}
+        insertedAt={row.original.attributes.inserted_at}
+        scheduledAt={row.original.attributes.scheduled_at}
+        providerId={row.original.relationships?.provider?.data?.id}
+      />
+    ),
     enableSorting: false,
   },
   getScanScheduleColumn("Type"),
