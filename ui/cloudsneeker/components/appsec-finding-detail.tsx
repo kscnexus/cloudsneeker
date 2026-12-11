@@ -36,7 +36,6 @@ import {
   ROW_LINK_CLASS,
 } from "./appsec-ui";
 import { FindingTriageStatusBadge } from "./finding-triage-status-badge";
-import { MuteFindingsButton } from "./mute-findings-button";
 import { RunStatusBadge } from "./run-status-badge";
 import { SectionCard } from "./section-card";
 
@@ -573,24 +572,10 @@ export const AppSecFindingDetail = ({
             description="Status, notes and exceptions follow the finding across scans."
           >
             {canTriage ? (
-              <div className="flex flex-col gap-3">
-                <AppSecTriageControl
-                  findingUid={finding.uid}
-                  status={finding.triage_status}
-                />
-                {finding.suppressed ? null : (
-                  <div className="flex flex-col gap-1">
-                    <span className="text-text-neutral-secondary text-xs">
-                      Muting hides the finding from active views, reports count
-                      it as suppressed, and it stops raising alerts.
-                    </span>
-                    <MuteFindingsButton
-                      findingUids={[finding.uid]}
-                      label="Application Security finding"
-                    />
-                  </div>
-                )}
-              </div>
+              <AppSecTriageControl
+                findingUid={finding.uid}
+                status={finding.triage_status}
+              />
             ) : (
               <p className="text-text-neutral-secondary text-sm">
                 Your role can read findings. Changing triage needs the manage

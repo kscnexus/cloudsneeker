@@ -5,12 +5,15 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth.config";
 import { listAreaFindings } from "@/cloudsneeker/actions/finding-triage";
 import { GovernanceFindingDetail } from "@/cloudsneeker/components/governance-finding-detail";
+import { IssueActionBar } from "@/cloudsneeker/components/issue-action-bar";
 import { PageHeader } from "@/cloudsneeker/components/page-header";
 import { AREA_CONFIG } from "@/cloudsneeker/lib/area-findings";
+import { loadAssignableUsers } from "@/cloudsneeker/lib/assignable-users";
 import {
   isListResponse,
   responseList,
 } from "@/cloudsneeker/lib/findings-links";
+import { askAiHref } from "@/cloudsneeker/lib/issue-actions";
 import {
   type AreaFindingResource,
   FINDING_AREA,
@@ -25,17 +28,19 @@ interface PageProps {
 export default async function GovernanceFindingPage({ params }: PageProps) {
   const { uid: rawUid } = await params;
   const uid = decodeURIComponent(rawUid);
-  const [response, session] = await Promise.all([
+  const [response, session, users] = await Promise.all([
     listAreaFindings({
       "filter[area]": FINDING_AREA.GOVERNANCE,
       "filter[uid]": uid,
     }),
     auth(),
+    loadAssignableUsers(),
   ]);
   const finding = isListResponse(response)
     ? responseList<AreaFindingResource>(response)[0]?.attributes
     : undefined;
   if (!finding) notFound();
+  const canTriage = Boolean(session?.user?.permissions?.manage_scans);
 
   return (
     <ContentLayout
@@ -51,10 +56,21 @@ export default async function GovernanceFindingPage({ params }: PageProps) {
           </Button>
         }
       />
-      <GovernanceFindingDetail
-        finding={finding}
-        canTriage={Boolean(session?.user?.permissions?.manage_scans)}
+      <IssueActionBar
+        findingUid={finding.uid}
+        status={finding.triage_status}
+        assigneeId={finding.assignee_id}
+        users={users}
+        currentUserId={session?.userId}
+        canTriage={canTriage}
+        muted={finding.muted}
+        hideLabel="Governance finding"
+        askAiHref={askAiHref(
+          finding.title,
+          finding.resource_name || finding.resource_id,
+        )}
       />
+      <GovernanceFindingDetail finding={finding} />
     </ContentLayout>
   );
 }

@@ -81,3 +81,12 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - Policies issue page: the Overview/Remediation/Evidence tabs are replaced by the same stacked sections, so How to fix is visible without a click. Resource names, types and rule names are readable; the full IDs are in tooltips.
 - Both page titles show the issue title instead of the raw rule ID.
 - Partly done: cloud issues still open in the existing full-height drawer on the Issues page (upstream code). Moving them to this page needs a cloud issue route and repointing every upstream link. The CSV export of affected items is not added.
+
+## T11. Sticky action bar
+
+- `cloudsneeker/components/issue-action-bar.tsx`: a toolbar that stays at the top while the issue page scrolls, with Assign to… · Set status · Hide… · Ask AI about this. Used on the Application Security and Policies issue pages.
+- Assign uses the existing `assignee_id` of the status API (added to the UI action). People come from the users list; a role that cannot list users gets "Me" only.
+- "Not a problem" takes one pick plus a reason; "Accepted risk" one pick plus the reason and expiry the API requires. Other statuses save at once, with Undo.
+- Ask AI opens the assistant with the issue title and resource as the question.
+- The old Hide buttons in those pages moved into the bar, so each action appears once. The Application Security status card keeps its note box.
+- Not added here: Send to Jira. The Jira integration only takes cloud issue IDs, and cloud issues keep the upstream drawer, which already has Send to Jira.

@@ -31,7 +31,7 @@ Source: hands-on UX review of https://cloudsneeker.vercel.app (Dec 9–10, 2026)
 ## Phase 3: Issue "Fix card"
 
 - [x] T10. One issue page used everywhere. Full width (or a wide overlay that doesn't squeeze the table). Order: Headline (problem title, severity, affected count) → Why it matters → How to fix (open by default, with copyable snippet) → Affected items (short names, search, CSV) → Evidence (collapsed, as a list of file · line · type) → Context (labelled framework chips, first/last seen). Overview, search, alerts and AI all link here.
-- [ ] T11. Sticky action bar. Assign to… · Set status · Hide… · Send to Jira · Ask AI about this. "Not a problem" and "Accepted risk" take one click plus a reason.
+- [x] T11. Sticky action bar. Assign to… · Set status · Hide… · Send to Jira · Ask AI about this. "Not a problem" and "Accepted risk" take one click plus a reason.
 - [ ] T12. Explain actions. Each menu item gets a one-line description. The Hide dialog says: "Still scanned, but left out of scores and lists. Hide for 30 days / until it changes / forever."
 - [ ] T13. Owner and due date fields on issues, shown as columns on the Issues and Status views.
 

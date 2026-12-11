@@ -4,7 +4,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { FindingTriageStatusBadge } from "@/cloudsneeker/components/finding-triage-status-badge";
-import { MuteFindingsButton } from "@/cloudsneeker/components/mute-findings-button";
 import { ReadableId } from "@/cloudsneeker/components/readable-id";
 import { SectionCard } from "@/cloudsneeker/components/section-card";
 import { StandardSeverityBadge } from "@/cloudsneeker/components/standard/standard-severity-badge";
@@ -26,7 +25,6 @@ import { Badge } from "@/components/shadcn/badge/badge";
 
 interface GovernanceFindingDetailProps {
   finding: AreaFindingAttributes;
-  canTriage: boolean;
 }
 
 const Field = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -41,7 +39,6 @@ const LINK_CLASS = "underline underline-offset-2";
  * run, triage and mute state, and the resource as the run reported it. */
 export const GovernanceFindingDetail = ({
   finding,
-  canTriage,
 }: GovernanceFindingDetailProps) => {
   const policyHref = finding.source_id
     ? `${PRODUCT_ROUTE.GOVERNANCE}/${finding.source_id}`
@@ -66,12 +63,6 @@ export const GovernanceFindingDetail = ({
           ) : (
             <FindingTriageStatusBadge status={finding.triage_status} />
           )}
-          {canTriage && !finding.muted ? (
-            <MuteFindingsButton
-              findingUids={[finding.uid]}
-              label="Governance finding"
-            />
-          ) : null}
         </div>
         {finding.muted ? (
           <p className="text-text-neutral-secondary mt-3 text-sm">

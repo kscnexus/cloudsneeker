@@ -1,14 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { AreaFindingAttributes } from "@/cloudsneeker/types/area-findings";
-
-vi.mock("@/cloudsneeker/components/mute-findings-button", () => ({
-  MuteFindingsButton: ({ findingUids }: { findingUids: string[] }) => (
-    <button type="button">{`mute:${findingUids.join(",")}`}</button>
-  ),
-}));
 
 import { GovernanceFindingDetail } from "./governance-finding-detail";
 
@@ -44,7 +38,7 @@ const finding = (
 
 describe("GovernanceFindingDetail", () => {
   it("shows the resource, policy, run and resource details", async () => {
-    render(<GovernanceFindingDetail finding={finding()} canTriage />);
+    render(<GovernanceFindingDetail finding={finding()} />);
 
     expect(screen.getByText("Unattached EBS volume")).toBeInTheDocument();
     expect(screen.getByText("scratch")).toBeInTheDocument();
@@ -67,25 +61,15 @@ describe("GovernanceFindingDetail", () => {
       screen.getByText("The resource as the policy run reported it"),
     );
     expect(screen.getByText(/"Size": 8/)).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "mute:custodian-p1-vol-1" }),
-    ).toBeInTheDocument();
   });
 
   it("shows the mute reason and no mute action when muted", () => {
     render(
       <GovernanceFindingDetail
         finding={finding({ muted: true, muted_reason: "scratch disk" })}
-        canTriage
       />,
     );
     expect(screen.getByText("Muted")).toBeInTheDocument();
     expect(screen.getByText(/scratch disk/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /mute:/ })).toBeNull();
-  });
-
-  it("offers no mute action without the manage permission", () => {
-    render(<GovernanceFindingDetail finding={finding()} canTriage={false} />);
-    expect(screen.queryByRole("button", { name: /mute:/ })).toBeNull();
   });
 });

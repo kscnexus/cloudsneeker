@@ -111,6 +111,8 @@ export const updateFindingTriage = async (
     /** EB-019: only with `risk_accepted`. */
     risk_reason?: string;
     risk_expires_on?: string;
+    /** Owner of the issue (a user ID), or null to clear it. */
+    assignee_id?: string | null;
   },
 ) => {
   const headers = await getAuthHeaders({ contentType: true });
