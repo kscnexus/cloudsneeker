@@ -111,3 +111,57 @@ export const TERM_RENAMES: readonly (readonly [string, string])[] = [
   ["SAST", TERMS.codeWeaknesses],
   ["SCA", TERMS.vulnerablePackages],
 ];
+
+/**
+ * ⓘ hint copy for scores, column headers and unusual terms (T25), keyed by
+ * the lower-case label. Old upstream labels map to the same text.
+ */
+const HINT = {
+  grade:
+    "A letter from A (best) to F for how exposed you are, from your latest scans. Fixing critical and high issues raises it.",
+  score:
+    "Share of security checks that passed in the latest scans, weighted by severity. Higher is better.",
+  severity:
+    "How much harm an issue could do if someone used it: critical, high, medium, low or informational.",
+  status:
+    "Where the issue stands: open, in review, in progress, fixed, accepted risk or not a problem.",
+  priority:
+    "Severity adjusted for real-world signals, such as a known exploit or exposure to the internet.",
+  affected:
+    "How many resources, packages or files have this issue in the latest scan.",
+  issueTypes:
+    "Issues grouped by the check that found them. Open one to see every affected item.",
+  owner: "The person responsible for fixing the issue.",
+  due: "The date this issue should be fixed by. Overdue dates are shown in red.",
+  newOrChanged: "First found, or changed, in the latest scan.",
+  hidden:
+    "Hidden issues stay out of lists and counts until you show them again. Use it for issues you've decided to accept.",
+  lastSeen: "When the latest scan last found this issue.",
+} as const;
+
+export const TERM_HINTS: Readonly<Record<string, string>> = {
+  grade: HINT.grade,
+  [TERMS.cloudSecurityScore.toLowerCase()]: HINT.score,
+  threatscore: HINT.score,
+  score: HINT.score,
+  severity: HINT.severity,
+  status: HINT.status,
+  [TERMS.status.toLowerCase()]: HINT.status,
+  priority: HINT.priority,
+  "impacted resources": HINT.affected,
+  "affected items": HINT.affected,
+  affected: HINT.affected,
+  "finding groups": HINT.issueTypes,
+  [TERMS.issueTypes.toLowerCase()]: HINT.issueTypes,
+  owner: HINT.owner,
+  due: HINT.due,
+  [TERMS.newOrChanged.toLowerCase()]: HINT.newOrChanged,
+  delta: HINT.newOrChanged,
+  [TERMS.hidden.toLowerCase()]: HINT.hidden,
+  muted: HINT.hidden,
+  "last seen": HINT.lastSeen,
+};
+
+/** Hint for a label, or undefined when the label needs none. */
+export const termHint = (label: string): string | undefined =>
+  TERM_HINTS[label.trim().toLowerCase()];

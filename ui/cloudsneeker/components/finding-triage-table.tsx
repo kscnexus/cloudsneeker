@@ -26,6 +26,7 @@ import { Button } from "@/components/shadcn";
 import { cn } from "@/lib/utils";
 
 import { FindingTriageStatusBadge } from "./finding-triage-status-badge";
+import { TermHint } from "./term-hint";
 
 interface FindingTriageTableProps {
   triages: FindingTriageResource[];
@@ -100,7 +101,10 @@ export const FindingTriageTable = ({
               scope="col"
               className={TABLE_HEADER_CELL_CLASS}
             >
-              {header}
+              <span className="inline-flex items-center gap-1">
+                {header}
+                {header ? <TermHint label={header} /> : null}
+              </span>
             </th>
           ))}
         </tr>

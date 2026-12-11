@@ -37,6 +37,7 @@ import { gradeTone } from "./risk-overview-panel";
 import { SectionCard } from "./section-card";
 import { StandardSeverityBadge } from "./standard/standard-severity-badge";
 import { StatTile } from "./stat-tile";
+import { TermHint } from "./term-hint";
 
 const tourId = (target: string) => `${homeTour.id}-${target}`;
 
@@ -163,7 +164,11 @@ export const HomeTodaySSR = async () => {
           className="text-text-neutral-primary text-base"
           data-tour-id={tourId(HOME_TOUR_TARGETS.GRADE)}
         >
-          {grade ? <strong>{grade}</strong> : null}{" "}
+          {grade ? (
+            <>
+              <strong>{grade}</strong> <TermHint label="Grade" />
+            </>
+          ) : null}{" "}
           {fixFirstSentence(fixFirst.length)}
         </p>
         <p className="text-text-neutral-secondary text-sm">{scanText}</p>

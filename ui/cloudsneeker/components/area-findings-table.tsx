@@ -70,6 +70,7 @@ import { FindingTriageStatusBadge } from "./finding-triage-status-badge";
 import { MuteFindingsButton } from "./mute-findings-button";
 import { RiskAcceptanceFields } from "./risk-acceptance-fields";
 import { RiskPriorityBadge } from "./risk-priority-badge";
+import { TermHint } from "./term-hint";
 
 interface AreaFindingsTableProps {
   config: AreaConfig;
@@ -355,7 +356,10 @@ export const AreaFindingsTable = ({
                   scope="col"
                   className={TABLE_HEADER_CELL_CLASS}
                 >
-                  {column}
+                  <span className="inline-flex items-center gap-1">
+                    {column}
+                    <TermHint label={column} />
+                  </span>
                 </th>
               ))}
             </tr>

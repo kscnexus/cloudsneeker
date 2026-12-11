@@ -25,6 +25,7 @@ import { RiskOverviewRefreshButton } from "./risk-overview-refresh-button";
 import { SectionCard } from "./section-card";
 import { SeverityBreakdown } from "./severity-breakdown";
 import { STAT_TILE_TONE, StatTile, type StatTileTone } from "./stat-tile";
+import { TermHint } from "./term-hint";
 
 export const RISK_OVERVIEW_TITLE = "Risk overview";
 
@@ -190,7 +191,14 @@ export const RiskOverviewPanel = ({
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-center">
         <div className="flex items-center gap-4">
-          <ReportScoreRing score={model.score} grade={model.grade} size={128} />
+          <div className="flex items-start gap-1">
+            <ReportScoreRing
+              score={model.score}
+              grade={model.grade}
+              size={128}
+            />
+            <TermHint label="Score" />
+          </div>
           <div className="flex max-w-xs flex-col gap-1">
             <span className="text-text-neutral-primary text-3xl font-semibold tabular-nums">
               {model.openIssues.toLocaleString("en-US")}

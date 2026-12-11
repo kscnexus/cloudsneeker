@@ -224,3 +224,14 @@ This deployment runs the original assistant (`components/lighthouse-v1/chat.tsx`
 - No alerts: unchanged. It already says "No alerts yet" and links to Issues, where alerts are created.
 - Attack paths before the first scan: unchanged. It already says a scan is needed and links to scans.
 - The code and policy issue lists already had their own empty states.
+
+## T25. ⓘ tooltips
+
+- Hint copy lives in the terms file (`TERM_HINTS`, `termHint()` in `cloudsneeker/terms.ts`). It covers grade, score, severity, status, priority, affected items, issue types, owner, due, new or changed, hidden, and last seen. Old upstream labels ("Impacted Resources", "Finding Groups", "Muted") map to the same text.
+- `TermHint` shows an ⓘ button with the hint on hover or focus, and renders nothing for labels without a hint.
+- Placed on:
+  - every upstream table column header, through one hook in the shared `DataTableColumnHeader`;
+  - the column headers of the code/policy issue tables and the status (triage) table;
+  - the grade on Home and the score ring in the risk overview.
+- Not covered yet: scores and terms inside upstream page bodies (for example the compliance cards). They have no shared component to hook, so each would need its own hook.
+- Tests: 2 hint tests. Table, findings, providers, scans, resources and compliance suites pass. The launch-scan and provider-wizard suites time out when run in parallel with the rest, and all 35 pass on their own.
