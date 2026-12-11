@@ -2,6 +2,7 @@
 
 import { RefreshCw } from "lucide-react";
 
+import { ISSUE_ACTION_HINT } from "@/cloudsneeker/lib/issue-actions"; // cloudsneeker-hook
 import { ActionDropdownItem } from "@/components/shadcn/dropdown";
 import { usePartialScanTarget } from "@/hooks/use-partial-scan-target";
 import { usePartialScanStore } from "@/store";
@@ -26,6 +27,7 @@ export const RecheckResourceActionItem = ({
     <ActionDropdownItem
       icon={<RefreshCw className="size-5" />}
       label={RECHECK_RESOURCE_LABEL}
+      description={ISSUE_ACTION_HINT.recheck} // cloudsneeker-hook
       aria-label={RECHECK_RESOURCE_LABEL}
       onSelect={() => openPartialScan(resolvedTarget)}
     />

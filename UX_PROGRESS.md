@@ -90,3 +90,10 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - Ask AI opens the assistant with the issue title and resource as the question.
 - The old Hide buttons in those pages moved into the bar, so each action appears once. The Application Security status card keeps its note box.
 - Not added here: Send to Jira. The Jira integration only takes cloud issue IDs, and cloud issues keep the upstream drawer, which already has Send to Jira.
+
+## T12. Explain actions (partly blocked)
+
+- The Issues row menu items now carry a one-line description: Hide ("Still scanned, but left out of scores and lists."), Send to Jira, Re-check resource (hook lines using the existing `description` prop). The sticky action bar's controls carry the same lines as tooltips.
+- The Hide dialog in Cloudsneeker screens says "Still scanned, but left out of scores and lists. Hidden for good; it does not come back on its own." and uses Hide wording throughout.
+- Blocked: the 30 days / until it changes choices. Hide (mute) rules have no expiry field, and deleting a rule keeps its issues hidden. Needs an API change.
+- Not changed: the upstream hide dialog on the cloud Issues page keeps its own text (the build rename turns "Mute" into "Hide" there).

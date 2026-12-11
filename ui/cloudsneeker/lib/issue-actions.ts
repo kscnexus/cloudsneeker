@@ -15,9 +15,10 @@ export const needsReason = (status: FindingTriageStatus): boolean =>
 export const ISSUE_ACTION_HINT = {
   assign: "Who is fixing it. Shown in the Owner column.",
   status: "Where the fix stands, for your team and reports.",
-  hide: "Still scanned, but left out of scores, lists and alerts.",
+  hide: "Still scanned, but left out of scores and lists.",
   jira: "Opens a Jira ticket with the issue details.",
   askAi: "Explains the issue and the fix for your setup.",
+  recheck: "Checks just this resource again, to confirm a fix.",
 } as const;
 
 export interface AssignableUser {

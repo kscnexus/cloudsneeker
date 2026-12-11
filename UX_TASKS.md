@@ -32,7 +32,8 @@ Source: hands-on UX review of https://cloudsneeker.vercel.app (Dec 9–10, 2026)
 
 - [x] T10. One issue page used everywhere. Full width (or a wide overlay that doesn't squeeze the table). Order: Headline (problem title, severity, affected count) → Why it matters → How to fix (open by default, with copyable snippet) → Affected items (short names, search, CSV) → Evidence (collapsed, as a list of file · line · type) → Context (labelled framework chips, first/last seen). Overview, search, alerts and AI all link here.
 - [x] T11. Sticky action bar. Assign to… · Set status · Hide… · Send to Jira · Ask AI about this. "Not a problem" and "Accepted risk" take one click plus a reason.
-- [ ] T12. Explain actions. Each menu item gets a one-line description. The Hide dialog says: "Still scanned, but left out of scores and lists. Hide for 30 days / until it changes / forever."
+- [!] T12. Explain actions. Each menu item gets a one-line description. The Hide dialog says: "Still scanned, but left out of scores and lists. Hide for 30 days / until it changes / forever."
+  - Blocked in part: "Hide for 30 days / until it changes" needs an expiry on hide (mute) rules, which the API does not store. Hide is forever, and the dialog says so.
 - [ ] T13. Owner and due date fields on issues, shown as columns on the Issues and Status views.
 
 ## Phase 4: Home page, filters, search
