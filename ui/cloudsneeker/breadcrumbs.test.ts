@@ -44,3 +44,9 @@ describe("isBreadcrumbPathLinkable", () => {
     expect(isBreadcrumbPathLinkable("/providers")).toBe(true);
   });
 });
+
+describe("breadcrumbSegmentLabel for findings", () => {
+  it("reads the findings segment as Issues", () => {
+    expect(breadcrumbSegmentLabel("findings", "Findings")).toBe("Issues");
+  });
+});

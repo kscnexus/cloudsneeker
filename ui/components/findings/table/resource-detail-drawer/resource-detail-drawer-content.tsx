@@ -24,6 +24,7 @@ import {
   requestPanelChatMessage,
   requestPanelSkillLaunch,
 } from "@/app/(prowler)/lighthouse/_lib/panel-chat-store";
+import { issueListTitle } from "@/cloudsneeker/lib/problem-title"; // cloudsneeker-hook
 import { JiraDispatchActionItem } from "@/components/findings/jira-dispatch-action-item";
 import { MarkdownContainer } from "@/components/findings/markdown-container";
 import { MuteFindingsModal } from "@/components/findings/mute-findings-modal";
@@ -557,7 +558,13 @@ export function ResourceDetailDrawerContent({
         {showCheckMetaContent ? (
           <>
             <h2 className="text-text-neutral-primary line-clamp-2 text-lg leading-tight font-medium">
-              {checkMeta.checkTitle}
+              {/* cloudsneeker-hook: the problem, as in the issue list */}
+              {issueListTitle(
+                checkMeta.checkTitle,
+                checkMeta.checkId,
+                findingStatus,
+                findingIsMuted,
+              )}
             </h2>
 
             {checkMeta.complianceFrameworks.length > 0 && (
@@ -1588,7 +1595,13 @@ function OtherFindingRow({
         </TableCell>
         <TableCell>
           <p className="text-text-neutral-primary max-w-[300px] truncate text-sm">
-            {finding.checkTitle}
+            {/* cloudsneeker-hook: the problem, as in the issue list */}
+            {issueListTitle(
+              finding.checkTitle,
+              finding.checkId,
+              finding.status,
+              isMuted,
+            )}
           </p>
         </TableCell>
         <TableCell>

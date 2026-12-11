@@ -1,5 +1,6 @@
 import { BRAND } from "./brand";
 import { PRODUCT_ROUTE } from "./routes";
+import { TERMS } from "./terms";
 
 const UUID_SEGMENT =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -12,6 +13,8 @@ const PRODUCT_SEGMENT_LABELS: Record<string, string> = {
   [PRODUCT_ROUTE.CLOUD_SECURITY.slice(1)]: BRAND.cloudSecurityName,
   [PRODUCT_ROUTE.APPLICATION_SECURITY.slice(1)]: BRAND.appSecurityName,
   [PRODUCT_ROUTE.GOVERNANCE.slice(1)]: BRAND.governanceName,
+  // URLs keep "findings"; the product word is "Issues" (T1).
+  findings: TERMS.issues,
 };
 
 /**

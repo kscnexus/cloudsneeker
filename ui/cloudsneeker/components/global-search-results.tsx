@@ -5,6 +5,14 @@ import { SearchEmptyActions } from "@/cloudsneeker/components/search-empty-actio
 import { SectionCard } from "@/cloudsneeker/components/section-card";
 import { StandardSeverityBadge } from "@/cloudsneeker/components/standard/standard-severity-badge";
 import type { SearchGroupItem } from "@/cloudsneeker/lib/global-search";
+import { humanizeCheckId } from "@/cloudsneeker/lib/readable-id";
+
+// Some scans store the check ID as the title ("S3_bucket_public_access").
+// Underscores only: hyphenated values include CVE and GHSA IDs.
+export const readableTitle = (title: string): string =>
+  /^[A-Za-z0-9]+(_[A-Za-z0-9]+)+$/.test(title)
+    ? humanizeCheckId(title.toLowerCase())
+    : title;
 
 interface GlobalSearchResultsProps {
   query: string;
@@ -68,7 +76,7 @@ export const GlobalSearchResults = ({
                     href={hit.href}
                     className="text-text-neutral-primary truncate text-sm font-medium hover:underline"
                   >
-                    {hit.title}
+                    {readableTitle(hit.title)}
                   </Link>
                   {hit.subtitle ? (
                     <span className="text-text-neutral-secondary truncate text-xs">

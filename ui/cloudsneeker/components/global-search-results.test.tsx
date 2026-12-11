@@ -2,8 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { SearchGroupItem } from "@/cloudsneeker/lib/global-search";
+import { humanizeCheckId } from "@/cloudsneeker/lib/readable-id";
 
-import { GlobalSearchResults } from "./global-search-results";
+import { readableTitle, GlobalSearchResults } from "./global-search-results";
 
 const group = (overrides: Partial<SearchGroupItem>): SearchGroupItem => ({
   kind: "governance_policies",
@@ -67,5 +68,15 @@ describe("GlobalSearchResults", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Search failed. Server error",
     );
+  });
+});
+
+describe("readableTitle", () => {
+  it("turns a stored check ID into words and keeps other titles", () => {
+    expect(readableTitle("S3_bucket_policy_public_write_access")).toBe(
+      humanizeCheckId("s3_bucket_policy_public_write_access"),
+    );
+    expect(readableTitle("CVE-2024-1234")).toBe("CVE-2024-1234");
+    expect(readableTitle("Bucket is public")).toBe("Bucket is public");
   });
 });
