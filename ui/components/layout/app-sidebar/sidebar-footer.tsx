@@ -22,7 +22,6 @@ export function SidebarFooter({
   const openCloudUpgrade = useCloudUpgradeStore(
     (state) => state.openCloudUpgrade,
   );
-  const version = process.env.NEXT_PUBLIC_PROWLER_RELEASE_VERSION;
 
   return (
     <div className="shrink-0 px-3 pb-4">
@@ -57,7 +56,7 @@ export function SidebarFooter({
             <span className="truncate">Service status</span>
           </Link>
         )}
-        <span className="ml-auto font-mono">{version}</span>
+        {/* cloudsneeker-hook: build version moved to Profile > About */}
       </div>
     </div>
   );

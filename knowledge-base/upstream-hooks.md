@@ -292,6 +292,9 @@ Added on the `ux-simplification` branch (tasks in `UX_TASKS.md`, log in `UX_PROG
 | `ui/components/layout/nav-bar/navbar-client.tsx` | `GlobalSearchBox` (lg and up) plus `GlobalSearchLink` (below lg) | Live search and Ctrl/Cmd+K (T16); search button on small screens (T18). |
 | `ui/components/lighthouse-v1/chat.tsx` | `useAskAiSuggestions`, `friendlyChatError` (question stays in the thread), `AskAiRetryButton`, `friendlyModelName`; upstream `SUGGESTED_ACTIONS` renamed `_SUGGESTED_ACTIONS` | T17. |
 | `ui/app/api/lighthouse/analyst/route.ts` | `export const maxDuration = 300` | T17; long answers hit the default function limit. |
+| `ui/components/layout/nav-bar/navbar.tsx` | `<AttentionBell />` in place of `<FeedsServer limit={15} />` | T19; bell lists new critical issues, failed scans and alerts that notify no one. |
+| `ui/components/layout/app-sidebar/sidebar-footer.tsx` | Build version `<span>` and its `version` const removed | T19; version shows on Profile › About. `app-sidebar-content.test.tsx` asserts it is gone. |
+| `ui/app/(prowler)/profile/page.tsx` | `<WhatsNewCard />` and `<AboutCard />` after `PlanSummaryCard` | T19; product news and build version. |
 
 ## Adding a Hook
 

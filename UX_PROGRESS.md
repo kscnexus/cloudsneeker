@@ -153,3 +153,14 @@ This deployment runs the original assistant (`components/lighthouse-v1/chat.tsx`
 - Old URLs: every page keeps its URL, so no redirects were needed; nothing was removed.
 - Not done: an "All" chip (there is no list that mixes cloud, code and policy issues; search covers all three), and Running · History · Schedules · Import tabs on one Scans page. The scan pages are grouped under Scans in the sidebar instead.
 - The E2E sidebar tests in `ui/tests/` were not run (no local stack).
+
+## T19. Bell = attention only
+
+- The top-bar bell (`cloudsneeker/components/attention-bell.tsx`, logic in `cloudsneeker/lib/attention.ts`) lists only:
+  - new critical issues (latest scan, open, not hidden), linking to that filtered list;
+  - scans that failed in the last 7 days;
+  - enabled alerts with no email or Slack destination.
+- The badge shows how many items there are. With none, the bell reads "Nothing needs attention right now."
+- Product news moved to Profile › What's new (the same feed, plus a link to Release notes). The build version moved from the sidebar footer to Profile › About.
+- Note: the news feed shows whatever `RSS_FEED_SOURCES` points at. The local `.env` points at upstream releases, so leave it unset on the deployed site.
+- Not verified against live data. Failed scans are read from the newest 50 cloud scans; code and policy scans are not counted yet.
