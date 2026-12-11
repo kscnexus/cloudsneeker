@@ -39,7 +39,7 @@ Source: hands-on UX review of https://cloudsneeker.vercel.app (Dec 9–10, 2026)
 
 ## Phase 4: Home page, filters, search
 
-- [ ] T14. Home = "What to do today". Top to bottom:
+- [x] T14. Home = "What to do today". Top to bottom:
   - One sentence with the grade ("F (38/100). Fixing these 3 issues could raise you to D."), plus last/next scan.
   - "Fix these first": 3–5 cards with a See how to fix button and an Assign button.
   - "Since your last visit": new criticals, fixed, failed scans.

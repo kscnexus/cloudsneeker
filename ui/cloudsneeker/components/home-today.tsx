@@ -1,0 +1,233 @@
+import { cookies } from "next/headers";
+import Link from "next/link";
+import { Suspense } from "react";
+
+import { listFindingTriages } from "@/cloudsneeker/actions/finding-triage";
+import { areaTriagePageHref } from "@/cloudsneeker/lib/area-findings";
+import {
+  loadCloudScans,
+  loadCriticalFindings,
+} from "@/cloudsneeker/lib/dashboard-data";
+import {
+  isListResponse,
+  openFindingsHref,
+  responseList,
+} from "@/cloudsneeker/lib/findings-links";
+import { formatShortRelative, plural } from "@/cloudsneeker/lib/format";
+import {
+  countSince,
+  FIX_FIRST_LIMIT,
+  fixFirstSentence,
+  gradeSentence,
+  LAST_VISIT_COOKIE,
+  parseLastVisit,
+  sinceLabel,
+} from "@/cloudsneeker/lib/home-today";
+import { FINDING_AREA } from "@/cloudsneeker/types/area-findings";
+import type { FindingTriageResource } from "@/cloudsneeker/types/finding-triage";
+import { Button } from "@/components/shadcn";
+import { Skeleton } from "@/components/shadcn/skeleton/skeleton";
+
+import { LastVisitMarker } from "./last-visit-marker";
+import { loadRiskOverview } from "./risk-overview";
+import { gradeTone } from "./risk-overview-panel";
+import { SectionCard } from "./section-card";
+import { StandardSeverityBadge } from "./standard/standard-severity-badge";
+import { StatTile } from "./stat-tile";
+
+/** Items read per list for "Since your last visit"; more shows as "N+". */
+const SINCE_LIMIT = 50;
+
+export const HomeTodaySSR = async () => {
+  const [
+    { model },
+    scans,
+    cloudCritical,
+    appCritical,
+    fixedResponse,
+    cookieStore,
+  ] = await Promise.all([
+    loadRiskOverview(),
+    loadCloudScans(SINCE_LIMIT),
+    loadCriticalFindings(FINDING_AREA.CLOUD, SINCE_LIMIT),
+    loadCriticalFindings(FINDING_AREA.APPLICATION_SECURITY, SINCE_LIMIT),
+    listFindingTriages({
+      "filter[status]": "resolved",
+      sort: "-status_changed_at",
+      "page[size]": String(SINCE_LIMIT),
+    }),
+    cookies(),
+  ]);
+  const since = parseLastVisit(cookieStore.get(LAST_VISIT_COOKIE)?.value);
+  const now = Date.now();
+
+  const lastScan = (scans ?? []).find(
+    (scan) => scan.attributes.state === "completed",
+  );
+  const nextScan = (scans ?? [])
+    .filter(
+      (scan) =>
+        scan.attributes.state === "scheduled" &&
+        scan.attributes.scheduled_at &&
+        new Date(scan.attributes.scheduled_at).getTime() > now,
+    )
+    .sort((a, b) =>
+      String(a.attributes.scheduled_at).localeCompare(
+        String(b.attributes.scheduled_at),
+      ),
+    )[0];
+
+  const critical = [...(cloudCritical ?? []), ...(appCritical ?? [])];
+  const fixed = isListResponse(fixedResponse)
+    ? responseList<FindingTriageResource>(fixedResponse)
+    : [];
+  const failedScans = (scans ?? []).filter(
+    (scan) => scan.attributes.state === "failed",
+  );
+  const sinceItems = [
+    {
+      label: sinceLabel(
+        countSince(critical, (item) => item.attributes.first_seen_at, since),
+        "new critical issue",
+        "new critical issues",
+        critical.length >= SINCE_LIMIT,
+      ),
+      href: openFindingsHref({ "filter[severity__in]": "critical" }),
+    },
+    {
+      label: sinceLabel(
+        countSince(fixed, (item) => item.attributes.status_changed_at, since),
+        "fixed issue",
+        "fixed issues",
+        fixed.length >= SINCE_LIMIT,
+      ),
+      href: areaTriagePageHref(FINDING_AREA.CLOUD, "resolved"),
+    },
+    {
+      label: sinceLabel(
+        countSince(
+          failedScans,
+          (scan) => scan.attributes.completed_at ?? scan.attributes.inserted_at,
+          since,
+        ),
+        "failed scan",
+        "failed scans",
+        false,
+      ),
+      href: "/scans",
+    },
+  ];
+
+  const fixFirst = (model?.topRisks ?? []).slice(0, FIX_FIRST_LIMIT);
+  const grade = model ? gradeSentence(model.grade, model.score) : null;
+  const scanText = [
+    lastScan?.attributes.completed_at
+      ? `Last scan finished ${formatShortRelative(lastScan.attributes.completed_at)}.`
+      : "No finished scan yet.",
+    nextScan?.attributes.scheduled_at
+      ? `Next scan ${formatShortRelative(nextScan.attributes.scheduled_at)}.`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <LastVisitMarker />
+      <SectionCard title="What to do today">
+        <p className="text-text-neutral-primary text-base">
+          {grade ? <strong>{grade}</strong> : null}{" "}
+          {fixFirstSentence(fixFirst.length)}
+        </p>
+        <p className="text-text-neutral-secondary text-sm">{scanText}</p>
+      </SectionCard>
+
+      {fixFirst.length > 0 ? (
+        <SectionCard
+          title="Fix these first"
+          description="The open issues that carry the most risk in your latest report."
+        >
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {fixFirst.map((risk) => (
+              <li
+                key={risk.checkId}
+                className="border-border-neutral-secondary flex flex-col gap-2 rounded-lg border p-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-text-neutral-primary text-sm font-medium">
+                    {risk.title}
+                  </span>
+                  <StandardSeverityBadge severity={risk.severity} />
+                </div>
+                {risk.resources !== null ? (
+                  <span className="text-text-neutral-secondary text-xs">
+                    {plural(risk.resources, "affected item", "affected items")}
+                  </span>
+                ) : null}
+                <div className="mt-auto">
+                  <Button asChild size="xs">
+                    <Link href={risk.href}>See how to fix</Link>
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+      ) : null}
+
+      <SectionCard
+        title="Since your last visit"
+        description={
+          since
+            ? `Changes after ${formatShortRelative(since)}.`
+            : "Your first visit here: recent changes."
+        }
+      >
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          {sinceItems.map((item) => (
+            <li key={item.href}>
+              <Link className="underline underline-offset-2" href={item.href}>
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </SectionCard>
+
+      {model && model.domains.some((domain) => domain.hasData) ? (
+        <ul
+          aria-label="Areas"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        >
+          {model.domains
+            .filter((domain) => domain.hasData)
+            .map((domain) => (
+              <li key={domain.domain} className="min-w-0">
+                <StatTile
+                  label={domain.label}
+                  value={domain.grade || "—"}
+                  tone={gradeTone(domain.score)}
+                  hint={plural(domain.openIssues, "open issue", "open issues")}
+                  href={domain.href}
+                />
+              </li>
+            ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+};
+
+const HomeTodaySkeleton = () => (
+  <div className="flex flex-col gap-6">
+    <Skeleton className="h-24 rounded-xl" />
+    <Skeleton className="h-48 rounded-xl" />
+  </div>
+);
+
+/** Home's first screen: what to fix today and what changed. */
+export const HomeToday = () => (
+  <Suspense fallback={<HomeTodaySkeleton />}>
+    <HomeTodaySSR />
+  </Suspense>
+);

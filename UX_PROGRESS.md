@@ -104,3 +104,14 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - Due: the area Issues tables have a Due column filled from the remediation deadline the API already computes for Application Security issues (red with "overdue" when past it). Other issues show "—".
 - Blocked: a due date that people set themselves. The status record has no due date field; adding one needs a migration, which these tasks may not run. Marked `[!]`.
 - Not covered: cloud issues on the upstream Issues table.
+
+## T14. Home = "What to do today"
+
+- `cloudsneeker/components/home-today.tsx` is Home's first screen, top to bottom:
+  - "What to do today": the grade sentence from the latest report ("Your grade is F (38/100).") plus "Start with these N issues: they carry the most risk.", then last finished scan and next scheduled scan.
+  - "Fix these first": up to 5 cards from the report's top risks, each with severity, affected items and See how to fix.
+  - "Since your last visit": new critical issues, fixed issues and failed scans after the previous Home visit (kept in a cookie), each linking to its list. The API filters dates by day only, so the counts compare times on the latest 50 items of each list and show "50+" past that.
+  - Area tiles with each area's grade and open issues, linking to the area.
+- The previous Home content (risk overview, figures, area cards, needs attention, activity) sits behind a "More detail" toggle, so on the first screen each number appears once.
+- Not done, by the rules: "Fixing these could raise you to D" needs the score formula to predict the new grade, and the task rules forbid touching scoring. The sentence says to start with these issues instead.
+- Not done: an Assign button on the cards (the report's top risks are checks, not single issues; assigning happens on the issue page, T11), and per-area trend (the report gives one overall trend).

@@ -13,7 +13,7 @@ import { type ReactNode, Suspense } from "react";
 import { OverviewBanner } from "@/app/(prowler)/_overview/_components/overview-banner";
 import { OVERVIEW_BANNER_VARIANT } from "@/app/(prowler)/_overview/_lib/overview-banner";
 import { ActivityList } from "@/cloudsneeker/components/dashboard/activity-list";
-import { PageHeader } from "@/cloudsneeker/components/page-header";
+import { HomeToday } from "@/cloudsneeker/components/home-today";
 import { RiskOverview } from "@/cloudsneeker/components/risk-overview";
 import { SectionCard } from "@/cloudsneeker/components/section-card";
 import { SeverityBreakdown } from "@/cloudsneeker/components/severity-breakdown";
@@ -496,16 +496,24 @@ const ExecutiveOverviewSkeleton = () => (
 export const ExecutiveOverview = () => (
   <ContentLayout title="Overview" icon={<SquareChartGantt />}>
     <AppSidebarModeSync mode={APP_SIDEBAR_MODE.BROWSE} />
-    <PageHeader description="Security posture across cloud accounts, applications and governance. Open an area's dashboard for the detail." />
-    <RiskOverview />
-    <Suspense fallback={<ExecutiveOverviewSkeleton />}>
-      <ExecutiveOverviewSSR />
-    </Suspense>
-    <div className="mt-6">
-      <OverviewBanner
-        variant={OVERVIEW_BANNER_VARIANT.AGENTS}
-        href={LIGHTHOUSE_ROUTE.CHAT}
-      />
-    </div>
+    <HomeToday />
+    {/* T14: the full figures stay one click away, so each number shows once. */}
+    <details className="group mt-6">
+      <summary className="text-text-neutral-secondary hover:text-text-neutral-primary cursor-pointer text-sm font-medium">
+        More detail
+      </summary>
+      <div className="mt-4">
+        <RiskOverview />
+        <Suspense fallback={<ExecutiveOverviewSkeleton />}>
+          <ExecutiveOverviewSSR />
+        </Suspense>
+        <div className="mt-6">
+          <OverviewBanner
+            variant={OVERVIEW_BANNER_VARIANT.AGENTS}
+            href={LIGHTHOUSE_ROUTE.CHAT}
+          />
+        </div>
+      </div>
+    </details>
   </ContentLayout>
 );

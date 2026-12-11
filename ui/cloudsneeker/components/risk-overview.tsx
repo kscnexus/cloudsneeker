@@ -11,6 +11,7 @@ import {
   hasNewerActiveRun,
   latestCompletedRun,
   reportPayloadFrom,
+  type RiskOverviewModel,
 } from "@/cloudsneeker/lib/risk-overview";
 import {
   REPORT_TYPE_ID,
@@ -27,7 +28,12 @@ const RiskOverviewSkeleton = () => (
   <Skeleton className="h-[420px] w-full rounded-xl" />
 );
 
-const RiskOverviewSSR = async () => {
+/** Latest executive report as the risk model, and whether a newer run is
+ * still in progress. `model` is null when there is no finished report. */
+export const loadRiskOverview = async (): Promise<{
+  model: RiskOverviewModel | null;
+  refreshing: boolean;
+}> => {
   const runsResponse = await listReportRuns({
     "filter[report_type]": REPORT_TYPE_ID.EXECUTIVE,
     sort: "-inserted_at",
@@ -36,18 +42,17 @@ const RiskOverviewSSR = async () => {
   const runs = responseList<ReportRunResource>(runsResponse);
   const latest = latestCompletedRun(runs);
   const refreshing = hasNewerActiveRun(runs, latest);
-
-  if (!latest) {
-    return <RiskOverviewPanel model={null} refreshing={refreshing} />;
-  }
-
+  if (!latest) return { model: null, refreshing };
   const report = reportPayloadFrom(await getReportRunData(latest.id));
-  return (
-    <RiskOverviewPanel
-      model={report ? buildRiskOverview(report, latest.id) : null}
-      refreshing={refreshing}
-    />
-  );
+  return {
+    model: report ? buildRiskOverview(report, latest.id) : null,
+    refreshing,
+  };
+};
+
+const RiskOverviewSSR = async () => {
+  const { model, refreshing } = await loadRiskOverview();
+  return <RiskOverviewPanel model={model} refreshing={refreshing} />;
 };
 
 /**

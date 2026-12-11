@@ -38,7 +38,7 @@ interface RiskOverviewPanelProps {
   refreshing?: boolean;
 }
 
-const gradeTone = (score: number | null): StatTileTone => {
+export const gradeTone = (score: number | null): StatTileTone => {
   if (score === null) return STAT_TILE_TONE.NEUTRAL;
   if (score >= 80) return STAT_TILE_TONE.SUCCESS;
   if (score >= 60) return STAT_TILE_TONE.WARNING;
