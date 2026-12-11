@@ -115,3 +115,10 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - The previous Home content (risk overview, figures, area cards, needs attention, activity) sits behind a "More detail" toggle, so on the first screen each number appears once.
 - Not done, by the rules: "Fixing these could raise you to D" needs the score formula to predict the new grade, and the task rules forbid touching scoring. The sentence says to start with these issues instead.
 - Not done: an Assign button on the cards (the report's top risks are checks, not single issues; assigning happens on the issue page, T11), and per-area trend (the report gives one overall trend).
+
+## T15. Quick filters, All filters panel, saved views (partly blocked)
+
+- `cloudsneeker/components/issue-quick-filters.tsx` above the cloud Issues table: chips Critical · High · New · Internet-facing. They toggle the same URL filters the full filter set uses, so they combine with it and survive reloads and links.
+- All filters: the full upstream filter set moved into a side panel behind an "All filters (n)" button, n being the filters you set. One hook in `app/(prowler)/findings/page.tsx` wraps the existing filters.
+- Saved views: "Save view" stores the current filters under a name (in this browser, up to 10); they show as links under the chips, each with delete.
+- Blocked: "Assigned to me" (no owner filter on the cloud issue-type API) and "New this week" (no first-seen date filter; "New" means first found in the latest scan). Saved views are per browser; sharing them across devices needs an API.
