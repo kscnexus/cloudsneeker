@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { ReadableId } from "@/cloudsneeker/components/readable-id";
 import { AREA_CONFIG, areaFindingHref } from "@/cloudsneeker/lib/area-findings";
+import { ownerName } from "@/cloudsneeker/lib/issue-actions";
 import { humanizeCheckId } from "@/cloudsneeker/lib/readable-id";
 import { formatReportDate } from "@/cloudsneeker/lib/report-view";
 import { daysUntil } from "@/cloudsneeker/lib/risk-acceptance";
@@ -30,9 +31,18 @@ interface FindingTriageTableProps {
   triages: FindingTriageResource[];
   /** Product area; links go to that area's findings. */
   area?: FindingArea;
+  /** User ID to name, for the Owner column. */
+  owners?: Record<string, string>;
 }
 
-const HEADERS = ["Status", "Finding", "Latest note", "Updated", ""] as const;
+const HEADERS = [
+  "Status",
+  "Finding",
+  "Latest note",
+  "Owner",
+  "Updated",
+  "",
+] as const;
 
 /** Expiry, approver and reason of an accepted risk, or when one expired. */
 export const RiskAcceptanceSummary = ({
@@ -78,6 +88,7 @@ export const RiskAcceptanceSummary = ({
 export const FindingTriageTable = ({
   triages,
   area = FINDING_AREA.CLOUD,
+  owners = {},
 }: FindingTriageTableProps) => (
   <div className={TABLE_FRAME_CLASS}>
     <table className={TABLE_CLASS}>
@@ -135,6 +146,9 @@ export const FindingTriageTable = ({
                     {attributes.triage_notes_count} notes
                   </span>
                 ) : null}
+              </td>
+              <td className="text-text-neutral-secondary px-3 py-2 text-xs whitespace-nowrap">
+                {ownerName(attributes.assignee_id, owners)}
               </td>
               <td className="text-text-neutral-secondary px-3 py-2 text-xs whitespace-nowrap">
                 {formatReportDate(attributes.updated_at)}

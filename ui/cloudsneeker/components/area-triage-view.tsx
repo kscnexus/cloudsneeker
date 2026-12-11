@@ -8,6 +8,7 @@ import {
   areaTriagePageHref,
   areaTriageSearchParams,
 } from "@/cloudsneeker/lib/area-findings";
+import { loadAssignableUsers } from "@/cloudsneeker/lib/assignable-users";
 import {
   parseTriagePage,
   parseTriageStatus,
@@ -125,6 +126,7 @@ const SSRAreaTriageList = async ({
   }
 
   const triages = responseList<FindingTriageResource>(response);
+  const users = await loadAssignableUsers();
   const total = responseCount(response) ?? triages.length;
   const pages = pagesOf(response);
 
@@ -151,7 +153,11 @@ const SSRAreaTriageList = async ({
           }
         />
       ) : (
-        <FindingTriageTable triages={triages} area={area} />
+        <FindingTriageTable
+          triages={triages}
+          area={area}
+          owners={Object.fromEntries(users.map((user) => [user.id, user.name]))}
+        />
       )}
       <PageNav
         page={page}

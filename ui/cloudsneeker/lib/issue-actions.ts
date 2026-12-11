@@ -31,3 +31,10 @@ export const askAiHref = (title: string, where: string): string =>
   `/lighthouse?${new URLSearchParams({
     prompt: `Explain this issue and how to fix it: "${title}"${where ? ` on ${where}` : ""}.`,
   }).toString()}`;
+
+/** Owner column text: the person's name, "Assigned" when the name is not
+ * visible to this role, or "—". */
+export const ownerName = (
+  assigneeId: string | null | undefined,
+  owners: Record<string, string>,
+): string => (assigneeId ? (owners[assigneeId] ?? "Assigned") : "—");

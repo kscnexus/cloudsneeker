@@ -97,3 +97,10 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - The Hide dialog in Cloudsneeker screens says "Still scanned, but left out of scores and lists. Hidden for good; it does not come back on its own." and uses Hide wording throughout.
 - Blocked: the 30 days / until it changes choices. Hide (mute) rules have no expiry field, and deleting a rule keeps its issues hidden. Needs an API change.
 - Not changed: the upstream hide dialog on the cloud Issues page keeps its own text (the build rename turns "Mute" into "Hide" there).
+
+## T13. Owner and due date (partly blocked)
+
+- Owner: the existing `assignee_id` is now set from the issue action bar (T11) and shown as an Owner column on the area Issues tables and the Status view, with the person's name (or "Assigned" when this role cannot list users).
+- Due: the area Issues tables have a Due column filled from the remediation deadline the API already computes for Application Security issues (red with "overdue" when past it). Other issues show "—".
+- Blocked: a due date that people set themselves. The status record has no due date field; adding one needs a migration, which these tasks may not run. Marked `[!]`.
+- Not covered: cloud issues on the upstream Issues table.

@@ -34,7 +34,8 @@ Source: hands-on UX review of https://cloudsneeker.vercel.app (Dec 9–10, 2026)
 - [x] T11. Sticky action bar. Assign to… · Set status · Hide… · Send to Jira · Ask AI about this. "Not a problem" and "Accepted risk" take one click plus a reason.
 - [!] T12. Explain actions. Each menu item gets a one-line description. The Hide dialog says: "Still scanned, but left out of scores and lists. Hide for 30 days / until it changes / forever."
   - Blocked in part: "Hide for 30 days / until it changes" needs an expiry on hide (mute) rules, which the API does not store. Hide is forever, and the dialog says so.
-- [ ] T13. Owner and due date fields on issues, shown as columns on the Issues and Status views.
+- [!] T13. Owner and due date fields on issues, shown as columns on the Issues and Status views.
+  - Blocked in part: owners are done. A due date people can set needs a new database field and migration. The Due column shows the Application Security remediation deadline the API already computes.
 
 ## Phase 4: Home page, filters, search
 

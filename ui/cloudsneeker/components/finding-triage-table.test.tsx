@@ -87,7 +87,8 @@ describe("FindingTriageTable", () => {
       />,
     );
 
-    expect(screen.getByText("—")).toBeInTheDocument();
+    // One dash for the missing note, one for the missing owner.
+    expect(screen.getAllByText("—")).toHaveLength(2);
     expect(screen.queryByText(/notes$/)).not.toBeInTheDocument();
   });
 });

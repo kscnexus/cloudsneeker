@@ -25,12 +25,16 @@ import {
   triageStatusLabel,
 } from "@/cloudsneeker/lib/finding-triage";
 import { formatCount } from "@/cloudsneeker/lib/format";
+import { ownerName } from "@/cloudsneeker/lib/issue-actions";
 import {
   matchingSelectionSize,
   selectionLabel,
 } from "@/cloudsneeker/lib/matching-selection";
 import { humanizeCheckId } from "@/cloudsneeker/lib/readable-id";
-import { formatReportDate } from "@/cloudsneeker/lib/report-view";
+import {
+  formatReportDate,
+  formatReportDay,
+} from "@/cloudsneeker/lib/report-view";
 import {
   defaultRiskAcceptance,
   RISK_ACCEPTED_STATUS,
@@ -75,6 +79,8 @@ interface AreaFindingsTableProps {
   query?: Record<string, string | undefined>;
   /** Findings matching the filters on every page. */
   total?: number;
+  /** User ID to name, for the Owner column. */
+  owners?: Record<string, string>;
 }
 
 const errorOf = (result: unknown): string | null => {
@@ -96,6 +102,7 @@ export const AreaFindingsTable = ({
   canTriage,
   query,
   total = 0,
+  owners = {},
 }: AreaFindingsTableProps) => {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -243,6 +250,8 @@ export const AreaFindingsTable = ({
     ...(config.showCategory ? ["Priority"] : []),
     ...(config.showFix ? ["Fix"] : []),
     "Triage",
+    "Owner",
+    "Due",
     "Last seen",
   ];
 
@@ -466,6 +475,21 @@ export const AreaFindingsTable = ({
                           Until {finding.risk_expires_on}
                         </span>
                       ) : null}
+                    </td>
+                    <td className="text-text-neutral-secondary px-3 py-2 align-top text-xs whitespace-nowrap">
+                      {ownerName(finding.assignee_id, owners)}
+                    </td>
+                    <td
+                      className={cn(
+                        "px-3 py-2 align-top text-xs whitespace-nowrap",
+                        finding.overdue
+                          ? "text-text-error-primary font-medium"
+                          : "text-text-neutral-secondary",
+                      )}
+                    >
+                      {finding.due_at
+                        ? `${formatReportDay(finding.due_at)}${finding.overdue ? " · overdue" : ""}`
+                        : "—"}
                     </td>
                     <td className="text-text-neutral-secondary px-3 py-2 align-top text-xs whitespace-nowrap">
                       {formatReportDate(finding.last_seen_at)}

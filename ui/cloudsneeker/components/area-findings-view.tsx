@@ -20,6 +20,7 @@ import {
   hasLegacyAreaParams,
   parseAreaFilters,
 } from "@/cloudsneeker/lib/area-findings";
+import { loadAssignableUsers } from "@/cloudsneeker/lib/assignable-users";
 import {
   isListResponse,
   responseCount,
@@ -137,9 +138,10 @@ const SSRAreaFindings = async ({
   filters: AreaFindingFilters;
 }) => {
   const config = AREA_CONFIG[area];
-  const [response, session] = await Promise.all([
+  const [response, session, users] = await Promise.all([
     listAreaFindings(areaFindingsSearchParams(area, filters)),
     auth(),
+    loadAssignableUsers(),
   ]);
   const canTriage = Boolean(session?.user?.permissions?.manage_scans);
 
@@ -246,6 +248,9 @@ const SSRAreaFindings = async ({
             canTriage={canTriage}
             query={areaFindingsSearchParams(area, filters)}
             total={total}
+            owners={Object.fromEntries(
+              users.map((user) => [user.id, user.name]),
+            )}
           />
         )}
       </StandardTableCard>
