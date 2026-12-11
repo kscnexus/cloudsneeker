@@ -130,3 +130,13 @@ Task list: [UX_TASKS.md](UX_TASKS.md). Branch: `ux-simplification`.
 - UI (`cloudsneeker/components/global-search-box.tsx`): results show under the top-bar box while typing, 250 ms after the last key, top 3 per group with "See all results". Enter still opens the full page. Ctrl+K / Cmd+K focuses the box from any page, or opens the search page where the box is hidden (small screens).
 - Search page: the "Type at least 2 characters" line is replaced by what search covers.
 - Not changed: accounts, targets, policies and alerts still match the whole query text.
+
+## T17. Ask AI reliability
+
+This deployment runs the original assistant (`components/lighthouse-v1/chat.tsx` and `app/api/lighthouse/analyst/route.ts`, because `UI_CLOUD_ENABLED=false`), so the changes are there, as hook lines:
+- Timeout: the analyst route now allows 300 s (`maxDuration`). The ~80 s "network error" matched the platform's default limit for the route. Not verified on Vercel, and the plan must allow 300 s.
+- Errors: the question now stays in the thread (it used to be pulled back into the input box), the banner shows plain text ("The answer took too long or the connection dropped. Retry to ask again.") and a Retry button resends it.
+- Suggestions come from what is connected (`cloudsneeker/lib/ask-ai.ts`): an AWS-only workspace gets AWS and general questions, no Kubernetes.
+- Model picker shows names ("Claude Sonnet 4.5", "GPT-4o") instead of raw model IDs.
+- Progress steps: the assistant already shows each finished tool step while it works (`chain-of-thought-display.tsx`); unchanged.
+- Not changed: the Cloud edition chat (v2), which this deployment does not use.

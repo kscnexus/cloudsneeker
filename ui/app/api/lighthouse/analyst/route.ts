@@ -24,6 +24,9 @@ import {
 } from "@/lib/lighthouse-v1/workflow";
 import { SentryErrorSource, SentryErrorType } from "@/sentry";
 
+// cloudsneeker-hook: long answers outlived the default limit (~80 s "network error")
+export const maxDuration = 300;
+
 export async function POST(req: Request) {
   try {
     const {
