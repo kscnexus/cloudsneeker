@@ -2,6 +2,12 @@
 
 import { ChevronDownIcon, ExternalLink } from "lucide-react";
 
+import { RoleTemplateUploadSteps } from "@/cloudsneeker/components/role-template-upload-steps"; // cloudsneeker-hook
+import { shouldRenderDocumentationHref } from "@/cloudsneeker/docs-links"; // cloudsneeker-hook
+import {
+  cloudFormationLaunchUrl,
+  downloadRoleTemplateForUpload,
+} from "@/cloudsneeker/lib/aws-role-template"; // cloudsneeker-hook
 import { IdIcon } from "@/components/icons";
 import { Button } from "@/components/shadcn/button/button";
 import { CodeSnippet } from "@/components/shadcn/code-snippet/code-snippet";
@@ -66,17 +72,25 @@ export const CredentialsRoleHelper = ({
 
       <Button size="lg" className="w-fit" asChild>
         <a
-          href={templateLinks.cloudformationQuickLink}
+          href={cloudFormationLaunchUrl(templateLinks.cloudformationQuickLink)} // cloudsneeker-hook
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() =>
-            signalTemplateOpened(ROLE_TEMPLATE_KIND.CLOUDFORMATION_QUICK_CREATE)
-          }
+          onClick={() => {
+            downloadRoleTemplateForUpload(); // cloudsneeker-hook
+            signalTemplateOpened(
+              ROLE_TEMPLATE_KIND.CLOUDFORMATION_QUICK_CREATE,
+            );
+          }}
         >
           Create the IAM role in AWS
           <ExternalLink />
         </a>
       </Button>
+
+      {/* cloudsneeker-hook: upload steps while the template is not on S3 */}
+      <RoleTemplateUploadSteps
+        quickCreateUrl={templateLinks.cloudformationQuickLink}
+      />
 
       <div className="flex items-center gap-2">
         <span className="text-text-neutral-tertiary block text-xs font-medium">
@@ -98,33 +112,42 @@ export const CredentialsRoleHelper = ({
           </Button>
         </CollapsibleTrigger>
         <CollapsibleContent className="flex w-fit flex-col gap-2">
-          {integrationType === "amazon_s3" && (
-            <p className="text-text-neutral-secondary text-sm">
-              Refer to the documentation
-            </p>
+          {integrationType === "amazon_s3" &&
+            shouldRenderDocumentationHref(templateLinks.cloudformation) && ( // cloudsneeker-hook
+              <p className="text-text-neutral-secondary text-sm">
+                Refer to the documentation
+              </p>
+            )}
+          {shouldRenderDocumentationHref(templateLinks.cloudformation) && ( // cloudsneeker-hook
+            <Button variant="link" className="h-auto w-fit min-w-0 p-0" asChild>
+              <a
+                href={templateLinks.cloudformation}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  signalTemplateOpened(
+                    ROLE_TEMPLATE_KIND.CLOUDFORMATION_TEMPLATE,
+                  )
+                }
+              >
+                CloudFormation {integrationType ? "" : "Template"}
+              </a>
+            </Button>
           )}
-          <Button variant="link" className="h-auto w-fit min-w-0 p-0" asChild>
-            <a
-              href={templateLinks.cloudformation}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() =>
-                signalTemplateOpened(ROLE_TEMPLATE_KIND.CLOUDFORMATION_TEMPLATE)
-              }
-            >
-              CloudFormation {integrationType ? "" : "Template"}
-            </a>
-          </Button>
-          <Button variant="link" className="h-auto w-fit min-w-0 p-0" asChild>
-            <a
-              href={templateLinks.terraform}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => signalTemplateOpened(ROLE_TEMPLATE_KIND.TERRAFORM)}
-            >
-              Terraform {integrationType ? "" : "Code"}
-            </a>
-          </Button>
+          {shouldRenderDocumentationHref(templateLinks.terraform) && ( // cloudsneeker-hook
+            <Button variant="link" className="h-auto w-fit min-w-0 p-0" asChild>
+              <a
+                href={templateLinks.terraform}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() =>
+                  signalTemplateOpened(ROLE_TEMPLATE_KIND.TERRAFORM)
+                }
+              >
+                Terraform {integrationType ? "" : "Code"}
+              </a>
+            </Button>
+          )}
         </CollapsibleContent>
       </Collapsible>
     </div>

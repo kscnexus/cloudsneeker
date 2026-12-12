@@ -672,10 +672,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--compliance-dir", type=Path, default=DEFAULT_COMPLIANCE_DIR)
     parser.add_argument("--docs-dir", type=Path, default=DEFAULT_DOCS_DIR)
     parser.add_argument("--repo-root", type=Path, default=REPO_ROOT)
+    parser.add_argument(
+        "--templates-only",
+        action="store_true",
+        help="write only the CloudFormation template (the web app serves it)",
+    )
     args = parser.parse_args(argv)
 
     brand = load_brand()
     docs_dir = args.docs_dir.resolve()
+    if args.templates_only:
+        templates = write_templates(args.repo_root.resolve(), docs_dir, brand)
+        print(f"wrote {len(templates)} template(s) to {args.docs_dir}")
+        return 0
     written = write_docs(args.providers_dir.resolve(), docs_dir, brand)
     compliance_dir = args.compliance_dir.resolve()
     frameworks = (

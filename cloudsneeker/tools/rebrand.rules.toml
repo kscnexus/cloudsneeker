@@ -199,6 +199,24 @@ pattern = '\bProwler\b'
 replacement = "{name}"
 include = ["permissions/templates/**"]
 
+# The template is served to customers (ui/public/templates on the web app), so
+# policy names, StackSet and output identifiers, and the default trusted
+# principal carry the product name too. Logical IDs are renamed together, so
+# their !Ref references stay consistent.
+[[rule]]
+id = "cloudformation-template-identifiers"
+pattern = 'Prowler(?=[A-Z])'
+replacement = "{name}"
+include = ["permissions/templates/cloudformation/**"]
+optional = true
+
+[[rule]]
+id = "cloudformation-template-principal"
+pattern = 'role/prowler\*'
+replacement = "role/{slug}*"
+include = ["permissions/templates/cloudformation/**"]
+optional = true
+
 [[rule]]
 id = "cloudformation-template-urls"
 pattern = '''https://(?:[a-z0-9.-]*prowler\.com|github\.com/prowler-cloud)[^\s"'`)>]*'''

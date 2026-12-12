@@ -33,8 +33,10 @@ class Brand:
     terms_url: str = "https://cloudsneeker.example/terms"
     privacy_url: str = "https://cloudsneeker.example/privacy"
     logo_url: str = "https://docs.cloudsneeker.example/logo/cloudsneeker-mark.png"
+    # Served from the web app (ui/public/templates); keep in step with
+    # ``BRAND.cloudformationTemplateUrl`` in ui/cloudsneeker/brand.ts.
     cloudformation_template_url: str = (
-        "https://docs.cloudsneeker.example/templates/cloudsneeker-scan-role.yml"
+        "https://cloudsneeker.vercel.app/templates/cloudsneeker-scan-role.yml"
     )
     # ``str.format`` template; ``{docs_url}`` and ``{check_id}`` are available.
     check_docs_url_template: str = "{docs_url}/checks/{check_id}"

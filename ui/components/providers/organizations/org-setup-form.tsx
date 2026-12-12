@@ -9,6 +9,11 @@ import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { updateOrganizationName } from "@/actions/organizations/organizations";
+import { RoleTemplateUploadSteps } from "@/cloudsneeker/components/role-template-upload-steps"; // cloudsneeker-hook
+import {
+  cloudFormationLaunchUrl,
+  downloadRoleTemplateForUpload,
+} from "@/cloudsneeker/lib/aws-role-template"; // cloudsneeker-hook
 import { AWSProviderBadge } from "@/components/icons/providers-badge";
 import {
   AWS_ONBOARDING_METHOD,
@@ -533,9 +538,10 @@ export function OrgSetupForm({
                   asChild
                 >
                   <a
-                    href={orgQuickLink}
+                    href={cloudFormationLaunchUrl(orgQuickLink)} // cloudsneeker-hook
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={downloadRoleTemplateForUpload} // cloudsneeker-hook
                   >
                     <ExternalLink className="size-5" />
                     <span>{`Create Stack in ${deploymentAccountLabel}`}</span>
@@ -552,6 +558,10 @@ export function OrgSetupForm({
                   <ExternalLink className="size-5" />
                   <span>{`Create Stack in ${deploymentAccountLabel}`}</span>
                 </Button>
+              )}
+              {/* cloudsneeker-hook: upload steps while the template is not on S3 */}
+              {orgQuickLink && (
+                <RoleTemplateUploadSteps quickCreateUrl={orgQuickLink} />
               )}
               {!isOrgUnitIdValid && (
                 <p className="text-text-error-primary text-xs leading-5">
