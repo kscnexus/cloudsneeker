@@ -1,9 +1,9 @@
 name: 'Cloudsneeker: VM schedule'
 run-name: "VM ${{ inputs.action || 'schedule check' }}"
-# Keeps the Azure backend VM in its running window. Since 2026-12-07 the VM
-# runs from 12:00 to 02:00 India Standard Time and is deallocated overnight,
-# to stretch the Free Trial credit (it ran 24/7 from 2026-11-10). Widen
-# WINDOW_START / WINDOW_END to 0000 / 2400 for 24/7. A deallocated VM bills
+# Keeps the Azure backend VM in its running window. Since 2026-12-12 the VM
+# runs 24/7: the nightly pause (2026-12-07 to 2026-12-12, 12:00 to 02:00 IST)
+# left sign-in down for hours when GitHub started the morning check late. Set
+# WINDOW_START / WINDOW_END to 0630 / 2030 to bring the pause back. A deallocated VM bills
 # only its disk and static IP, and the web app on Vercel shows the API as
 # unreachable while the VM is off.
 #
@@ -55,8 +55,8 @@ jobs:
       ACTION: ${{ inputs.action || 'check' }}
       # Running window in UTC, HHMM, start inclusive, end exclusive.
       # 0630-2030 UTC is 12:00 to 02:00 IST; 0000-2400 keeps it running all day.
-      WINDOW_START: '0630'
-      WINDOW_END: '2030'
+      WINDOW_START: '0000'
+      WINDOW_END: '2400'
       HOLD_HOURS: '4'
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
