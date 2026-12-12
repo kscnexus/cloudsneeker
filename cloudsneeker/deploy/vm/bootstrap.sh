@@ -58,17 +58,36 @@ git -C "$SOURCE" checkout --quiet "$(git -C "$CHECKOUT" rev-parse HEAD)"
 TAG="$(git -C "$CHECKOUT" rev-parse --short=12 HEAD)"
 
 # Every deploy leaves an image set and build cache behind; on 2026-11-12 the
-# disk filled and the build failed ("No space left on device"). Drop dangling
-# images, images no container uses that are older than a week, and build cache
-# beyond 8 GB. Images of running containers, containers and volumes (the
-# database and other data) are never touched.
+# disk filled and the build failed ("No space left on device"). See prune.sh.
 log "Freeing disk space"
-df -h / | tail -1
-docker image prune -f >/dev/null || true
-docker image prune -af --filter "until=168h" >/dev/null || true
-docker builder prune -f --max-used-space 8gb >/dev/null 2>&1 ||
-  docker builder prune -f --keep-storage 8gb >/dev/null 2>&1 || true
-df -h / | tail -1
+bash "$CHECKOUT/cloudsneeker/deploy/vm/prune.sh"
+
+log "Installing the daily image prune"
+sudo install -m 755 "$CHECKOUT/cloudsneeker/deploy/vm/prune.sh" /usr/local/bin/cloudsneeker-prune
+sudo tee /etc/systemd/system/cloudsneeker-prune.service >/dev/null <<UNIT
+[Unit]
+Description=Cloudsneeker Docker image and build cache prune
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cloudsneeker-prune
+UNIT
+sudo tee /etc/systemd/system/cloudsneeker-prune.timer >/dev/null <<UNIT
+[Unit]
+Description=Daily Cloudsneeker Docker image prune
+
+[Timer]
+OnCalendar=*-*-* 19:30:00 UTC
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+sudo systemctl daemon-reload
+sudo systemctl enable --now cloudsneeker-prune.timer
 
 log "Building images $TAG"
 # Package downloads inside docker build sometimes time out; finished layers are
