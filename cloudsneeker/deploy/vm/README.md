@@ -243,12 +243,12 @@ journalctl -u cloudsneeker-deploy -f
 ## Running window
 
 **Cloudsneeker: VM schedule** (`.github/workflows/cloudsneeker-vm-schedule.yml`)
-keeps the VM inside its running window. Since 2026-12-07 the window is
-`0630`-`2030` UTC, which deallocates the VM at 02:00 and starts it at 12:00
-India Standard Time, to stretch the Free Trial credit. An hourly check puts
-it right if it is found in the wrong state. For 24/7, set the window to
-`0000`-`2400` (it ran that way from 2026-11-10). While
-it is off, Azure bills only the disk and the static IP, and the web app shows
+keeps the VM inside its running window. Since 2026-12-12 the window is
+`0000`-`2400` UTC, so the VM runs 24/7. The nightly pause (`0630`-`2030` UTC,
+12:00 to 02:00 India Standard Time, from 2026-12-07) left sign-in down for
+hours when GitHub started the morning check late; set that window again to
+bring it back. An hourly check puts the VM right if it is found in the wrong
+state. While it is off, Azure bills only the disk and the static IP, and the web app shows
 the API as unreachable. The containers restart on boot. Scheduled scans and
 reports set for that window do not run. A push to `main` during the pause
 starts the VM for the deploy and pauses it again. Run the workflow by hand
@@ -273,8 +273,7 @@ It can be rebuilt at any time, so it needs no backup.
 ## Backups
 
 PostgreSQL is the only data that cannot be rebuilt. `bootstrap.sh` installs
-`cloudsneeker-backup.timer`, which dumps it at 20:00 UTC (01:30 IST, before
-the nightly pause) and uploads the dump to Blob Storage. By hand:
+`cloudsneeker-backup.timer`, which dumps it at 20:00 UTC (01:30 IST) and uploads the dump to Blob Storage. By hand:
 
 ```bash
 docker compose -f docker-compose.yml -f vm/compose.yml exec -T postgres \
