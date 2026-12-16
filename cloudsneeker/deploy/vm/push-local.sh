@@ -25,8 +25,9 @@ TAG="local-$(git rev-parse --short=8 HEAD)-$(date -u +%m%d%H%M)"
 bundle="$(mktemp)"
 trap 'rm -f "$bundle" "$bundle.deleted"' EXIT
 
-git diff --name-only -z --diff-filter=D "$BASE" -- "${PATHS[@]}" >"$bundle.deleted"
-{ git diff --name-only -z --diff-filter=d "$BASE" -- "${PATHS[@]}"
+# --no-renames: a rename must list its old path as deleted, or the VM keeps both copies.
+git diff --name-only -z --no-renames --diff-filter=D "$BASE" -- "${PATHS[@]}" >"$bundle.deleted"
+{ git diff --name-only -z --no-renames --diff-filter=d "$BASE" -- "${PATHS[@]}"
   git ls-files -z -o --exclude-standard -- "${PATHS[@]}"; } |
   tar -czf "$bundle" --null -T - "$bundle.deleted" --transform "s|.*\.deleted$|.push-deleted|"
 echo "==> Changes vs github/main ($(git rev-parse --short "$BASE")):"

@@ -54,6 +54,8 @@ sync_checkout() {
 log "Fetching $BRANCH"
 sync_checkout "$CHECKOUT"
 sync_checkout "$SOURCE"
+# push-local.sh adds untracked files here; the build copies the whole folder.
+git -C "$SOURCE" clean -fdq
 git -C "$SOURCE" checkout --quiet "$(git -C "$CHECKOUT" rev-parse HEAD)"
 TAG="$(git -C "$CHECKOUT" rev-parse --short=12 HEAD)"
 
@@ -227,6 +229,9 @@ ENV
 sudo tee /usr/local/bin/cloudsneeker-deploy >/dev/null <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
+# Wait for a running push-local.sh; both rebuild ~/cloudsneeker-src.
+exec 9>/tmp/cloudsneeker-push.lock
+flock 9
 checkout="$HOME/cloudsneeker"
 git -C "$checkout" fetch --quiet origin "$BRANCH"
 git -C "$checkout" reset --quiet --hard "origin/$BRANCH"
