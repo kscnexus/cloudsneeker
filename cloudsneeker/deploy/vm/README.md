@@ -233,6 +233,24 @@ reads these repository variables, which `provision.sh` prints:
 `AZURE_RESOURCE_GROUP`, `AZURE_VM`. Until `AZURE_CLIENT_ID` is set the workflow
 does nothing.
 
+### Pushing a change from your PC
+
+To try a small backend change without opening a pull request, run
+`cloudsneeker/deploy/vm/push-local.sh` from the repository root (Git Bash). It
+needs an SSH host alias `cloudsneeker` for `azureuser` with the VM key, and the
+NSG rule `AllowSshFromAdmin` must allow your current IP. The script sends the
+files under `api/`, `prowler/`, `mcp_server/` and `cloudsneeker/` that differ
+from `main`, committed or not, to `~/cloudsneeker-src`. It then builds the API
+and MCP images as `local-*` and restarts the stack. Add `SKIP_AUDIT=1` for a
+faster build that skips the brand audit.
+
+- The script refuses to run when your branch is behind `main`, because
+  deploying it would roll the live site back.
+- The next deploy from `main` replaces the pushed code, so merge anything you
+  want to keep.
+- The web app and `vm/compose.yml` are not pushed.
+- Restarting the stack stops any running scan.
+
 To deploy by hand on the VM:
 
 ```bash
