@@ -111,21 +111,21 @@ task definition runs `list`, `revoke` and other `manage.py` commands.
 
 ### What was built
 
-* Tables (not row-level security protected, read through the admin
+- Tables (not row-level security protected, read through the admin
   connection): `cloudsneeker_platform_operators`, `cloudsneeker_plans`,
   `cloudsneeker_subscriptions`, `cloudsneeker_subscription_events`,
   `cloudsneeker_usage_snapshots`, `cloudsneeker_operator_audit_events`. The
   tenant database user only has SELECT and DELETE on the tables that point at
   a tenant or user, so deleting either still cascades.
-* The migration seeds the plans below and gives every existing tenant an
+- The migration seeds the plans below and gives every existing tenant an
   active `legacy` subscription. A tenant created later gets a subscription on
   first use, on `CLOUDSNEEKER_DEFAULT_PLAN` (default `legacy`, so nothing
   changes until the owner picks another default).
-* `GET /api/v1/entitlements`: plan, status, effective status, read-only flag,
+- `GET /api/v1/entitlements`: plan, status, effective status, read-only flag,
   features, limits, usage, over-limit keys, dates. Cached 60 seconds per
   tenant; operator changes invalidate the cache of the API process that made
   them (other processes catch up within the cache time).
-* Enforcement (`SubscriptionEnforcementMiddleware`, before the view, headers
+- Enforcement (`SubscriptionEnforcementMiddleware`, before the view, headers
   only, fails open): `subscription_inactive` for writes while `suspended`,
   `expired` (including an end date that passed before the daily task ran) or
   `cancelled` (sign-in, token refresh and switch, `/entitlements`, the
@@ -143,7 +143,7 @@ task definition runs `list`, `revoke` and other `manage.py` commands.
   instant of the current UTC month, the same number the usage bars show; a
   limit of none is never refused. All are JSON:API 403 errors with `meta`
   (`limit`, `max`, `usage` for limits).
-* Assistant requests: the chat runs in the web app, so its route
+- Assistant requests: the chat runs in the web app, so its route
   (`ui/app/api/lighthouse/analyst/route.ts`, hook) calls
   `POST /api/v1/seeker-ai/requests` before each chat request
   (`views_seeker_ai.py`). A 201 is written to the audit log as
@@ -151,7 +151,7 @@ task definition runs `list`, `revoke` and other `manage.py` commands.
   successful events; there is no other counter. A 403 is shown in the chat
   as an error and the model is not called. Any other answer lets the chat
   run (fail open).
-* Operator API (`CLOUDSNEEKER_OPERATOR_ENABLED=false` turns it off; non
+- Operator API (`CLOUDSNEEKER_OPERATOR_ENABLED=false` turns it off; non
   operators and API keys get 404): `operator/me`, `operator/tenants` (filters
   search, status, plan, expiring_within_days, over_limit; `meta.summary`),
   `operator/tenants/{id}`, `operator/tenants/{id}/usage-snapshots`,
@@ -164,7 +164,7 @@ task definition runs `list`, `revoke` and other `manage.py` commands.
   (field names only) and `operator.subscription_update` in the customer's own
   audit log. Operator requests are not written to the operator's own tenant
   audit log.
-* Customer onboarding (`services/customers.py`): `POST operator/tenants`
+- Customer onboarding (`services/customers.py`): `POST operator/tenants`
   (`owner` or `billing`) creates, in one transaction, the tenant, an `admin`
   role with every permission, a pending invitation for `admin_email` linked
   to that role, and the subscription (plan, `trial` or `active`, dates,
@@ -180,14 +180,14 @@ task definition runs `list`, `revoke` and other `manage.py` commands.
   write an `OperatorAuditEvent` (`tenant.create`, `tenant.invitation_resend`;
   no email in the metadata) and creation writes `operator.tenant_create` in
   the customer's audit log.
-* First owner: invited users join upstream as members. A `post_save`
+- First owner: invited users join upstream as members. A `post_save`
   receiver on `Invitation` (`signals.py`, connected in
   `CloudsneekerApiConfig.ready`, no upstream edit) makes the accepting user
   the owner when a platform operator sent the invitation (active or since
   revoked), they are the tenant's only member, and their email matches the
   invitation. Every other invitation, including upstream flows that accept
   into an empty tenant, keeps the member role.
-* User password reset (`services/password_reset.py`):
+- User password reset (`services/password_reset.py`):
   `POST operator/tenants/{tenant_id}/users/{user_id}/password-reset`
   (`owner` or `support`; capability `reset_passwords` in `operator/me`).
   The user must be a member of that tenant (404 otherwise). The API
@@ -223,10 +223,10 @@ task definition runs `list`, `revoke` and other `manage.py` commands.
   exists on the upstream `User`); they change it from their profile. The
   password applies to every organization the user belongs to, and MFA
   enrolment is kept.
-* Daily task `cloudsneeker-operator-daily` (Celery beat, registered by the
+- Daily task `cloudsneeker-operator-daily` (Celery beat, registered by the
   migration): expires subscriptions whose `ends_at` (or trial end) passed and
   writes one `UsageSnapshot` per tenant and day.
-* UI: `/operator` overview, `/operator/customers` (filters in the URL; New
+- UI: `/operator` overview, `/operator/customers` (filters in the URL; New
   customer button for `owner` and `billing`), `/operator/customers/new`
   (organization, admin email, plan, status, dates; shows the invitation link
   on success), `/operator/customers/[tenantId]` (administrator invitation
@@ -297,6 +297,52 @@ overrides, usage chart, members, recent scans, subscription history), plan
 catalogue editor, expiring-soon and over-limit views.
 
 ## Phase 2: Platform status, upgrades and alerts
+
+### Built: platform health page (EB-085)
+
+Status: built (pending deploy), 2026-12-16. Code:
+`cloudsneeker_api/services/platform_health.py`, `OperatorHealthView` in
+`views_operator.py`, tests in `tests/test_operator_health.py`; UI page
+`ui/app/(operator)/operator/health/page.tsx`, helpers
+`ui/cloudsneeker/lib/platform-health.ts`. No migration and no upstream file
+changed.
+
+Pages and endpoints:
+
+| Page | Endpoint | Shows |
+| --- | --- | --- |
+| `/operator/health` (new, second in the console nav) | `GET /api/v1/operator/health` (new) | API version and release tag; cloud scans and application security runs across all tenants: queued, running, stuck, completed and failed in 24 hours, failure rate, average and p95 run time, failures by cause, and a list of stuck runs with their customer; Celery workers and active tasks, waiting messages per queue, failed tasks in 24 hours by task; database round trip, size and connections; customers and users (totals, sign-ups over 7 and 30 days, sign-ins over 7 days); integrations per type (enabled, last connection test failing); a link to Content versions |
+| `/operator`, `/operator/customers`, `/operator/customers/[id]` (Phase 1) | `operator/tenants*` | Customers, usage against limits, last activity, members, recent scans |
+| `/operator/audit` (Phase 1) | `operator/audit-events` | Operator audit trail |
+
+Stuck means: a cloud scan `available` or `scheduled` and past due for more
+than 30 minutes, or `executing` with no row update (progress) for 2 hours; an
+application security run `pending` for more than 30 minutes, or `running`
+past the engine's heartbeat timeout (`appsec.engine.stale_after_seconds`).
+Application security runs also write a `Scan` (`scanner_args.source` is
+`trivy_hub`); those are counted only as runs, not as cloud scans.
+
+Access model (the same as every operator route, enforced by the API):
+
+- `IsPlatformOperator` on `OperatorAPIView`: an active `PlatformOperator`
+  row for the signed-in user, read by every operator role. Tenant users,
+  tenant administrators, inactive operators and API keys get 404; signed-out
+  requests get 401; `CLOUDSNEEKER_OPERATOR_ENABLED=false` gives 404.
+- Cross-tenant reads go through `MainRouter.admin_db`, which bypasses
+  row-level security on purpose. Only this operator-gated view calls
+  `platform_health`; it reads counts, states, times and names, never
+  findings, secrets or credentials.
+- The page is read-only, so it writes no operator audit event. The UI layout
+  shows "Not available" when `operator/me` is not 200, but the API check is
+  the control.
+- Each section is computed on its own; one that fails (for example the
+  broker is down) returns `{"error": "<exception class>"}` and the rest of the
+  page still loads. Worker discovery waits at most 1.5 seconds.
+
+Not built yet: API request and 5xx rates and latency (no request metrics are
+recorded in the application; EB-087), the per-service container status of
+the VM, alert states, and actions such as cancelling a stuck run from the
+console.
 
 - Version panel: running image tag per service, last deploy time, CI status of
   that commit, pending migrations.

@@ -310,3 +310,99 @@ export interface PlanWrite {
   is_public?: boolean;
   sort_order?: number;
 }
+
+/** A section of `GET /operator/health` that the API could not read. */
+export interface HealthSectionError {
+  error: string;
+}
+
+export interface HealthDuration {
+  count: number;
+  avg_seconds: number | null;
+  p95_seconds: number | null;
+}
+
+export interface HealthStuckRun {
+  kind: "cloud_scan" | "appsec_run";
+  id: string;
+  tenant_id: string;
+  tenant_name?: string;
+  state: string;
+  name: string;
+  target: string;
+  since: string | null;
+}
+
+export interface HealthRuns {
+  queued: number;
+  executing: number;
+  stuck_queued: number;
+  stuck_executing: number;
+  completed_24h: number;
+  failed_24h: number;
+  failure_rate_24h: number | null;
+  failures_by_class_24h?: Record<string, number>;
+  duration_24h: HealthDuration;
+  stuck: HealthStuckRun[];
+}
+
+export interface HealthTenants {
+  tenants: number;
+  tenants_new_7d: number;
+  tenants_new_30d: number;
+  users: number;
+  users_new_7d: number;
+  users_new_30d: number;
+  users_signed_in_7d: number;
+}
+
+export interface HealthWorkers {
+  online: number;
+  workers: { name: string; active_tasks: number }[];
+}
+
+export interface HealthQueues {
+  total: number;
+  queues: Record<string, number>;
+}
+
+export interface HealthFailedTasks {
+  total: number;
+  by_task: { task_name: string; count: number }[];
+}
+
+export interface HealthDatabase {
+  latency_ms: number;
+  size_bytes: number;
+  connections: number;
+  connections_by_state: Record<string, number>;
+  max_connections: number;
+  connection_usage: number | null;
+}
+
+export interface HealthIntegrationCounts {
+  total: number;
+  enabled: number;
+  connected: number | null;
+  disconnected: number | null;
+}
+
+export interface HealthIntegrations {
+  by_type: Record<string, HealthIntegrationCounts>;
+}
+
+type HealthSection<T> = T | HealthSectionError;
+
+/** Attributes of `GET /operator/health`. */
+export interface PlatformHealthAttributes {
+  generated_at: string;
+  version: HealthSection<{ api_version: string; release: string }>;
+  cloud_scans: HealthSection<HealthRuns>;
+  appsec_runs: HealthSection<HealthRuns>;
+  tenants: HealthSection<HealthTenants>;
+  workers: HealthSection<HealthWorkers>;
+  queues: HealthSection<HealthQueues>;
+  failed_tasks: HealthSection<HealthFailedTasks>;
+  database: HealthSection<HealthDatabase>;
+  integrations: HealthSection<HealthIntegrations>;
+}

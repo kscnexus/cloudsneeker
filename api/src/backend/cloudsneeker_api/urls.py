@@ -50,6 +50,7 @@ from cloudsneeker_api.views_mfa import (  # Multi-factor authentication (EB-008)
 from cloudsneeker_api.views_operator import (  # Operator console (Phase 1)
     EntitlementsView,
     OperatorAuditListView,
+    OperatorHealthView,
     OperatorListView,
     OperatorMeView,
     OperatorPlanDetailView,
@@ -222,6 +223,7 @@ operator_urlpatterns = [
         OperatorAuditListView.as_view(),
         name="operator-audit-list",
     ),
+    path("operator/health", OperatorHealthView.as_view(), name="operator-health"),
 ]
 # --- End operator console ---
 

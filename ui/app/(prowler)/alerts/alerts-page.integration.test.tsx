@@ -20,6 +20,7 @@ import {
   noSlackAlertsFixture,
   reinstalledWorkspaceAlertsFixture,
 } from "@/__tests__/msw/handlers/alerts.fixtures";
+import { GUARDRAIL_COPY } from "@/cloudsneeker/lib/guardrails";
 
 import { AlertsPageHarness, CHANNEL_FIELD_STATE } from "./alerts-page.harness";
 
@@ -467,8 +468,9 @@ describe("the alerts list shows destinations", () => {
     expect(await harness.ruleDestinationsSummary("Both kinds")).toBe(
       `security@example.com +1 more · #${ALERTS_PUBLIC_CHANNEL.name} +1 more`,
     );
+    // A rule with no destination shows the guardrail warning and its fix.
     expect(await harness.ruleDestinationsSummary("No destinations yet")).toBe(
-      "No destinations",
+      `${GUARDRAIL_COPY.noDestination}${GUARDRAIL_COPY.addDestination}`,
     );
   });
 });

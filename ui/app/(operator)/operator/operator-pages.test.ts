@@ -15,6 +15,7 @@ const PAGES = {
   newCustomer: "customers/new/page.tsx",
   plans: "plans/page.tsx",
   audit: "audit/page.tsx",
+  health: "health/page.tsx",
 } as const;
 
 describe("operator console", () => {
@@ -49,6 +50,7 @@ describe("operator console", () => {
     expect(read(PAGES.customer)).toContain("UsageBars");
     expect(read(PAGES.plans)).toContain("PlanEditor");
     expect(read(PAGES.audit)).toContain("listOperatorAuditEvents");
+    expect(read(PAGES.health)).toContain("getOperatorHealth");
   });
 
   it("only lets the right roles edit", () => {

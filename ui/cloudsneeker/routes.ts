@@ -29,6 +29,7 @@ export const OPERATOR_ROUTE = {
   NEW_CUSTOMER: "/operator/customers/new",
   PLANS: "/operator/plans",
   AUDIT: "/operator/audit",
+  HEALTH: "/operator/health",
 } as const;
 
 export type OperatorRoute =

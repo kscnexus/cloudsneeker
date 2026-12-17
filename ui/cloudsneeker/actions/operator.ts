@@ -154,3 +154,6 @@ export const listOperatorAuditEvents = async (searchParams?: SearchParams) =>
   read("/audit-events", searchParams);
 
 export const listOperators = async () => read("/operators");
+
+/** Cross-tenant scan, worker, queue, database and integration health. */
+export const getOperatorHealth = async () => read("/health");

@@ -1367,3 +1367,33 @@ class EntitlementsView(APIView):
                 )
             }
         )
+
+
+# --- Platform health (EB-085) -------------------------------------------------------
+
+TYPE_HEALTH = f"{JSON_API_TYPE_PREFIX}platform-health"
+
+
+@extend_schema(
+    tags=[OPERATOR_TAG],
+    summary="Platform health",
+    description=(
+        "Cross-tenant health in one document: cloud scans and application "
+        "security runs (queue, running, stuck, failures and run time over 24 "
+        "hours), tenants and users, Celery workers, queue depth and failed "
+        "tasks, database size and connections, and integrations. A section "
+        "that cannot be read holds `error` instead of failing the request."
+    ),
+    responses={
+        200: OpenApiResponse(description="Platform health"),
+        404: OpenApiResponse(description="Not an operator"),
+    },
+)
+class OperatorHealthView(OperatorAPIView):
+    def get(self, request):
+        from cloudsneeker_api.services import platform_health
+
+        return Response(
+            {"data": resource(TYPE_HEALTH, "current", platform_health.snapshot())},
+            headers={"Cache-Control": "no-store"},
+        )
