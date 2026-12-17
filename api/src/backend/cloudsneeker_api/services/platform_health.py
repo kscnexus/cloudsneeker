@@ -351,20 +351,21 @@ def integrations() -> dict:
     rows = (
         Integration.objects.using(alias)
         .values("integration_type")
+        # Aliases must not reuse field names: a later filter would read the count.
         .annotate(
-            total=Count("id"),
-            enabled=Count("id", filter=Q(enabled=True)),
-            connected=Count("id", filter=Q(connected=True)),
-            disconnected=Count("id", filter=Q(connected=False)),
+            total_count=Count("id"),
+            enabled_count=Count("id", filter=Q(enabled=True)),
+            connected_count=Count("id", filter=Q(connected=True)),
+            disconnected_count=Count("id", filter=Q(connected=False)),
         )
         .order_by()
     )
     by_type = {
         str(row["integration_type"]): {
-            "total": row["total"],
-            "enabled": row["enabled"],
-            "connected": row["connected"],
-            "disconnected": row["disconnected"],
+            "total": row["total_count"],
+            "enabled": row["enabled_count"],
+            "connected": row["connected_count"],
+            "disconnected": row["disconnected_count"],
         }
         for row in rows
     }
