@@ -66,17 +66,6 @@ def _duration_stats(seconds: list[float]) -> dict:
     }
 
 
-def _tenant_names(tenant_ids) -> dict[str, str]:
-    from api.models import Tenant
-
-    return {
-        str(row["id"]): row["name"]
-        for row in Tenant.objects.using(_admin_db())
-        .filter(id__in=list(tenant_ids))
-        .values("id", "name")
-    }
-
-
 # --- Scans and runs ----------------------------------------------------------------
 
 
@@ -130,7 +119,15 @@ def cloud_scans(now: datetime) -> dict:
 
 
 def _cloud_stuck_rows(stuck_queued, stuck_executing) -> list[dict]:
-    fields = ("id", "tenant_id", "state", "name", "provider__alias", "provider__uid")
+    fields = (
+        "id",
+        "tenant_id",
+        "tenant__name",
+        "state",
+        "name",
+        "provider__alias",
+        "provider__uid",
+    )
     rows = [
         dict(row, since=row["due_at"])
         for row in stuck_queued.values(*fields, "due_at")[:STUCK_LIST_LIMIT]
@@ -144,6 +141,7 @@ def _cloud_stuck_rows(stuck_queued, stuck_executing) -> list[dict]:
             "kind": "cloud_scan",
             "id": str(row["id"]),
             "tenant_id": str(row["tenant_id"]),
+            "tenant_name": row["tenant__name"] or "",
             "state": str(row["state"]),
             "name": row["name"] or "",
             "target": row["provider__alias"] or row["provider__uid"] or "",
@@ -188,7 +186,7 @@ def appsec_runs(now: datetime) -> dict:
             status=status.COMPLETED, duration_ms__isnull=False
         ).values_list("duration_ms", flat=True)
     ]
-    fields = ("id", "tenant_id", "status", "target__name", "branch")
+    fields = ("id", "tenant_id", "tenant__name", "status", "target__name", "branch")
     rows = [
         dict(row, since=row["inserted_at"])
         for row in stuck_queued.values(*fields, "inserted_at")[:STUCK_LIST_LIMIT]
@@ -214,6 +212,7 @@ def appsec_runs(now: datetime) -> dict:
                 "kind": "appsec_run",
                 "id": str(row["id"]),
                 "tenant_id": str(row["tenant_id"]),
+                "tenant_name": row["tenant__name"] or "",
                 "state": row["status"],
                 "name": row["branch"] or "",
                 "target": row["target__name"] or "",
@@ -420,20 +419,4 @@ def snapshot(now: datetime | None = None) -> dict:
         except Exception as error:
             logger.exception("Platform health section failed section=%s", name)
             result[name] = {"error": type(error).__name__}
-    stuck = result["cloud_scans"].get("stuck", []) + result["appsec_runs"].get(
-        "stuck", []
-    )
-    names = _safe_tenant_names({row["tenant_id"] for row in stuck})
-    for row in stuck:
-        row["tenant_name"] = names.get(row["tenant_id"], "")
     return result
-
-
-def _safe_tenant_names(tenant_ids) -> dict[str, str]:
-    if not tenant_ids:
-        return {}
-    try:
-        return _tenant_names(tenant_ids)
-    except Exception:
-        logger.exception("Tenant names for stuck runs not loaded")
-        return {}

@@ -149,9 +149,14 @@ class TestHealthSignals:
         # Scheduled for the future: not queued yet.
         _scan(first, StateChoices.SCHEDULED, scheduled_at=now + timedelta(hours=1))
 
-        scans = _health(authenticated_client).json()["data"]["attributes"][
-            "cloud_scans"
-        ]
+        attributes = _health(authenticated_client).json()["data"]["attributes"]
+        errors = {
+            name: value["error"]
+            for name, value in attributes.items()
+            if isinstance(value, dict) and "error" in value
+        }
+        assert errors == {}
+        scans = attributes["cloud_scans"]
 
         assert scans["completed_24h"] == 2
         assert scans["failed_24h"] == 1
