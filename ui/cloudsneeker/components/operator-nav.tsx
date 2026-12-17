@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 export const OPERATOR_NAV_LINKS = [
   { href: OPERATOR_ROUTE.OVERVIEW, label: "Overview" },
+  { href: OPERATOR_ROUTE.HEALTH, label: "Health" },
   { href: OPERATOR_ROUTE.CUSTOMERS, label: "Customers" },
   { href: OPERATOR_ROUTE.PLANS, label: "Plans" },
   { href: OPERATOR_ROUTE.AUDIT, label: "Audit" },

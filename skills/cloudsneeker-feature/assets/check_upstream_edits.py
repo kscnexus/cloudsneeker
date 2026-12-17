@@ -30,6 +30,7 @@ OWNED_PREFIXES = (
     "api/src/backend/cloudsneeker_api/",
     "ui/app/(cloudsneeker)/",
     "ui/app/(cloudsneeker-public)/",
+    "ui/app/(operator)/",
     "ui/cloudsneeker/",
     "mcp_server/prowler_mcp_server/cloudsneeker/",
     "tests/cloudsneeker/",
