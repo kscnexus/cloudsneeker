@@ -28,5 +28,6 @@ Read these pages in order when you are new to the repository:
 21. [SaaS Launch Plan](saas-launch-plan.md) — the order open backlog items ship in, and the owner decisions that block launch
 22. [Enterprise Backlog](enterprise-backlog.md) — every open and finished item with acceptance criteria
 23. [AI-First Assessment](ai-first-assessment.md) — 2026-11-17 review of the repository's agent setup and the product's AI surface
+24. [Specs Intake and AI-Ready Plan](ai-ready-plan.md) — 2026-12-18 intake of the GRC specs set, conflicts with the current app, phased AI-ready plan (EB-088 to EB-119) and owner questions
 
 Agent rules for day-to-day coding stay in the root [`AGENTS.md`](../AGENTS.md) and in each component `AGENTS.md`. The `cloudsneeker-*` skills under [`skills/`](../skills/) hold the Cloudsneeker procedures: where code goes (`cloudsneeker-feature`), how a change ships (`cloudsneeker-ship`), how a backlog item is worked (`cloudsneeker-backlog`), and how upstream is merged (`cloudsneeker-upstream-sync`). The other skills hold the Prowler patterns. Use this knowledge base for orientation, then open the matching skill before changing code.
