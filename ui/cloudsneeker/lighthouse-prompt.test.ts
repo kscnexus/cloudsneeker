@@ -25,11 +25,11 @@ describe("brandSystemPrompt", () => {
     );
   });
 
-  it("replaces the sources block with product-owned links", () => {
+  it("replaces the sources block with product-owned links and no docs link", () => {
     const prompt = brandSystemPrompt(TEMPLATE);
 
     expect(prompt).toContain("## Sources and Domain Knowledge");
-    expect(prompt).toContain(BRAND.docsUrl);
+    expect(prompt).not.toContain(BRAND.docsUrl);
     expect(prompt).toContain(BRAND.supportUrl);
   });
 

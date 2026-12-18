@@ -1,4 +1,4 @@
-import { BRAND, docsUrl } from "./brand";
+import { BRAND } from "./brand";
 
 const SOURCES_HEADING = "## Sources and Domain Knowledge";
 
@@ -12,7 +12,6 @@ const sourcesSection = (): string =>
     SOURCES_HEADING,
     "",
     `- ${BRAND.name} website: ${BRAND.websiteUrl}`,
-    `- ${BRAND.name} documentation: ${docsUrl()}`,
     `- ${BRAND.name} support: ${BRAND.supportUrl}`,
     "",
   ].join("\n");
