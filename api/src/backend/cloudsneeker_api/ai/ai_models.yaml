@@ -1,0 +1,21 @@
+# Model routing for server-side AI (EB-089). Model names live here, never in code.
+#
+# tiers:    output token cap per tier; agents ask for a tier, not a model.
+# fallback: tier to retry with when the tier's model call fails.
+# models:   provider type -> tier -> model id. Empty until the platform model
+#           decision (EB-088): a tenant's own key then uses its default model.
+# prices:   model id -> USD per million input and output tokens; a model with
+#           no price is recorded with a null cost.
+# limits:   per agent run; an agent may lower them, never raise them.
+tiers:
+  fast: {max_tokens: 4000}
+  standard: {max_tokens: 8000}
+  advanced: {max_tokens: 16000}
+fallback:
+  advanced: standard
+  standard: fast
+models: {}
+prices: {}
+limits:
+  max_steps: 30
+  max_seconds: 900

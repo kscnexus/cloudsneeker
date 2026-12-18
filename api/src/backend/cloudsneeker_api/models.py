@@ -1437,6 +1437,8 @@ class VulnerabilityIntelFeed(models.Model):
 # --- Application security posture management (ASPM) ---------------------------
 # Applications, persistent findings, SBOMs, scan profiles and policies live in
 # ``models_appsec``. Imported here so Django registers them with this app.
+# --- AI run ledger (EB-089) -----------------------------------------------------
+from cloudsneeker_api.models_ai import AiRun, AiRunStep  # noqa: E402, F401
 from cloudsneeker_api.models_appsec import (  # noqa: E402, F401
     AppSecApplication,
     AppSecComponent,

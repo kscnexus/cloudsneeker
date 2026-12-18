@@ -9,16 +9,11 @@ actions, resource prefix matching the cloud, and the engine's own validator.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
 from typing import Any
 
 import yaml
-from api.db_utils import rls_transaction
-from api.models import (
-    LighthouseProviderConfiguration,
-    LighthouseProviderModels,
-    LighthouseTenantConfiguration,
-)
+from cloudsneeker_api.ai import runtime as ai_runtime
+from cloudsneeker_api.ai.providers import AiError
 from cloudsneeker_api.services.brand_text import scrub_engine_text
 from cloudsneeker_api.services.custodian import (
     CustodianDryRunError,
@@ -51,13 +46,9 @@ class PolicyGenerationError(Exception):
         self.code = code
 
 
-@dataclass
-class LLMSettings:
-    """The tenant's chosen Seeker AI provider and model."""
-
-    provider_type: str
-    model_id: str
-    config: LighthouseProviderConfiguration
+# The tenant's provider settings now live with the AI runtime (EB-089).
+LLMSettings = ai_runtime.LLMSettings
+POLICY_DRAFT_AGENT = "AGT-GOV-POLICY-DRAFT"
 
 
 def resolve_llm_settings(tenant_id: str) -> LLMSettings:
@@ -66,133 +57,38 @@ def resolve_llm_settings(tenant_id: str) -> LLMSettings:
     Raises:
         PolicyGenerationError: When no active provider or model is configured.
     """
-    with rls_transaction(tenant_id):
-        tenant_config = LighthouseTenantConfiguration.objects.filter(
-            tenant_id=tenant_id
-        ).first()
-        configs = list(
-            LighthouseProviderConfiguration.objects.filter(
-                tenant_id=tenant_id, is_active=True
-            ).order_by("inserted_at")
-        )
-        if not configs:
-            raise PolicyGenerationError(
-                "Seeker AI is not set up. Add an LLM provider in Seeker AI settings first.",
-                code="llm_not_configured",
-            )
-        default_provider = getattr(tenant_config, "default_provider", "") or ""
-        default_models = getattr(tenant_config, "default_models", None) or {}
-        config = next(
-            (item for item in configs if item.provider_type == default_provider),
-            configs[0],
-        )
-        model_id = default_models.get(config.provider_type) or (
-            LighthouseProviderModels.objects.filter(provider_configuration=config)
-            .order_by("model_id")
-            .values_list("model_id", flat=True)
-            .first()
-        )
-    if not model_id:
-        raise PolicyGenerationError(
-            "Seeker AI has no model selected. Pick a default model in Seeker AI settings.",
-            code="llm_not_configured",
-        )
-    return LLMSettings(
-        provider_type=config.provider_type, model_id=model_id, config=config
-    )
+    try:
+        return ai_runtime.resolve_llm_settings(tenant_id)
+    except AiError as exc:
+        raise PolicyGenerationError(str(exc), code=exc.code) from exc
 
 
-def complete_chat(settings: LLMSettings, messages: list[dict[str, str]]) -> str:
-    """Send ``messages`` to the configured LLM and return the reply text.
+def complete_chat(
+    settings: LLMSettings,
+    messages: list[dict[str, str]],
+    agent_code: str = POLICY_DRAFT_AGENT,
+    triggered_by: str | None = None,
+) -> str:
+    """Send ``messages`` through the AI runtime and return the reply text.
 
     Raises:
         PolicyGenerationError: When credentials are missing or the call fails.
     """
-    # Upstream owns these helpers; reuse them so credential handling and the
-    # OpenAI-compatible network guard match the Seeker AI settings checks.
-    from tasks.jobs import lighthouse_providers as llm
-
-    provider_type = settings.provider_type
     try:
-        if provider_type == LighthouseProviderConfiguration.LLMProviderChoices.BEDROCK:
-            creds = llm._extract_bedrock_credentials(settings.config)
-            if not creds:
-                raise _missing_credentials()
-            return _bedrock_chat(
-                llm._create_bedrock_client(creds, service_name="bedrock-runtime"),
-                settings.model_id,
-                messages,
-            )
-
-        import openai
-
-        if (
-            provider_type
-            == LighthouseProviderConfiguration.LLMProviderChoices.OPENAI_COMPATIBLE
-        ):
-            params = llm._extract_openai_compatible_params(settings.config)
-            if not params:
-                raise _missing_credentials()
-            from cloudsneeker_api.llm_compat import openai_compatible_client_kwargs
-
-            with llm._create_openai_compatible_http_client() as http_client:
-                client = openai.OpenAI(
-                    api_key=params["api_key"],
-                    base_url=params["base_url"],
-                    http_client=http_client,
-                    **openai_compatible_client_kwargs(
-                        params["base_url"], params["api_key"]
-                    ),
-                )
-                response = client.chat.completions.create(
-                    model=settings.model_id,
-                    messages=messages,
-                    max_tokens=MAX_COMPLETION_TOKENS,
-                )
-            return response.choices[0].message.content or ""
-
-        api_key = llm._extract_openai_api_key(settings.config)
-        if not api_key:
-            raise _missing_credentials()
-        client = openai.OpenAI(api_key=api_key)
-        response = client.chat.completions.create(
-            model=settings.model_id,
-            messages=messages,
-            max_completion_tokens=MAX_COMPLETION_TOKENS,
-        )
-        return response.choices[0].message.content or ""
-    except PolicyGenerationError:
-        raise
-    except Exception as exc:  # noqa: BLE001 - provider SDKs raise many types
-        detail = llm._extract_error_message(exc)
-        raise PolicyGenerationError(
-            f"Seeker AI could not draft the policy: {detail}"[:500],
-            code="llm_error",
-        ) from exc
-
-
-def _missing_credentials() -> PolicyGenerationError:
-    return PolicyGenerationError(
-        "Seeker AI credentials are incomplete. Check the provider in Seeker AI settings.",
-        code="llm_not_configured",
-    )
-
-
-def _bedrock_chat(client: Any, model_id: str, messages: list[dict[str, str]]) -> str:
-    system = [{"text": item["content"]} for item in messages if item["role"] == "system"]
-    conversation = [
-        {"role": item["role"], "content": [{"text": item["content"]}]}
-        for item in messages
-        if item["role"] != "system"
-    ]
-    response = client.converse(
-        modelId=model_id,
-        system=system,
-        messages=conversation,
-        inferenceConfig={"maxTokens": MAX_COMPLETION_TOKENS},
-    )
-    blocks = response.get("output", {}).get("message", {}).get("content", [])
-    return "".join(block.get("text", "") for block in blocks)
+        return ai_runtime.complete(
+            settings,
+            messages,
+            agent_code=agent_code,
+            max_tokens=MAX_COMPLETION_TOKENS,
+            triggered_by=triggered_by,
+        ).text
+    except AiError as exc:
+        if exc.code == "llm_error":
+            raise PolicyGenerationError(
+                f"Seeker AI could not draft the policy: {exc.detail}"[:500],
+                code="llm_error",
+            ) from exc
+        raise PolicyGenerationError(str(exc), code=exc.code) from exc
 
 
 def build_messages(
@@ -288,6 +184,7 @@ def generate_policy_draft(
     provider_type: str,
     prompt: str,
     resource_type: str = "",
+    triggered_by: str | None = None,
 ) -> dict[str, Any]:
     """Ask Seeker AI for a policy and validate it, with one repair round.
 
@@ -308,7 +205,7 @@ def generate_policy_draft(
     error = ""
     attempts = 0
     for attempts in range(1, MAX_ATTEMPTS + 1):
-        reply = complete_chat(settings, messages)
+        reply = complete_chat(settings, messages, triggered_by=triggered_by)
         raw_yaml = extract_policy_yaml(reply)
         try:
             policy_yaml, policy = normalize_policy_yaml(raw_yaml)

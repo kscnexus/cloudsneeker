@@ -147,6 +147,7 @@ def ai_insights(tenant_id: str, content: dict[str, Any]) -> dict[str, Any]:
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": json.dumps(facts, default=str)},
             ],
+            agent_code="AGT-REPORT-INSIGHTS",
         )
     except PolicyGenerationError as exc:
         if getattr(exc, "code", "") == "llm_error":
