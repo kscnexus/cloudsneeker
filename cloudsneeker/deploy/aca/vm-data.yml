@@ -1,0 +1,32 @@
+# After the switch to Container Apps the VM keeps only PostgreSQL, Valkey and
+# Neo4j, published on its private address for the Container Apps subnet. The
+# NSG admits only 80, 443 and the admin's SSH from the internet, so these ports
+# stay inside the VNet. migrate.sh cutover applies this file.
+#
+# shortcut: Valkey has no password and relies on the VNet boundary; set
+# VALKEY_PASSWORD (and the scan job's redis rule auth) before anything else
+# joins this VNet.
+services:
+  postgres:
+    ports: !override
+      - "127.0.0.1:5432:5432"
+      - "${DATA_HOST:?set DATA_HOST to the VM's private address}:5432:5432"
+
+  valkey:
+    ports: !override
+      - "127.0.0.1:6379:6379"
+      - "${DATA_HOST:?}:6379:6379"
+
+  neo4j:
+    ports: !override
+      - "127.0.0.1:7687:7687"
+      - "${DATA_HOST:?}:7687:7687"
+
+  caddy:
+    volumes: !override
+      - ./aca/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./_data/caddy:/data
+    environment:
+      ACA_API_HOST: ${ACA_API_HOST:?}
+      ACA_MCP_HOST: ${ACA_MCP_HOST:?}
+    depends_on: !reset []
