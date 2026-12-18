@@ -205,6 +205,7 @@ class CustodianLibraryViewSet(BaseRLSViewSet):
                 provider_type=data["provider_type"],
                 prompt=data["prompt"],
                 resource_type=data.get("resource_type", ""),
+                triggered_by=str(request.user.id),
             )
         except PolicyGenerationError as exc:
             # 424, not 5xx: the UI shows a 4xx detail but masks 5xx errors.
@@ -217,7 +218,9 @@ class CustodianLibraryViewSet(BaseRLSViewSet):
                     else status.HTTP_424_FAILED_DEPENDENCY
                 ),
             ) from exc
-        return Response({"data": {"type": DRAFT_TYPE, "id": "draft", "attributes": draft}})
+        return Response(
+            {"data": {"type": DRAFT_TYPE, "id": "draft", "attributes": draft}}
+        )
 
     @action(
         detail=False,
@@ -243,4 +246,3 @@ class CustodianLibraryViewSet(BaseRLSViewSet):
                 }
             }
         )
-
