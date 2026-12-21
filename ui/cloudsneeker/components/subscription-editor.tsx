@@ -9,6 +9,8 @@ import {
   FormAlert,
   FormField,
 } from "@/cloudsneeker/components/form-layout";
+import { previewLimits } from "@/cloudsneeker/lib/enterprise-review";
+import { UsageBars } from "./usage-bars";
 import { SectionCard } from "@/cloudsneeker/components/section-card";
 import {
   PLAN_FEATURE_LABEL,
@@ -32,7 +34,8 @@ import { FORM_CLASS, FORM_SELECT_CLASS } from "@/cloudsneeker/lib/ui-classes";
 import type {
   BillingSource,
   PlanFeature,
-  PlanRef,
+  PlanAttributes,
+  UsageCounts,
   SubscriptionAttributes,
   SubscriptionStatus,
 } from "@/cloudsneeker/types/operator";
@@ -52,7 +55,8 @@ const FEATURE_OVERRIDE_LABEL: Record<FeatureOverride, string> = {
 interface SubscriptionEditorProps {
   tenantId: string;
   subscription: SubscriptionAttributes;
-  plans: PlanRef[];
+  plans: Pick<PlanAttributes, "code" | "name" | "limits" | "features">[];
+  usage: UsageCounts;
   /** Owners may suspend and cancel; billing operators may not. */
   canSuspend: boolean;
 }
@@ -61,6 +65,7 @@ export const SubscriptionEditor = ({
   tenantId,
   subscription,
   plans,
+  usage,
   canSuspend,
 }: SubscriptionEditorProps) => {
   const router = useRouter();
@@ -104,6 +109,18 @@ export const SubscriptionEditor = ({
     router.refresh();
   };
 
+  const proposed = plans.find((p) => p.code === values.plan);
+  const preview = subscriptionPayload(values);
+  const limits =
+    proposed && preview.payload
+      ? previewLimits(proposed.limits, values.seats, values.limitOverrides)
+      : null;
+  const enabled = PLAN_FEATURES.filter(
+    (key) =>
+      values.featureOverrides[key] === FEATURE_OVERRIDE.ON ||
+      (values.featureOverrides[key] === FEATURE_OVERRIDE.PLAN &&
+        proposed?.features.includes(key)),
+  );
   const statusOptions = Object.entries(SUBSCRIPTION_STATUS_LABEL).filter(
     ([value]) =>
       canSuspend ||
@@ -280,7 +297,7 @@ export const SubscriptionEditor = ({
               key={key}
               id={`limit-${key}`}
               label={PLAN_LIMIT_LABEL[key]}
-              help={`Effective: ${subscription.limits[key] ?? "unlimited"}`}
+              help={`Current ${subscription.limits[key] ?? "unlimited"} ? Proposed ${limits ? (limits[key] ?? "unlimited") : "pending"} (${values.limitOverrides[key]?.trim() ? "override" : key === "users" && values.seats.trim() ? "seats" : "plan"})`}
             >
               <Input
                 id={`limit-${key}`}
@@ -293,6 +310,31 @@ export const SubscriptionEditor = ({
         </div>
       </SectionCard>
 
+      <SectionCard
+        title="Review subscription changes"
+        description="Current usage against proposed limits. Saving applies the new limits to this customer."
+      >
+        {limits ? (
+          <div className="space-y-3">
+            <p>
+              {proposed?.name} ? {SUBSCRIPTION_STATUS_LABEL[values.status]}
+            </p>
+            <UsageBars usage={usage} limits={limits} />
+            <p className="text-sm">
+              Enabled features ({enabled.length}) ?{" "}
+              {enabled.map((key) => PLAN_FEATURE_LABEL[key]).join(", ") ||
+                "None"}
+            </p>
+            {values.limitOverrides.users?.trim() && values.seats.trim() && (
+              <p role="status">
+                The user limit override takes precedence over seats.
+              </p>
+            )}
+          </div>
+        ) : (
+          <p role="status">{preview.error || "Select an available plan."}</p>
+        )}
+      </SectionCard>
       <FormAlert message={error} />
       {saved ? (
         <p role="status" className="text-text-success-primary text-sm">
@@ -310,7 +352,7 @@ export const SubscriptionEditor = ({
         >
           Reset
         </Button>
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" disabled={saving || !limits}>
           {saving ? "Saving..." : "Save subscription"}
         </Button>
       </FormActions>

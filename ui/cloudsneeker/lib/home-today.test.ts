@@ -20,7 +20,7 @@ describe("home today", () => {
     );
     expect(fixFirstSentence(1)).toContain("this issue");
     expect(fixFirstSentence(0)).toBe(
-      "No open issues need attention right now.",
+      "No recommendations available. Check the full issue lists for open findings.",
     );
   });
 

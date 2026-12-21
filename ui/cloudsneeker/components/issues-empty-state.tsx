@@ -14,14 +14,28 @@ export const IssuesEmptyState = ({
   filters: Record<string, string>;
 }) => {
   const filtered = activeFilterCount(new URLSearchParams(filters)) > 0;
+  const remaining = new URLSearchParams(filters);
+  remaining.delete("filter[search]");
+  remaining.delete("page");
   return filtered ? (
     <EmptyState
       title={`No ${TERMS.issues.toLowerCase()} match these filters`}
       description="Clear the filters to see every open issue."
       action={
-        <Button asChild size="sm">
-          <Link href={openFindingsHref()}>Clear filters</Link>
-        </Button>
+        <div className="flex flex-wrap justify-center gap-2">
+          {filters["filter[search]"] && (
+            <Button asChild size="sm" variant="outline">
+              <Link
+                href={remaining.size ? `/findings?${remaining}` : "/findings"}
+              >
+                Clear search
+              </Link>
+            </Button>
+          )}
+          <Button asChild size="sm">
+            <Link href={openFindingsHref()}>Clear filters</Link>
+          </Button>
+        </div>
       }
     />
   ) : (

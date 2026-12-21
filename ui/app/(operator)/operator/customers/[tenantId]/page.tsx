@@ -94,6 +94,8 @@ export default async function OperatorCustomerPage({
       ?.attributes ?? null;
   const plans = responseList<PlanResource>(plansResponse).map((plan) => ({
     code: plan.attributes.code,
+    limits: plan.attributes.limits,
+    features: plan.attributes.features,
     name: plan.attributes.name,
   }));
   const canEdit =
@@ -149,6 +151,7 @@ export default async function OperatorCustomerPage({
               tenantId={tenant.id}
               subscription={attributes.subscription}
               plans={plans}
+              usage={attributes.usage}
               canSuspend={operatorCan(me, OPERATOR_CAPABILITY.SUSPEND_TENANTS)}
             />
           ) : (

@@ -1,7 +1,7 @@
 import { SlidersVertical } from "lucide-react";
 import { redirect } from "next/navigation";
 
-import { getProviders } from "@/actions/providers";
+import { getProviders, getAllProviders } from "@/actions/providers";
 import { listScanConfigurations } from "@/actions/scan-configurations";
 import { ScanProfilesSummary } from "@/cloudsneeker/components/scan-profiles-summary"; // cloudsneeker-hook
 import { isCloudsneekerFeatureEnabled } from "@/cloudsneeker/features"; // cloudsneeker-hook
@@ -20,21 +20,32 @@ export default async function ScanConfigPage() {
   // rendering a false "no scan configurations" empty table during SSR.
   const [configs, providersResponse] = await Promise.all([
     listScanConfigurations(),
-    getProviders({ pageSize: 100 }),
+    getProviders({ pageSize: 100 }), // cloudsneeker-hook
   ]);
 
   if (!providersResponse) {
     throw new Error("Failed to load Providers for Scan Configuration.");
   }
 
-  const richProviders = providersResponse.data;
+  const complete =
+    (providersResponse.meta?.pagination?.pages ?? 1) > 1
+      ? await getAllProviders()
+      : providersResponse;
+  if (
+    !complete ||
+    complete.data.length < (providersResponse.meta?.pagination?.count ?? 0)
+  )
+    throw new Error("Incomplete provider list");
+  const richProviders = complete.data;
 
   return (
     <ContentLayout title="Scan profiles" icon={<SlidersVertical />}>
       {/* cloudsneeker-hook: key figures above the scan profiles list */}
       <ScanProfilesSummary
         profiles={configs}
-        providerIds={richProviders.map((provider) => provider.id)}
+        providerIds={richProviders
+          .filter((p) => p.attributes.connection?.connected === true)
+          .map((provider) => provider.id)}
       />
       <ScanConfigurationsManager
         initialConfigs={configs}

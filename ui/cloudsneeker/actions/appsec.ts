@@ -97,7 +97,9 @@ export const listAppSecFindings = async (searchParams?: SearchParams) =>
   read("/appsec-findings", searchParams);
 
 export const getAppSecFinding = async (findingId: string) =>
-  read(`/appsec-findings/${id(findingId)}`);
+  /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(findingId)
+    ? read(`/appsec-findings/${id(findingId)}`)
+    : read("/appsec-findings/by-uid", { "filter[uid]": findingId });
 
 export const getAppSecFindingsSummary = async (searchParams?: SearchParams) =>
   read("/appsec-findings/summary", searchParams);

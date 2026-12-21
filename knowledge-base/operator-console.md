@@ -120,7 +120,12 @@ task definition runs `list`, `revoke` and other `manage.py` commands.
 - The migration seeds the plans below and gives every existing tenant an
   active `legacy` subscription. A tenant created later gets a subscription on
   first use, on `CLOUDSNEEKER_DEFAULT_PLAN` (default `legacy`, so nothing
-  changes until the owner picks another default).
+  changes until the owner picks another default). An unrecognized code
+  falls back to Starter and logs a warning. Set the default explicitly for
+  a paid deployment. Existing subscriptions keep their assigned plan.
+- The customer editor previews the selected plan, enabled features and
+  current usage against proposed limits before saving. A user override
+  takes precedence over seats, then the plan limit.
 - `GET /api/v1/entitlements`: plan, status, effective status, read-only flag,
   features, limits, usage, over-limit keys, dates. Cached 60 seconds per
   tenant; operator changes invalidate the cache of the API process that made
