@@ -853,6 +853,19 @@ class AppSecFindingViewSet(AppSecViewSet):
         except queries.QueryError as exc:
             raise ValidationError({"detail": str(exc)}) from exc
 
+    @extend_schema(tags=[TAG], summary="Resolve a dashboard finding by scan UID")
+    @action(detail=False, methods=["get"], url_path="by-uid", url_name="by-uid")
+    def by_uid(self, request, *args, **kwargs):
+        # UIDs can contain dots and slashes. Never guess between targets.
+        uid = request.query_params.get("filter[uid]")
+        if not uid:
+            raise ValidationError({"detail": "A finding UID is required."})
+        visible = queries.findings_queryset(self.tenant_id, self.visible)
+        ids = list(visible.filter(uid=uid).values_list("id", flat=True)[:2])
+        if len(ids) != 1:
+            raise NotFound("No unique finding for this UID.")
+        return self.retrieve(request, pk=ids[0])
+
     @extend_schema(
         tags=[TAG],
         summary="List findings",
@@ -937,7 +950,9 @@ class AppSecFindingViewSet(AppSecViewSet):
     @action(detail=False, methods=["get"], url_path="summary", url_name="summary")
     def summary(self, request):
         queryset = queries.findings_queryset(
-            self.tenant_id, self.visible, branch=queries.branch_param(request.query_params)
+            self.tenant_id,
+            self.visible,
+            branch=queries.branch_param(request.query_params),
         )
         params = request.query_params.copy()
         # The summary reports every state and suppression itself.

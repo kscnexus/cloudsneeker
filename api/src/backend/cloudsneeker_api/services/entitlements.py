@@ -253,7 +253,7 @@ def ensure_subscription(tenant_id: str):
 
     New tenants get ``CLOUDSNEEKER_DEFAULT_PLAN`` (default ``legacy``) and
     status ``active``, so no upstream signal is needed. An unknown default
-    plan code falls back to ``legacy``.
+    plan code falls back to ``starter`` for new subscriptions.
     """
     from cloudsneeker_api.models import Subscription, SubscriptionEvent
     from django.db import IntegrityError, transaction
@@ -268,9 +268,10 @@ def ensure_subscription(tenant_id: str):
     if subscription is not None:
         return subscription
 
-    plan = get_or_create_plan(catalog.default_plan_code()) or get_or_create_plan(
-        catalog.LEGACY_PLAN_CODE
-    )
+    plan = get_or_create_plan(catalog.default_plan_code())
+    if plan is None:
+        logger.warning("Unknown default subscription plan. Using Starter.")
+        plan = get_or_create_plan("starter")
     try:
         with transaction.atomic(using=alias):
             subscription = Subscription.objects.using(alias).create(

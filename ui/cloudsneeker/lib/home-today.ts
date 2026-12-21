@@ -21,7 +21,7 @@ export const gradeSentence = (
 /** "Start with these 3 issues: they carry the most risk." */
 export const fixFirstSentence = (count: number): string =>
   count === 0
-    ? "No open issues need attention right now."
+    ? "No recommendations available. Check the full issue lists for open findings."
     : `Start with ${count === 1 ? "this issue" : `these ${count} issues`}: they carry the most risk.`;
 
 /** Items whose date is after `since`; every item counts on a first visit. */
