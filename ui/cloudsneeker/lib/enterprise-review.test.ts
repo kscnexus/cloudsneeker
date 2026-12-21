@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { queueLinks, previewLimits, mapBounded } from "./enterprise-review";
+
 import { parseAppSecFindingFilters, appSecFindingsQuery } from "./appsec";
+import { queueLinks, previewLimits, mapBounded } from "./enterprise-review";
 describe("enterprise workflows", () => {
   it("uses identical app filters for totals and destinations", () => {
     const links = queueLinks();

@@ -1,5 +1,5 @@
 import type { PlanLimits } from "../types/operator";
-import { PLAN_LIMITS } from "./entitlements";
+
 import {
   APPSEC_SEGMENT,
   appSecFindingsHref,
@@ -7,6 +7,7 @@ import {
   DEFAULT_APPSEC_FINDING_FILTERS,
   type AppSecFindingFilters,
 } from "./appsec";
+import { PLAN_LIMITS } from "./entitlements";
 
 export const queueLinks = () => {
   const entries: [string, Partial<AppSecFindingFilters>][] = [

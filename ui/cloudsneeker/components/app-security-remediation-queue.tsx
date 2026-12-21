@@ -1,10 +1,12 @@
 import Link from "next/link";
+
 import { listAppSecFindings } from "@/cloudsneeker/actions/appsec";
 import { mapBounded, queueLinks } from "@/cloudsneeker/lib/enterprise-review";
 import {
   responseCount,
   isListResponse,
 } from "@/cloudsneeker/lib/findings-links";
+
 import { SectionCard } from "./section-card";
 
 export const AppSecurityRemediationQueue = async () => {
