@@ -21,12 +21,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="assets/css/site.css">
 <script>(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('cloudsneeker-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'}d.setAttribute('data-theme',t);d.className=d.className.replace('no-js','js')})();</script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://kscnexus.com/#org", "name": "KSC Nexus Pvt Ltd", "alternateName": "KSC Nexus", "url": "https://kscnexus.com/", "logo": "https://kscnexus.com/favicon.svg", "email": "info@kscnexus.com", "foundingDate": "2026", "founder": {"@type": "Person", "name": "Bharath Kumar C B", "jobTitle": "Founder"}, "address": {"@type": "PostalAddress", "streetAddress": "05, VKNS Greens, Mariyappana Palya", "addressLocality": "Bengaluru", "addressRegion": "Karnataka", "addressCountry": "IN"}, "brand": {"@type": "Brand", "name": "Cloudsneeker"}}, {"@type": "WebSite", "@id": "https://kscnexus.com/#website", "url": "https://kscnexus.com/", "name": "Cloudsneeker", "publisher": {"@id": "https://kscnexus.com/#org"}, "inLanguage": "en"}]}
+</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
 <div class="container nav-bar">
-<a class="brand" href="index.html" aria-label="Cloudsneeker home"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+<a class="brand" href="./" aria-label="Cloudsneeker home"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
 <defs><linearGradient id="sl1g" x1="10" y1="10" x2="90" y2="90" gradientUnits="userSpaceOnUse"><stop stop-color="#2DD4BF"/><stop offset=".5" stop-color="#2583FF"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs>
 <rect width="64" height="64" rx="16" fill="#07111F"/>
 <g transform="translate(3 3) scale(.58)">
@@ -38,7 +41,7 @@
 </svg><span>Cloud<span class="brand-accent">sneeker</span></span></a>
 <nav class="primary-nav" id="primary-nav" aria-label="Main">
 <ul>
-<li><a href="index.html" aria-current="page">Home</a></li>
+<li><a href="./" aria-current="page">Home</a></li>
 <li><a href="platform.html">Platform</a></li>
 <li><a href="services.html">Services</a></li>
 <li><a href="pricing.html">Pricing</a></li>
@@ -62,7 +65,7 @@
 <div class="hero-copy">
 <a class="pill" href="contact.html?topic=audit"><b>Free</b> Get a free cloud security audit</a>
 <h1 id="hero-title">Find cloud risk <span class="grad-text">before attackers do.</span></h1>
-<p class="lead">Cloudsneeker continuously checks your clouds, code and containers for misconfigurations, vulnerabilities and compliance gaps, then helps you fix what matters first. Use the platform on its own or with our security team alongside you.</p>
+<p class="lead">Cloudsneeker scans your cloud accounts, code and containers for misconfigurations, vulnerabilities and compliance gaps, on demand or on a schedule, and ranks what to fix first. Use the platform on its own or with our security team alongside you.</p>
 <div class="btn-row">
 <a class="btn btn-primary" href="contact.html">Talk to us <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 <a class="btn btn-ghost" href="platform.html">Explore the platform</a>
@@ -194,7 +197,7 @@
 <article class="card glow-card b-5 reveal">
 <span class="bento-tag">Attack Paths</span>
 <h3>See how risks chain together</h3>
-<p>A graph of resources, identities and permissions shows which exposed entry points lead to sensitive data.</p>
+<p>For AWS accounts, a graph of resources, identities and permissions shows which exposed entry points lead to sensitive data.</p>
 <div class="bento-viz"><div class="mini">
 <svg viewBox="0 0 320 130" aria-hidden="true"><defs><linearGradient id="bap" x1="0" x2="1"><stop stop-color="#f43f5e"/><stop offset="1" stop-color="#fb923c"/></linearGradient></defs><g fill="none" stroke-width="1.8"><path class="dash-flow" d="M36 64C70 64 70 30 104 30" stroke="url(#bap)"/><path class="dash-flow" d="M134 30C170 30 170 64 196 64" stroke="url(#bap)"/><path class="dash-flow" d="M226 64C250 64 256 98 280 98" stroke="url(#bap)"/><path d="M36 64C70 64 70 100 104 100" stroke="#2a3a5c"/><path d="M134 100C170 100 176 70 196 66" stroke="#2a3a5c"/><path d="M226 64C250 64 256 28 280 28" stroke="#2a3a5c"/></g><g font-family="Inter, sans-serif" font-size="8.5" fill="#b9c6de" text-anchor="middle"><circle cx="22" cy="64" r="14" fill="#2b1420" stroke="#f43f5e" stroke-width="1.6"/><circle class="pulse" cx="22" cy="64" r="17" fill="none" stroke="#f43f5e"/><rect x="104" y="17" width="30" height="26" rx="7" fill="#12223a" stroke="#7ab4ff" stroke-width="1.6"/><rect x="104" y="87" width="30" height="26" rx="7" fill="#12223a" stroke="#2a3a5c" stroke-width="1.6"/><rect x="196" y="51" width="30" height="26" rx="7" fill="#12223a" stroke="#7ab4ff" stroke-width="1.6"/><circle cx="292" cy="98" r="12" fill="#2b2010" stroke="#f59e0b" stroke-width="1.6"/><circle cx="292" cy="28" r="10" fill="#12223a" stroke="#2a3a5c" stroke-width="1.6"/><text x="22" y="94">Internet</text><text x="119" y="54">Load balancer</text><text x="211" y="88">Role</text><text x="292" y="124">Data</text></g></svg>
 </div></div>
@@ -237,10 +240,10 @@
 
 <article class="card glow-card b-5 reveal">
 <span class="bento-tag">Reports</span>
-<h3>Board-ready in one click</h3>
-<p>Nine report types as branded PDF, Excel or CSV, delivered on a schedule or through a link that expires.</p>
+<h3>Reports for leadership and auditors</h3>
+<p>17 report types as PDF, Excel or CSV, sent on a schedule or shared through a link that expires.</p>
 <div class="bento-viz"><div class="mini report-thumb">
-<div class="paper"><div class="ph"><span>Executive summary</span><span>Your logo</span></div><div class="pk"><div><b>76</b>Posture</div><div><b>7</b>Critical</div><div><b>82%</b>CIS</div></div><i style="width:92%"></i><i style="width:76%"></i><i style="width:84%"></i></div>
+<div class="paper"><div class="ph"><span>Executive summary</span><span>Cloudsneeker</span></div><div class="pk"><div><b>76</b>Posture</div><div><b>7</b>Critical</div><div><b>82%</b>CIS</div></div><i style="width:92%"></i><i style="width:76%"></i><i style="width:84%"></i></div>
 <div class="formats"><span>PDF</span><span>Excel</span><span>CSV</span><span>Scheduled email</span><span>Expiring link</span></div>
 </div></div>
 </article>
@@ -264,7 +267,7 @@
 <div class="section-head">
 <span class="eyebrow">How it works</span>
 <h2 id="how-title">From first connection to fewer risks.</h2>
-<p class="lead">Five steps, one workflow. Pick a step to see what it looks like.</p>
+<p class="lead">Five steps. Pick one to see what it looks like.</p>
 </div>
 <div class="tour" data-tabs>
 <div class="tablist" role="tablist" aria-label="How Cloudsneeker works" aria-orientation="vertical">
@@ -357,7 +360,7 @@ storage ............ <span class="warn">running</span></pre>
 <div class="ui-bar"><i></i><i></i><i></i><span class="ui-title">reports / executive summary</span></div>
 <div class="ui-body">
 <div class="report-thumb">
-<div class="paper" style="transform:none"><div class="ph"><span>Executive summary</span><span>Your logo</span></div><div class="pk"><div><b>76</b>Posture</div><div><b>7</b>Critical</div><div><b>82%</b>CIS</div></div><i style="width:92%"></i><i style="width:76%"></i><i style="width:84%"></i><i style="width:60%"></i><i style="width:88%"></i></div>
+<div class="paper" style="transform:none"><div class="ph"><span>Executive summary</span><span>Cloudsneeker</span></div><div class="pk"><div><b>76</b>Posture</div><div><b>7</b>Critical</div><div><b>82%</b>CIS</div></div><i style="width:92%"></i><i style="width:76%"></i><i style="width:84%"></i><i style="width:60%"></i><i style="width:88%"></i></div>
 <div style="display:grid;gap:10px;align-content:start">
 <div class="formats"><span>PDF</span><span>Excel</span><span>CSV</span></div>
 <div class="ticket"><b style="font-size:.8rem">Schedule</b><p>Weekly by email to leadership</p></div>
@@ -367,7 +370,7 @@ storage ............ <span class="warn">running</span></pre>
 </div>
 <figcaption class="ui-note">Illustrative sample data</figcaption>
 </figure>
-<p class="panel-caption">Executive, posture, compliance and application security reports with your branding.</p>
+<p class="panel-caption">Executive, posture, compliance and application security reports.</p>
 </div>
 
 </div>
@@ -382,7 +385,7 @@ storage ............ <span class="warn">running</span></pre>
 <div class="metric"><b>1,500+</b><span>security checks</span><small>Identity, network, storage, logging and more</small></div>
 <div class="metric"><b>35+</b><span>compliance frameworks</span><small>CIS, NIST, ISO 27001, PCI DSS, SOC 2 and more</small></div>
 <div class="metric"><b>6+</b><span>cloud and SaaS platforms</span><small>Plus code, images, IaC and clusters</small></div>
-<div class="metric"><b>9</b><span>report types</span><small>PDF, Excel or CSV, scheduled or shared</small></div>
+<div class="metric"><b>17</b><span>report types</span><small>PDF, Excel or CSV, scheduled or shared</small></div>
 </div>
 <ul class="chips" style="justify-content:center;margin-top:24px" aria-label="Example frameworks">
 <li>CIS Benchmarks</li><li>NIST 800-53</li><li>NIST CSF</li><li>ISO 27001</li><li>PCI DSS</li><li>HIPAA</li><li>SOC 2 mapping</li><li>GDPR</li><li>NIS2</li><li>DORA</li><li>FedRAMP</li><li>MITRE ATT&amp;CK</li>
@@ -412,7 +415,7 @@ storage ............ <span class="warn">running</span></pre>
 
 <section class="section" aria-labelledby="clients-title">
 <div class="container">
-<div class="section-head"><span class="eyebrow">Client work</span><h2 id="clients-title">Trusted by product and AI teams.</h2><p class="lead">Real engagements where we owned cloud operations, security, AI delivery, or all three.</p></div>
+<div class="section-head"><span class="eyebrow">Client work</span><h2 id="clients-title">Work for product and AI teams.</h2><p class="lead">Engagements where we ran cloud operations, security, AI delivery, or all three.</p></div>
 <div class="svc-grid"><article class="card glow-card svc wide reveal"><div class="svc-head"><h3 style="margin:0">Sclen AI</h3></div><p class="muted" style="margin:-4px 0 10px">Supply Chain Logistics Execution Network</p><p>Sclen AI builds an AI logistics product covering planning and optimisation, logistics execution, real-time visibility and freight reconciliation. We own its cloud operations, security posture and cost, so its engineers stay on AI features and product.</p><ul class="chips"><li>Managed cloud</li><li>AI SaaS platform</li><li>Security posture</li><li>FinOps</li></ul></article><article class="card glow-card svc wide reveal"><div class="svc-head"><h3 style="margin:0">Key Dynamics Solutions</h3></div><p class="muted" style="margin:-4px 0 10px">AI-powered ERP and business solutions</p><p>Key Dynamics builds AI-powered ERP software. We delivered the cloud foundation, the path to an AI SaaS product, and DevOps, so its RAG chatbots and GenAI automation went live without a full in-house infrastructure team.</p><ul class="chips"><li>Cloud foundation</li><li>AI SaaS delivery</li><li>DevOps</li><li>Infrastructure as Code</li></ul></article></div>
 </div>
 </section>
@@ -420,7 +423,7 @@ storage ............ <span class="warn">running</span></pre>
 <section class="section" aria-labelledby="audit-title">
 <div class="container">
 <div class="card glow-card reveal" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between">
-<div style="flex:1 1 420px;display:flex;gap:16px;align-items:flex-start"><span class="icon-tile tile-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="M9.5 12.5l1.8 1.8 3.4-3.6"/></svg></span><div><span class="eyebrow">Free · No commitment</span><h2 id="audit-title" style="margin:6px 0 8px;font-size:clamp(1.35rem,2.2vw,1.75rem)">Get a free cloud security audit</h2><p class="muted" style="margin:0">Tell us about your cloud and AI stack and we will review it for risky misconfigurations, exposed services and compliance gaps, then send you a short, prioritised list of fixes. Free, with no commitment.</p></div></div>
+<div style="flex:1 1 420px;display:flex;gap:16px;align-items:flex-start"><span class="icon-tile tile-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8 7.5 9.5 4.4-1.5 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="M9.5 12.5l1.8 1.8 3.4-3.6"/></svg></span><div><span class="eyebrow">Free · No commitment</span><h2 id="audit-title" style="margin:6px 0 8px;font-size:clamp(1.35rem,2.2vw,1.75rem)">Get a free cloud security audit</h2><p class="muted" style="margin:0">Tell us about your cloud and AI stack and we will review it for risky misconfigurations, exposed services and compliance gaps, then send you a short, prioritised list of fixes.</p></div></div>
 <a class="btn btn-primary" href="contact.html?topic=audit">Request the free audit</a>
 </div>
 </div>
@@ -430,8 +433,8 @@ storage ............ <span class="warn">running</span></pre>
 <div class="container trust">
 <div>
 <span class="eyebrow">Security</span>
-<h2 id="trust-title">Built to be trusted with your cloud.</h2>
-<p class="lead">A security platform has to earn trust. These controls are in place today, and our security page lists what is still on the roadmap.</p>
+<h2 id="trust-title">How we handle your cloud access and data.</h2>
+<p class="lead">These controls are in place today. Our security page also lists what is still on the roadmap.</p>
 <p><a class="text-link" href="security.html">How we protect your data <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></p>
 <svg class="shield-art" viewBox="0 0 260 150" aria-hidden="true"><defs><linearGradient id="sh" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3b82f6"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient><radialGradient id="shg"><stop stop-color="#3b82f6" stop-opacity=".45"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient></defs><ellipse cx="130" cy="80" rx="120" ry="64" fill="url(#shg)"/><g fill="none" stroke="rgba(122,180,255,.25)"><ellipse cx="130" cy="80" rx="100" ry="30"/><ellipse cx="130" cy="80" rx="70" ry="20"/></g><path d="M130 22 168 36v28c0 24-16 40-38 50-22-10-38-26-38-50V36l38-14Z" fill="rgba(15,26,48,.85)" stroke="url(#sh)" stroke-width="3"/><path d="m114 70 11 11 22-24" fill="none" stroke="#6ee7b7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
 </div>
@@ -465,7 +468,7 @@ storage ............ <span class="warn">running</span></pre>
 <div class="container">
 <div class="footer-grid">
 <div class="footer-brand">
-<a class="brand" href="index.html" aria-label="Cloudsneeker home"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+<a class="brand" href="./" aria-label="Cloudsneeker home"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
 <defs><linearGradient id="sl2g" x1="10" y1="10" x2="90" y2="90" gradientUnits="userSpaceOnUse"><stop stop-color="#2DD4BF"/><stop offset=".5" stop-color="#2583FF"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs>
 <rect width="64" height="64" rx="16" fill="#07111F"/>
 <g transform="translate(3 3) scale(.58)">
@@ -475,7 +478,7 @@ storage ............ <span class="warn">running</span></pre>
 <path d="M57 67L67 77" stroke="#5BA3FF" stroke-width="8" stroke-linecap="round"/>
 </g>
 </svg><span>Cloud<span class="brand-accent">sneeker</span></span></a>
-<p>Cloud security posture, continuously. A platform and a team that help you see more, find risk and stay ahead.</p>
+<p>Cloud security posture, on every scan. A platform and a team that help you see more, find risk and stay ahead.</p>
 <p class="muted" style="margin:6px 0 0">DevOps · Cloud · AI · Security</p>
 <p class="footer-tag" aria-hidden="true"><span>See more</span><span>/</span><span>Find risk</span><span>/</span><span>Stay ahead</span></p>
 </div>
