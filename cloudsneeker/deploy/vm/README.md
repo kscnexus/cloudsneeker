@@ -6,7 +6,8 @@ Low-cost layout used after the AWS stack in `../ecs/` was retired:
 |-------|-------|------|
 | Web app (`ui/`) | Vercel, Root Directory `ui` | Hobby $0 (non-commercial; Pro $20/mo before selling) |
 | API, worker, beat, MCP | One Linux VM, `../docker-compose.yml` + `compose.yml` here | see below |
-| PostgreSQL 16, Valkey 8, Neo4j (DozerDB) | Same VM, same compose project | included |
+| PostgreSQL 16 | Dedicated VM `cloudsneeker-db`, Central India, private peering (see Dedicated database VM) | B2as_v2, about $41/mo |
+| Valkey 8, Neo4j (DozerDB) | Same VM, same compose project | included |
 | HTTPS for the API | Caddy on the VM, Let's Encrypt | $0 |
 
 Neo4j stays self-hosted because attack paths create one database per scan
@@ -288,14 +289,94 @@ docker compose -f docker-compose.yml -f vm/compose.yml exec cloudsneeker-worker 
 
 It can be rebuilt at any time, so it needs no backup.
 
+## Dedicated database VM
+
+Since 2026-11-13 PostgreSQL runs on its own VM, `cloudsneeker-db`
+(`Standard_B2as_v2`, 2 vCPU, 8 GB, 64 GB Standard SSD, Ubuntu 24.04, Central
+India, about $41/mo), not in the app VM's compose project. It runs the same
+`postgres:16-alpine` image with data in `/srv/pg/data`.
+
+Why not Azure Database for PostgreSQL: Azure has no serverless PostgreSQL, and
+Flexible Server was refused on the free-credit subscription in both South
+India ("Subscriptions are restricted from provisioning in this region") and
+Central India (`SkuNotAvailable` for B1ms and B2s). A second VM in South India
+does not fit the free account's 4-vCPU regional quota, which the app VM uses.
+Upgrading to pay-as-you-go may lift both limits; a DB VM in South India would
+then remove the cross-region latency below.
+
+- Network: no public IP. Its VNet `cloudsneeker-pg-vnet` (10.30.0.0/16) is
+  peered both ways with `cloudsneeker-vnet`. The NSG on subnet `db` allows only
+  SSH and 5432 from the app subnet 10.20.1.0/24, and `pg_hba.conf` accepts only
+  TLS connections (`hostssl`) from there. The API connects to `10.30.3.4` with
+  `PGSSLMODE=require` from `.env`, which libpq reads.
+- Latency: South India to Central India adds about 16 ms per query (measured:
+  200 trivial queries in 3.3 s). Pages with many queries and scan ingestion
+  are slower than with the local container.
+- Roles and passwords are unchanged: `cloudsneeker_admin` is the superuser
+  (bypasses RLS, runs migrations); `cloudsneeker` is the RLS-bound app role.
+- `azure/db-vm.sh` creates the network and VM (run from Azure Cloud Shell when
+  the CLI device-code sign-in is blocked by the tenant's security defaults,
+  error 530035). `db-host.sh` installs Docker and starts PostgreSQL with TLS.
+  SSH to it through the app VM:
+
+  ```bash
+  ssh -o ProxyCommand="ssh -i ~/.ssh/cloudsneeker_azure -W %h:%p azureuser@<api host>" \
+    -i ~/.ssh/cloudsneeker_azure azureuser@10.30.3.4
+  ```
+
+- The DB VM is not in the nightly pause yet. **Cloudsneeker: VM schedule**
+  stops only the app VM, and its identity can manage only that VM.
+
+The old container `deploy-postgres-1` and its data in `_data/postgres` are kept,
+stopped, as a fallback. `vm/compose.yml` puts it in the `local-db` profile, so
+`up -d` leaves it alone. To roll back, restore the `.env.pre-managed-db.*` copy
+of `.env` and run `docker compose -f docker-compose.yml -f vm/compose.yml
+--profile local-db up -d`. Writes made on the DB VM since the cutover are not in
+it. Once the DB VM has run cleanly, remove the fallback with
+`docker compose ... --profile local-db rm -s postgres` and
+`sudo rm -rf _data/postgres`.
+
+A fresh host without a separate DB keeps the container: `bootstrap.sh` adds
+`COMPOSE_PROFILES=local-db` to `.env` while `POSTGRES_HOST=postgres-db`.
+
 ## Backups
 
 PostgreSQL is the only data that cannot be rebuilt. `bootstrap.sh` installs
 `cloudsneeker-backup.timer`, which dumps it at 20:00 UTC (01:30 IST) and uploads the dump to Blob Storage. By hand:
 
 ```bash
-docker compose -f docker-compose.yml -f vm/compose.yml exec -T postgres \
-  pg_dump -U "$POSTGRES_ADMIN_USER" -Fc "$POSTGRES_DB" > ~/backups/cloudsneeker-$(date +%F).dump
+sudo systemctl start cloudsneeker-backup
+ls -lt /var/backups/cloudsneeker | head
 ```
 
-Copy the dumps off the VM too, for example to a Cloud Storage bucket or your PC with `scp`.
+### Daily copy on the owner's PC
+
+The Windows PC keeps the newest 3 nightly dumps in `D:\cloudsneeker-db-backups`.
+The scheduled task **Cloudsneeker DB backup** runs `vm/windows/pull-backup.ps1`
+every day at 13:00 IST (after the VM starts at 12:00). It copies the newest
+dump from the VM with the admin SSH key (`~/.ssh/cloudsneeker_azure`), checks
+its SHA-256 against the VM, deletes copies beyond 3, and logs one line per
+run to `pull-backup.log` there. It pulls over SSH, not from Blob Storage,
+because the storage account only accepts the VM subnet and the admin IP and a
+scheduled task cannot do an interactive MFA sign-in. The task runs only while
+the owner is signed in to Windows (no stored password). If it misses a day, it
+runs at the next chance. `premigration-*.dump` files there are never pruned.
+
+Install or change it (for example `-Keep 7` or `-At 14:00`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File cloudsneeker\deploy\vm\windows\install-backup-task.ps1 -Keep 3
+Start-ScheduledTask -TaskName "Cloudsneeker DB backup"
+Get-Content D:\cloudsneeker-db-backups\pull-backup.log -Tail 5
+```
+
+If the PC's public IP changes, update the SSH rule in the VM's NSG, or the
+pull fails with a timeout in the log.
+
+To restore a dump into the DB VM (from the app VM, app stopped):
+
+```bash
+docker run --rm -i --network host -e PGPASSWORD="$POSTGRES_ADMIN_PASSWORD" -e PGSSLMODE=require \
+  -v /path/to/file.dump:/dump:ro postgres:16-alpine \
+  pg_restore -h 10.30.3.4 -U cloudsneeker_admin -d cloudsneeker_db --clean --if-exists /dump
+```
