@@ -324,3 +324,24 @@ def expire_risk_acceptances_task():
         "reopened": len(expired),
         "emails_sent": risk_acceptance.notify_owners(expired) if expired else 0,
     }
+
+
+# --- AI runtime (EB-089) ------------------------------------------------------
+
+
+# No ``set_tenant``: its outer transaction would roll back the run ledger of a
+# failed run, and hold one transaction open for a whole run. The runtime opens
+# an RLS transaction for each ledger write and tools do the same per query.
+@shared_task(base=RLSTask, name="cloudsneeker-ai-run-agent", queue="scans")
+def run_agent_task(
+    tenant_id: str, agent_code: str, content, triggered_by: str | None = None
+):
+    """Run a registered agent; failures are recorded on the run, then raised."""
+    from cloudsneeker_api.ai.runtime import AGENTS, run_agent
+
+    spec = AGENTS.get(agent_code)
+    if spec is None:
+        raise ValueError(f"Unknown agent code {agent_code}")
+    return run_agent(
+        spec, tenant_id=tenant_id, content=content, triggered_by=triggered_by
+    )

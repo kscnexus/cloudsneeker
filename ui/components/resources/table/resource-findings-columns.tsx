@@ -2,6 +2,7 @@
 
 import { ColumnDef, RowSelectionState } from "@tanstack/react-table";
 
+import { findingListTitle } from "@/cloudsneeker/lib/finding-title"; // cloudsneeker-hook
 import {
   DataTableRowActions,
   FindingTriageStatusCell,
@@ -102,8 +103,13 @@ export const getResourceFindingsColumns = (
           onClick={() => onNavigate(row.original.id)}
           className="text-text-neutral-primary hover:text-button-tertiary max-w-[300px] cursor-pointer truncate text-left text-sm hover:underline"
         >
-          {row.original.attributes.check_metadata?.checktitle ||
-            "Unknown check"}
+          {
+            findingListTitle(
+              row.original.attributes.check_metadata?.checktitle ||
+                "Unknown check",
+              row.original.attributes.status,
+            ) /* cloudsneeker-hook */
+          }
         </button>
       ),
       enableSorting: false,

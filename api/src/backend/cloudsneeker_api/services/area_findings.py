@@ -78,14 +78,17 @@ from django.db.models import (
     BooleanField,
     Case,
     Count,
+    Exists,
     F,
     IntegerField,
+    OuterRef,
     Q,
     QuerySet,
     Value,
     When,
 )
 from django.db.models.fields.json import KeyTextTransform
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 AREA = FindingTriage.Area
@@ -456,13 +459,24 @@ def _finding_queryset(
         # Every word must match, in any order and in any of the fields, so
         # "s3 public" finds s3_bucket_public_access.
         queryset = queryset.annotate(
-            cs_title=KeyTextTransform("CheckTitle", "check_metadata")
+            cs_title=Coalesce(
+                KeyTextTransform("checktitle", "check_metadata"),
+                KeyTextTransform("CheckTitle", "check_metadata"),
+            )
         )
         for word in search_words(query.search):
             queryset = queryset.filter(
                 Q(check_id__icontains=word)
                 | Q(cs_title__icontains=word)
                 | Q(uid__icontains=word)
+                | Exists(
+                    ResourceFindingMapping.objects.filter(
+                        tenant_id=tenant_id, finding_id=OuterRef("pk")
+                    ).filter(
+                        Q(resource__name__icontains=word)
+                        | Q(resource__uid__icontains=word)
+                    )
+                )
             )
     if query.fix:
         # A CASE, not ~Q: missing JSON keys compare as NULL, and NOT NULL
@@ -577,13 +591,19 @@ def app_security_location(raw: dict[str, Any], file: str = "") -> str:
     return str(path or file)
 
 
+def metadata_value(metadata: dict[str, Any], key: str) -> Any:
+    """``key`` from check metadata, PascalCase (imports) or lower-case (Prowler scans)."""
+    value = metadata.get(key)
+    return metadata.get(key.lower()) if value is None else value
+
+
 def _remediation(metadata: dict[str, Any]) -> str:
-    remediation = metadata.get("Remediation")
+    remediation = metadata_value(metadata, "Remediation")
     if not isinstance(remediation, dict):
         return ""
-    recommendation = remediation.get("Recommendation")
+    recommendation = metadata_value(remediation, "Recommendation")
     if isinstance(recommendation, dict):
-        return str(recommendation.get("Text") or "")
+        return str(metadata_value(recommendation, "Text") or "")
     return ""
 
 
@@ -631,7 +651,7 @@ def _finding_rows(
             inserted_at=finding["inserted_at"],
             area=area,
         )
-        categories = metadata.get("Categories") or []
+        categories = metadata_value(metadata, "Categories") or []
         exploit = exploits.get(finding["check_id"], empty_exploit())
         triage = _triage_fields(triages.get(finding["uid"]), snapshot)
         app_security = area == AREA.APPLICATION_SECURITY
@@ -654,13 +674,17 @@ def _finding_rows(
                 "uid": finding["uid"],
                 "finding_id": str(finding["id"]),
                 "area": area,
-                "title": str(metadata.get("CheckTitle") or finding["check_id"]),
+                "title": str(
+                    metadata_value(metadata, "CheckTitle") or finding["check_id"]
+                ),
                 "severity": finding["severity"],
                 "status": finding["status"],
                 "muted": bool(finding["muted"]),
                 "check_id": finding["check_id"],
                 "description": str(
-                    metadata.get("Description") or finding["status_extended"] or ""
+                    metadata_value(metadata, "Description")
+                    or finding["status_extended"]
+                    or ""
                 ),
                 "status_extended": finding["status_extended"] or "",
                 "remediation": _remediation(metadata),

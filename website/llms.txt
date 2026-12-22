@@ -1,0 +1,12 @@
+# Cloudsneeker
+
+> Cloud security platform (cloud security posture, AWS Attack Paths, application security, compliance reporting) and security services by KSC Nexus Pvt Ltd, Bengaluru, India. Founded 2026. Contact: info@kscnexus.com
+
+## Pages
+
+- [Platform](https://kscnexus.com/platform.html): product capabilities
+- [Services](https://kscnexus.com/services.html): assessments, compliance readiness, managed security, consulting
+- [Pricing](https://kscnexus.com/pricing.html): Starter, Professional, Enterprise and Managed plans; quote-based
+- [Security](https://kscnexus.com/security.html): how we protect customer data, and vulnerability disclosure
+- [About](https://kscnexus.com/about.html): company details
+- [Contact](https://kscnexus.com/contact.html)

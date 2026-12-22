@@ -1,6 +1,8 @@
 import { CloudCog } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
 
+import { ConnectionsPage } from "@/cloudsneeker/components/connections-page"; // cloudsneeker-hook
 import { SkeletonTableProviders } from "@/components/providers/table";
 import { CliImportBanner } from "@/components/scans";
 import { ContentLayout } from "@/components/shadcn/content-layout";
@@ -20,6 +22,14 @@ export default async function Providers({
   searchParams: Promise<SearchParamsProps>;
 }) {
   const resolvedSearchParams = await searchParams;
+  // cloudsneeker-hook: preserve wizard, group, tour and filtered management links.
+  if (!Object.keys(resolvedSearchParams ?? {}).length) {
+    return (
+      <ContentLayout title="Connections" icon={<CloudCog />}>
+        <ConnectionsPage />
+      </ContentLayout>
+    );
+  }
   const activeTab = getProviderTab(resolvedSearchParams.tab);
   const isCloudEnvironment = isCloud();
 
@@ -35,10 +45,13 @@ export default async function Providers({
 
   return (
     <ContentLayout
-      title="Providers"
+      title="Connections"
       icon={<CloudCog />}
       onboardingAction={{ flowId: "add-provider" }}
     >
+      <Link className="mb-4 inline-block text-sm underline" href="/providers">
+        Back to all connections
+      </Link>
       {isCloudEnvironment && <CliImportBanner className="mb-6" />}
       <FilterTransitionWrapper>
         <ProviderPageTabs
