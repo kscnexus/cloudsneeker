@@ -373,6 +373,27 @@ class TestWriteTemplates:
         assert "test-cloudsneeker-connection.txt" in text
         assert "prowler" not in text.lower()
 
+    def test_published_repository_template_has_no_upstream_name(self, tmp_path: Path):
+        written = gen_check_docs.write_templates(
+            gen_check_docs.REPO_ROOT, tmp_path, Brand()
+        )
+
+        text = written[0].read_text(encoding="utf-8")
+        assert "prowler" not in text.lower()
+        assert "CloudsneekerOrganizations" in text
+        assert "!Ref CloudsneekerScanStackSet" in text
+        assert "Default: role/cloudsneeker*" in text
+
+    def test_templates_only_writes_just_the_template(self, tmp_path: Path):
+        assert (
+            gen_check_docs.main(["--templates-only", "--docs-dir", str(tmp_path)]) == 0
+        )
+
+        assert [p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*")] == [
+            "templates",
+            f"templates/{gen_check_docs.template_file_name(gen_check_docs.load_brand())}",
+        ]
+
     def test_skips_when_template_missing(self, tmp_path: Path):
         assert (
             gen_check_docs.write_templates(
