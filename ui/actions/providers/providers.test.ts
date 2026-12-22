@@ -73,6 +73,19 @@ describe("providers actions", () => {
     );
   });
 
+  it("rejects a matching repository identity before posting", async () => {
+    handleApiResponseMock.mockResolvedValueOnce({
+      data: [{ attributes: { provider: "iac", uid: "git@host:team/app.git" } }],
+      meta: { pagination: { pages: 1 } },
+    });
+    const form = new FormData();
+    form.set("providerType", "iac");
+    form.set("providerUid", "https://host/team/app");
+    const result = await addProvider(form);
+    expect(result.errors[0].source.pointer).toBe("/data/attributes/uid");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("should revalidate providers after linking a cloud provider", async () => {
     // Given
     const formData = new FormData();

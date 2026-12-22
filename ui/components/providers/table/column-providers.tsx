@@ -3,7 +3,7 @@
 import { ColumnDef, Row, RowSelectionState } from "@tanstack/react-table";
 import { Building2, FolderTree, Terminal } from "lucide-react";
 
-import { GUARDRAIL_COPY } from "@/cloudsneeker/lib/guardrails"; // cloudsneeker-hook
+import { health } from "@/cloudsneeker/lib/connections"; // cloudsneeker-hook
 import type {
   OrgWizardInitialData,
   ProviderWizardInitialData,
@@ -60,6 +60,7 @@ const OrganizationIcon = ({ groupKind }: { groupKind: ProvidersGroupKind }) => {
 
 interface ProviderStatusCellProps {
   connected: boolean | null;
+  statusLabel: string;
   isImported: boolean;
 }
 
@@ -88,6 +89,7 @@ const ImportedIndicator = () => {
 
 const ProviderStatusCell = ({
   connected,
+  statusLabel,
   isImported,
 }: ProviderStatusCellProps) => {
   let statusBadge;
@@ -98,16 +100,19 @@ const ProviderStatusCell = ({
         Connected
       </Badge>
     );
-  } else if (connected === false) {
+  } else if (
+    statusLabel === "Authentication failed" ||
+    statusLabel === "Connection unavailable"
+  ) {
     statusBadge = (
       <Badge variant="error" className="text-sm">
-        {GUARDRAIL_COPY.expiredCredentials} {/* cloudsneeker-hook */}
+        {statusLabel} {/* cloudsneeker-hook */}
       </Badge>
     );
   } else {
     statusBadge = (
       <Badge variant="tag" className="text-text-neutral-secondary text-sm">
-        Not connected
+        {statusLabel}
       </Badge>
     );
   }
@@ -348,6 +353,11 @@ export function getColumnProviders(
         return (
           <ProviderStatusCell
             connected={row.original.attributes.connection.connected}
+            statusLabel={health(
+              row.original.attributes.connection.connected,
+              row.original.attributes.connection.last_checked_at,
+              Boolean(row.original.relationships?.secret?.data),
+            )}
             isImported={
               isCloud() && Boolean(row.original.attributes.is_imported)
             }
