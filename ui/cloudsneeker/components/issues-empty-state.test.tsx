@@ -4,6 +4,17 @@ import { describe, expect, it } from "vitest";
 import { IssuesEmptyState } from "./issues-empty-state";
 
 describe("IssuesEmptyState", () => {
+  it("keeps severity when clearing a failed search", () => {
+    render(
+      <IssuesEmptyState
+        filters={{ "filter[search]": "bad", "filter[severity__in]": "high" }}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Clear search" })).toHaveAttribute(
+      "href",
+      "/findings?filter%5Bseverity__in%5D=high",
+    );
+  });
   it("offers a scan when nothing is filtered", () => {
     render(
       <IssuesEmptyState

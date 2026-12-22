@@ -320,11 +320,11 @@ class TestEntitlementService:
         assert entitlements.plan_code == "starter"
         assert "attack_paths" not in entitlements.features
 
-    def test_unknown_default_plan_falls_back_to_legacy(
+    def test_unknown_default_plan_falls_back_to_starter(
         self, tenants_fixture, monkeypatch
     ):
         monkeypatch.setenv(catalog.DEFAULT_PLAN_ENV, "no-such-plan")
-        assert service.for_tenant(str(tenants_fixture[2].id)).plan_code == "legacy"
+        assert service.for_tenant(str(tenants_fixture[2].id)).plan_code == "starter"
 
     def test_missing_legacy_plan_is_recreated(self, tenants_fixture, monkeypatch):
         monkeypatch.delenv(catalog.DEFAULT_PLAN_ENV, raising=False)

@@ -1,18 +1,7 @@
-import { Server } from "lucide-react";
+import { redirect } from "next/navigation";
 
-import { FilterControls } from "@/components/filters";
-import { ContentLayout } from "@/components/shadcn/content-layout";
-
-export default async function Services() {
-  // const searchParamsKey = JSON.stringify(searchParams || {});
-  return (
-    <ContentLayout title="Services" icon={<Server />}>
-      <div className="h-4" />
-      <FilterControls />
-      <div className="h-4" />
-      {/* <Suspense key={searchParamsKey} fallback={<ServiceSkeletonGrid />}>
-        <SSRServiceGrid />
-      </Suspense> */}
-    </ContentLayout>
-  );
+// cloudsneeker-hook: the upstream page is a placeholder with no inventory;
+// Resources lists the same assets.
+export default function Services() {
+  redirect("/resources");
 }

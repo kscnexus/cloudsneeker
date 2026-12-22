@@ -21,8 +21,14 @@ export const gradeSentence = (
 /** "Start with these 3 issues: they carry the most risk." */
 export const fixFirstSentence = (count: number): string =>
   count === 0
-    ? "No open issues need attention right now."
+    ? "No recommendations available. Check the full issue lists for open findings."
     : `Start with ${count === 1 ? "this issue" : `these ${count} issues`}: they carry the most risk.`;
+
+/** Shown instead of an all-clear when open issues could not be ruled out. */
+export const unrankedSentence = (hasReport: boolean): string =>
+  hasReport
+    ? "Your latest risk report ranks nothing to fix first, but open issues remain."
+    : "Your risk report is unavailable, so open issues can't be ranked yet.";
 
 /** Items whose date is after `since`; every item counts on a first visit. */
 export const countSince = <T>(

@@ -195,7 +195,7 @@ describe("area links", () => {
     );
   });
 
-  it("opens cloud findings by check and the other areas by UID", () => {
+  it("opens cloud and AppSec findings by rule, governance by UID", () => {
     expect(
       areaFindingHref(FINDING_AREA.CLOUD, { uid: "u-1", checkId: "s3_x" }),
     ).toBe("/findings?filter%5Bcheck_id__in%5D=s3_x");
@@ -204,7 +204,7 @@ describe("area links", () => {
         uid: "trivy-repo-CVE-1",
         checkId: "CVE-1",
       }),
-    ).toBe("/application-security/findings/trivy-repo-CVE-1");
+    ).toBe("/application-security/findings?rule=CVE-1");
     expect(
       areaFindingHref(FINDING_AREA.GOVERNANCE, {
         uid: "custodian-p1-arn:aws:s3:::b/1",

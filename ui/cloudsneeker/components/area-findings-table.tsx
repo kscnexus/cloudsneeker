@@ -17,8 +17,7 @@ import { showUndoToast } from "@/cloudsneeker/components/undo-toast";
 import { securityCategoryShort } from "@/cloudsneeker/lib/app-security-categories";
 import {
   type AreaConfig,
-  appSecurityFindingHref,
-  governanceFindingHref,
+  areaFindingHref,
 } from "@/cloudsneeker/lib/area-findings";
 import {
   TRIAGE_STATUS_FILTERS,
@@ -546,11 +545,10 @@ export const AreaFindingsTable = ({
                           finding.area === FINDING_AREA.GOVERNANCE ? (
                             <div className="sm:col-span-2">
                               <Link
-                                href={
-                                  finding.area === FINDING_AREA.GOVERNANCE
-                                    ? governanceFindingHref(finding.uid)
-                                    : appSecurityFindingHref(finding.uid)
-                                }
+                                href={areaFindingHref(finding.area, {
+                                  uid: finding.uid,
+                                  checkId: finding.check_id,
+                                })}
                                 className="text-text-neutral-primary text-sm font-medium underline underline-offset-2"
                               >
                                 Open the full finding

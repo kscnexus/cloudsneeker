@@ -30,6 +30,7 @@ from api.rbac.permissions import Permissions
 from cloudsneeker_api.appsec import capabilities as caps
 from cloudsneeker_api.appsec import policies as policy_rules
 from cloudsneeker_api.appsec import queries, sbom
+from cloudsneeker_api.appsec.inventory import artifact_label
 from cloudsneeker_api.appsec.options import OptionError, validate_profile_options
 from cloudsneeker_api.appsec.risk import (
     DEFAULT_RISK_CONFIG,
@@ -853,6 +854,19 @@ class AppSecFindingViewSet(AppSecViewSet):
         except queries.QueryError as exc:
             raise ValidationError({"detail": str(exc)}) from exc
 
+    @extend_schema(tags=[TAG], summary="Resolve a dashboard finding by scan UID")
+    @action(detail=False, methods=["get"], url_path="by-uid", url_name="by-uid")
+    def by_uid(self, request, *args, **kwargs):
+        # UIDs can contain dots and slashes. Never guess between targets.
+        uid = request.query_params.get("filter[uid]")
+        if not uid:
+            raise ValidationError({"detail": "A finding UID is required."})
+        visible = queries.findings_queryset(self.tenant_id, self.visible)
+        ids = list(visible.filter(uid=uid).values_list("id", flat=True)[:2])
+        if len(ids) != 1:
+            raise NotFound("No unique finding for this UID.")
+        return self.retrieve(request, pk=ids[0])
+
     @extend_schema(
         tags=[TAG],
         summary="List findings",
@@ -937,7 +951,9 @@ class AppSecFindingViewSet(AppSecViewSet):
     @action(detail=False, methods=["get"], url_path="summary", url_name="summary")
     def summary(self, request):
         queryset = queries.findings_queryset(
-            self.tenant_id, self.visible, branch=queries.branch_param(request.query_params)
+            self.tenant_id,
+            self.visible,
+            branch=queries.branch_param(request.query_params),
         )
         params = request.query_params.copy()
         # The summary reports every state and suppression itself.
@@ -1034,7 +1050,7 @@ def _sbom_document(record) -> dict[str, Any]:
             "source": record.source,
             "document_format": record.document_format,
             "version": record.version,
-            "artifact_name": record.artifact_name,
+            "artifact_name": artifact_label(record.artifact_name, record.target),
             "artifact_type": record.artifact_type,
             "component_count": record.component_count,
             "vulnerable_component_count": record.vulnerable_component_count,
@@ -1280,7 +1296,7 @@ class AppSecSbomViewSet(AppSecViewSet):
                 )
             document = sbom.build_cyclonedx(
                 _component_dicts(record.id),
-                name=record.artifact_name or record.target.name,
+                name=artifact_label(record.artifact_name, record.target),
                 created_at=record.inserted_at,
                 tool_name=brand.name,
                 tool_version=run.engine_version if run else "",

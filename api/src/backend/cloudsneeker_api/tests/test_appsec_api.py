@@ -366,6 +366,13 @@ class TestFindingsApi:
             authenticated_client, "appsec-findings-detail", pk=finding_id
         ).json()
         attributes = detail["data"]["attributes"]
+        by_uid = _get(
+            authenticated_client,
+            "appsec-findings-by-uid",
+            {"filter[uid]": attributes["uid"]},
+        )
+        assert by_uid.status_code == 200
+        assert by_uid.json()["data"]["id"] == finding_id
         assert attributes["events"][0]["kind"] == "detected"
         assert attributes["priority_factors"]
         assert "related" in attributes and "recent_scans" in attributes

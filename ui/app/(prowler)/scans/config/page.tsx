@@ -5,6 +5,7 @@ import { getProviders } from "@/actions/providers";
 import { listScanConfigurations } from "@/actions/scan-configurations";
 import { ScanProfilesSummary } from "@/cloudsneeker/components/scan-profiles-summary"; // cloudsneeker-hook
 import { isCloudsneekerFeatureEnabled } from "@/cloudsneeker/features"; // cloudsneeker-hook
+import { loadScanProfileCoverage } from "@/cloudsneeker/lib/scan-profile-coverage"; // cloudsneeker-hook
 import { ContentLayout } from "@/components/shadcn/content-layout";
 import { isCloud } from "@/lib/shared/env";
 
@@ -28,14 +29,13 @@ export default async function ScanConfigPage() {
   }
 
   const richProviders = providersResponse.data;
+  // cloudsneeker-hook: connected-provider counts across every page for the summary
+  const coverage = await loadScanProfileCoverage(configs);
 
   return (
     <ContentLayout title="Scan profiles" icon={<SlidersVertical />}>
       {/* cloudsneeker-hook: key figures above the scan profiles list */}
-      <ScanProfilesSummary
-        profiles={configs}
-        providerIds={richProviders.map((provider) => provider.id)}
-      />
+      <ScanProfilesSummary profiles={configs} coverage={coverage} />
       <ScanConfigurationsManager
         initialConfigs={configs}
         richProviders={richProviders}

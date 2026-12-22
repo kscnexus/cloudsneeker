@@ -1,11 +1,7 @@
-import { Tags } from "lucide-react";
+import { redirect } from "next/navigation";
 
-import { ContentLayout } from "@/components/shadcn/content-layout";
-
-export default async function Workloads() {
-  return (
-    <ContentLayout title="Workloads" icon={<Tags />}>
-      <p>Workloads</p>
-    </ContentLayout>
-  );
+// cloudsneeker-hook: the upstream page is a placeholder with no inventory;
+// Resources lists the same assets.
+export default function Workloads() {
+  redirect("/resources");
 }

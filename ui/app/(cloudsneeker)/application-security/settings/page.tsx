@@ -24,7 +24,10 @@ import {
   APPSEC_FEATURE_STATUS_TONE,
   APPSEC_SEGMENT,
   attributesOf,
+  exportFormatLabel,
   formatAppSecDate,
+  scanFailureLabel,
+  vulnDbStatusLabel,
 } from "@/cloudsneeker/lib/appsec";
 import {
   canManageScans,
@@ -103,6 +106,8 @@ export default async function AppSecuritySettingsPage() {
   }
 
   const database = engine.vulnerability_database;
+  const databaseStatus = vulnDbStatusLabel(text(database.status));
+  const publishedAt = text(database.published_at);
   const counts = capabilities.features.reduce<Record<string, number>>(
     (totals, feature) => ({
       ...totals,
@@ -140,11 +145,16 @@ export default async function AppSecuritySettingsPage() {
           />
           <StatTile
             label="Vulnerability data"
-            value={text(database.status) || "Unknown"}
+            value={databaseStatus.label}
             hint={
-              text(database.published_at)
-                ? `Published ${formatAppSecDate(text(database.published_at))}`
-                : undefined
+              [
+                databaseStatus.hint,
+                publishedAt
+                  ? `Published ${formatAppSecDate(publishedAt)}.`
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" ") || undefined
             }
           />
           <StatTile label="Queued scans" value={engine.queue.pending} />
@@ -189,7 +199,7 @@ export default async function AppSecuritySettingsPage() {
                 items={Object.entries(engine.last_7_days.by_failure).map(
                   ([reason, count]) => ({
                     key: reason || "unknown",
-                    label: (reason || "unknown").replace(/_/g, " "),
+                    label: scanFailureLabel(reason),
                     count,
                     className: "bg-bg-fail",
                   }),
@@ -275,7 +285,7 @@ export default async function AppSecuritySettingsPage() {
                       {target.default_scanners.map(scannerLabel).join(", ")}
                     </td>
                     <td className={cn(TD_CLASS, "text-xs")}>
-                      {target.export_formats.join(", ")}
+                      {target.export_formats.map(exportFormatLabel).join(", ")}
                     </td>
                     <td className={cn(TD_CLASS, "max-w-md text-xs")}>
                       {target.notes.join(" ")}

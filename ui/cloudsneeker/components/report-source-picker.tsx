@@ -135,7 +135,7 @@ export const ReportSourcePicker = ({
                         checked={selected.includes(source.id)}
                         onChange={() => onToggle(source.id)}
                       />
-                      <span className="min-w-0 truncate">
+                      <span className="min-w-0 wrap-anywhere">
                         {source.label}
                         <span className="text-text-neutral-tertiary">
                           {" "}

@@ -2,6 +2,7 @@
 
 import { getFindingsBySeverity } from "@/actions/overview/findings";
 import { getThreatScore } from "@/actions/overview/threat-score";
+import { mapBounded } from "@/cloudsneeker/lib/enterprise-review"; // cloudsneeker-hook
 import { ProviderProps } from "@/types/providers";
 
 import { ProviderRiskData } from "./types/risk-plot.types";
@@ -44,6 +45,11 @@ export async function getProviderRiskData(
   // Extract Severity data
   const severityData = severityResponse?.data?.attributes ?? null;
 
+  // cloudsneeker-hook: flag failed requests so the plot can say its data is partial
+  const fetchFailed = [threatScoreResponse, severityResponse].some(
+    (response) => !response || "error" in response,
+  );
+
   return {
     providerId,
     providerType,
@@ -51,6 +57,7 @@ export async function getProviderRiskData(
     overallScore,
     failedFindings,
     severity: severityData,
+    fetchFailed, // cloudsneeker-hook
   };
 }
 
@@ -61,9 +68,5 @@ export async function getProviderRiskData(
 export async function getProvidersRiskData(
   providers: ProviderProps[],
 ): Promise<ProviderRiskData[]> {
-  const riskDataPromises = providers.map((provider) =>
-    getProviderRiskData(provider),
-  );
-
-  return Promise.all(riskDataPromises);
+  return mapBounded(providers, 4, getProviderRiskData);
 }

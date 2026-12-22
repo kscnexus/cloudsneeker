@@ -55,28 +55,31 @@ export interface ScanProfileSummaryInput {
   };
 }
 
+/** Connected providers across every page, and how many have a profile. */
+export interface ProviderCoverage {
+  connected: number;
+  covered: number;
+}
+
 export interface ScanProfilesSummary {
   profiles: number;
-  /** Providers with at least one profile attached. */
-  coveredProviders: number;
-  /** Providers still scanned with the built-in defaults. */
-  defaultProviders: number;
+  /** Connected providers, or null when the count could not be loaded. */
+  connectedProviders: number | null;
+  /** Connected providers with at least one profile attached. */
+  coveredProviders: number | null;
+  /** Connected providers still scanned with the built-in defaults. */
+  defaultProviders: number | null;
   /** ISO timestamp of the most recent edit, or null. */
   lastUpdated: string | null;
 }
 
 export const summarizeScanProfiles = (
   profiles: ScanProfileSummaryInput[],
-  providerIds: string[],
+  coverage: ProviderCoverage | null,
 ): ScanProfilesSummary => {
-  const known = new Set(providerIds);
-  const covered = new Set<string>();
   let lastUpdated: string | null = null;
   let lastTime = Number.NEGATIVE_INFINITY;
   for (const profile of profiles) {
-    for (const providerId of profile.attributes.providers) {
-      if (known.has(providerId)) covered.add(providerId);
-    }
     const time = Date.parse(profile.attributes.updated_at);
     if (!Number.isNaN(time) && time > lastTime) {
       lastTime = time;
@@ -85,8 +88,11 @@ export const summarizeScanProfiles = (
   }
   return {
     profiles: profiles.length,
-    coveredProviders: covered.size,
-    defaultProviders: known.size - covered.size,
+    connectedProviders: coverage?.connected ?? null,
+    coveredProviders: coverage?.covered ?? null,
+    defaultProviders: coverage
+      ? Math.max(coverage.connected - coverage.covered, 0)
+      : null,
     lastUpdated,
   };
 };

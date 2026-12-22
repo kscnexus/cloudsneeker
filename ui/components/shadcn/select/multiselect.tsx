@@ -264,10 +264,16 @@ export function MultiSelectValue({
       {Array.from(selectedValues)
         .filter((value) => items.has(value))
         .map((value) => (
+          // cloudsneeker-hook: a long name shortens inside the chip (full name on hover) instead of hiding behind "+1"
           <Badge
             variant="tag"
             data-selected-item
-            className="group flex items-center gap-1.5 px-2 py-1 text-xs font-medium"
+            className="group flex max-w-full min-w-0 shrink items-center gap-1.5 px-2 py-1 text-xs font-medium"
+            title={
+              typeof items.get(value) === "string"
+                ? (items.get(value) as string)
+                : undefined
+            }
             key={value}
             onClick={
               clickToRemove
@@ -278,7 +284,7 @@ export function MultiSelectValue({
                 : undefined
             }
           >
-            {items.get(value)}
+            <span className="min-w-0 truncate">{items.get(value)}</span>
             {clickToRemove && (
               <XIcon className="text-text-neutral-primary group-hover:text-destructive size-3 transition-colors" />
             )}
@@ -442,7 +448,8 @@ export function MultiSelectItem({
         onSelect?.(value);
       }}
     >
-      <span className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap">
+      {/* cloudsneeker-hook: long option names wrap instead of being clipped */}
+      <span className="flex min-w-0 flex-1 items-center gap-2 wrap-anywhere">
         {children}
       </span>
     </CommandItem>

@@ -890,6 +890,18 @@ class TestInventory:
         assert inventory.highest_fix(["1.0.0-rc1", "1.0.0"]) in ("1.0.0-rc1", "1.0.0")
         assert inventory.highest_fix([]) == ""
 
+    def test_artifact_label_replaces_worker_paths_with_the_target_name(self):
+        target = SimpleNamespace(name="payments-api")
+        label = inventory.artifact_label
+        assert label("/tmp/cloudsneeker-appsec-x1/repository", target) == (
+            "payments-api"
+        )
+        assert label("", target) == "payments-api"
+        assert label("nginx:1.25", target) == "nginx:1.25"
+        assert label("https://github.com/acme/app", target) == (
+            "https://github.com/acme/app"
+        )
+
 
 class TestExports:
     def test_cluster_reports_cannot_be_converted(self):
