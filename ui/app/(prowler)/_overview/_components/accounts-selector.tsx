@@ -131,7 +131,9 @@ export function AccountsSelector({
               <ProviderTypeIcon type={p.attributes.provider} />
             </span>
           )}
-          <span className="truncate">{name}</span>
+          <span className="truncate" title={name}>
+            {name}
+          </span>
         </span>
       );
     }
@@ -225,7 +227,8 @@ export function AccountsSelector({
                       <ProviderTypeIcon type={providerType} />
                     </span>
                     <span className="flex min-w-0 flex-1 items-center gap-2">
-                      <span className="truncate">{displayName}</span>
+                      {/* cloudsneeker-hook: long repository names wrap */}
+                      <span className="wrap-anywhere">{displayName}</span>
                       {isDisabled && <Badge variant="tag">Disconnected</Badge>}
                     </span>
                   </MultiSelectItem>
