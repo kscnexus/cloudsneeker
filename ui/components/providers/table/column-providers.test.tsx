@@ -168,7 +168,7 @@ describe("getColumnProviders", () => {
     expect(screen.queryByText("2026-01-01T00:00:00Z")).not.toBeInTheDocument();
   });
 
-  it("shows Not connected with the imported tooltip in Cloud", async () => {
+  it("shows Setup required with the imported tooltip in Cloud", async () => {
     // Given
     vi.stubEnv("UI_CLOUD_ENABLED", "true");
     const user = userEvent.setup();
@@ -192,7 +192,7 @@ describe("getColumnProviders", () => {
     renderStatusCell(importedProvider);
 
     // Then
-    expect(screen.getByText("Not connected")).toBeVisible();
+    expect(screen.getByText("Setup required")).toBeVisible();
     const indicator = screen.getByLabelText("Imported provider");
     expect(indicator).not.toHaveTextContent("Imported");
     expect(indicator).toHaveAttribute("tabindex", "0");
@@ -243,7 +243,7 @@ describe("getColumnProviders", () => {
     );
   });
 
-  it("keeps Connection failed for imported providers in Cloud", () => {
+  it("shows Never tested for imported providers in Cloud", () => {
     // Given
     vi.stubEnv("UI_CLOUD_ENABLED", "true");
     const importedProviderWithCredentials = {
@@ -262,7 +262,7 @@ describe("getColumnProviders", () => {
     renderStatusCell(importedProviderWithCredentials);
 
     // Then
-    expect(screen.getByText("Credentials invalid or expired")).toBeVisible(); // cloudsneeker-hook
+    expect(screen.getByText("Never tested")).toBeVisible(); // cloudsneeker-hook
     expect(screen.queryByText("Not connected")).not.toBeInTheDocument();
     const indicator = screen.getByLabelText("Imported provider");
     expect(indicator).not.toHaveTextContent("Imported");
@@ -291,7 +291,7 @@ describe("getColumnProviders", () => {
     renderStatusCell(importedProvider);
 
     // Then
-    expect(screen.getByText("Not connected")).toBeVisible();
+    expect(screen.getByText("Setup required")).toBeVisible();
     expect(
       screen.queryByLabelText("Imported provider"),
     ).not.toBeInTheDocument();
