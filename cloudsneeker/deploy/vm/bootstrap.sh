@@ -27,8 +27,6 @@ CHECKOUT="$HOME/cloudsneeker"
 SOURCE="$HOME/cloudsneeker-src"
 DEPLOY="$CHECKOUT/cloudsneeker/deploy"
 COMPOSE=(docker compose -f docker-compose.yml -f vm/compose.yml)
-# pg_dump client for the managed server; same image as the local container.
-PG_CLIENT_IMAGE="postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777"
 
 log() { printf '\n==> %s\n' "$*"; }
 
@@ -166,12 +164,6 @@ if [[ -n "${OPERATOR_EMAILS:-}" ]]; then
   # First operator owner on sign-up; inert once an owner exists.
   sed -i '/^CLOUDSNEEKER_BOOTSTRAP_OPERATOR_EMAILS=/d' "$DEPLOY/.env"
   echo "CLOUDSNEEKER_BOOTSTRAP_OPERATOR_EMAILS=$OPERATOR_EMAILS" >> "$DEPLOY/.env"
-fi
-
-# The local PostgreSQL container runs only while .env points at it. A managed
-# server (POSTGRES_HOST set to its name, PGSSLMODE=require) leaves it off.
-if grep -q '^POSTGRES_HOST=postgres-db' "$DEPLOY/.env" && ! grep -q '^COMPOSE_PROFILES=' "$DEPLOY/.env"; then
-  echo "COMPOSE_PROFILES=local-db" >> "$DEPLOY/.env"
 fi
 
 log "Starting the stack"

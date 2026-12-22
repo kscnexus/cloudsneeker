@@ -88,10 +88,6 @@ function FindingTitleCell({
   finding: FindingProps;
   defaultOpen?: boolean;
 }) {
-  const title = findingListTitle(
-    finding.attributes.check_metadata.checktitle,
-    finding.attributes.status,
-  ); // cloudsneeker-hook
   return (
     <FindingDetailDrawer
       finding={finding}

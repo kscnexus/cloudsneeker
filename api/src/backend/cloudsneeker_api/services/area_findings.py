@@ -459,13 +459,24 @@ def _finding_queryset(
         # Every word must match, in any order and in any of the fields, so
         # "s3 public" finds s3_bucket_public_access.
         queryset = queryset.annotate(
-            cs_title=KeyTextTransform("CheckTitle", "check_metadata")
+            cs_title=Coalesce(
+                KeyTextTransform("checktitle", "check_metadata"),
+                KeyTextTransform("CheckTitle", "check_metadata"),
+            )
         )
         for word in search_words(query.search):
             queryset = queryset.filter(
                 Q(check_id__icontains=word)
                 | Q(cs_title__icontains=word)
                 | Q(uid__icontains=word)
+                | Exists(
+                    ResourceFindingMapping.objects.filter(
+                        tenant_id=tenant_id, finding_id=OuterRef("pk")
+                    ).filter(
+                        Q(resource__name__icontains=word)
+                        | Q(resource__uid__icontains=word)
+                    )
+                )
             )
     if query.fix:
         # A CASE, not ~Q: missing JSON keys compare as NULL, and NOT NULL
@@ -578,11 +589,6 @@ def app_security_location(raw: dict[str, Any], file: str = "") -> str:
     if line:
         return f"{file}:{line}" if file else f"line {line}"
     return str(path or file)
-
-
-def search_words(text: str) -> list[str]:
-    """Words of a search; a row matches when every word matches, in any order."""
-    return list(dict.fromkeys(text.lower().split()))
 
 
 def metadata_value(metadata: dict[str, Any], key: str) -> Any:

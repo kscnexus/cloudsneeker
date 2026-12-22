@@ -13,7 +13,6 @@ import {
   loadLatestFindingTriageNote,
   updateFindingTriage,
 } from "@/actions/findings";
-import { findingListTitle } from "@/cloudsneeker/lib/finding-title"; // cloudsneeker-hook
 import { LoadingState } from "@/components/shadcn/spinner/loading-state";
 import {
   Table,
@@ -129,7 +128,6 @@ export function FindingsGroupDrillDown({
     isFindingGroupSelection: true,
   });
 
-  const listTitle = findingListTitle(group.checkTitle, group.status); // cloudsneeker-hook
   return (
     <FindingsSelectionContext.Provider
       value={{
@@ -173,7 +171,7 @@ export function FindingsGroupDrillDown({
             {/* Finding title */}
             <div className="min-w-0 flex-1">
               <p className="text-text-neutral-primary truncate text-sm font-medium">
-                {listTitle}
+                {group.checkTitle}
               </p>
             </div>
 

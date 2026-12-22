@@ -5,7 +5,11 @@ from __future__ import annotations
 import pytest
 from api.models import Finding, Resource, ResourceFindingMapping, Scan, StateChoices
 from cloudsneeker_api.models import AlertRule, CustodianPolicy, CustodianRun
-from cloudsneeker_api.services.area_findings import search_words
+from cloudsneeker_api.services.area_findings import (
+    _remediation,
+    metadata_value,
+    search_words,
+)
 from cloudsneeker_api.services.global_search import (
     GlobalSearchError,
     clean_query,
@@ -41,7 +45,20 @@ class TestSearchWords:
         assert len(search_words(" ".join(f"w{i}" for i in range(20)))) == 8
 
 
-def _cloud_finding(provider, uid, check_id, scan=None):
+class TestMetadataValue:
+    def test_reads_prowler_lower_case_and_import_pascal_case_keys(self):
+        assert metadata_value({"checktitle": "scan"}, "CheckTitle") == "scan"
+        assert metadata_value({"CheckTitle": "import"}, "CheckTitle") == "import"
+        assert metadata_value({}, "CheckTitle") is None
+
+    def test_remediation_from_lower_case_metadata(self):
+        metadata = {"remediation": {"recommendation": {"text": "Block access"}}}
+        assert _remediation(metadata) == "Block access"
+
+
+def _cloud_finding(
+    provider, uid, check_id, scan=None, metadata=None, resource_name=None
+):
     now = timezone.now()
     scan = scan or Scan.objects.create(
         tenant_id=provider.tenant_id,
@@ -157,6 +174,44 @@ class TestGlobalSearchApi:
         )
 
         assert [hit["id"] for hit in groups["cloud_findings"]["hits"]] == ["cloud-1"]
+
+    @pytest.mark.parametrize(
+        "text", ["S3 bucket", "encryption s3", "payroll-data", "default_encryption"]
+    )
+    def test_cloud_findings_match_title_words_check_and_resource(
+        self, authenticated_client, aws_provider, text
+    ):
+        # Prowler scans store check metadata with lower-case keys.
+        _cloud_finding(
+            aws_provider,
+            "cloud-1",
+            "s3_bucket_default_encryption",
+            metadata={"checktitle": "S3 bucket has default encryption"},
+            resource_name="payroll-data",
+        )
+        groups = _groups(
+            authenticated_client.get(
+                reverse("global-search-list"), {"filter[search]": text}
+            )
+        )
+        assert groups["cloud_findings"]["count"] == 1
+        assert groups["cloud_findings"]["hits"][0]["title"] == (
+            "S3 bucket has default encryption"
+        )
+
+    def test_every_word_must_match(self, authenticated_client, aws_provider):
+        _cloud_finding(
+            aws_provider,
+            "cloud-1",
+            "s3_bucket_default_encryption",
+            metadata={"checktitle": "S3 bucket has default encryption"},
+        )
+        groups = _groups(
+            authenticated_client.get(
+                reverse("global-search-list"), {"filter[search]": "s3 public"}
+            )
+        )
+        assert groups["cloud_findings"]["count"] == 0
 
     def test_accounts_match_alias_or_uid(self, authenticated_client, aws_provider):
         aws_provider.alias = "Production"

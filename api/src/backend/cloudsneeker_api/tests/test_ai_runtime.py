@@ -22,6 +22,7 @@ from cloudsneeker_api.ai.runtime import (
 )
 from cloudsneeker_api.models import AuditEvent
 from cloudsneeker_api.models_ai import AiRun, AiRunStep
+from django.db import connection
 from pydantic import BaseModel
 
 ROUTING = {
@@ -219,7 +220,15 @@ class TestComplete:
         tenant, other = tenants_fixture[0], tenants_fixture[1]
         monkeypatch.setattr(runtime, "call_model", lambda *_a: Completion("x"))
         complete(_settings(tenant), [], agent_code="AGT-TEST")
+        # pytest creates fixtures as the database owner. Run both assertions
+        # as the application role created by the testing migrations.
+        with connection.cursor() as cursor:
+            cursor.execute("SET LOCAL ROLE test")
+        with rls_transaction(str(tenant.id)):
+            assert AiRun.objects.count() == 1
+            assert AiRunStep.objects.count() == 1
         with rls_transaction(str(other.id)):
+            assert not AiRunStep.objects.exists()
             assert not AiRun.objects.exists()
 
 

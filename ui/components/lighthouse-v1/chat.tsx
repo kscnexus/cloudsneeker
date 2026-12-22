@@ -81,7 +81,6 @@ export const Chat = ({
   connectedProviders = [],
 }: ChatProps) => {
   const { toast } = useToast();
-  const askAiSuggestions = useAskAiSuggestions(); // cloudsneeker-hook
 
   // Consolidated UI state
   const [uiState, setUiState] = useState<{

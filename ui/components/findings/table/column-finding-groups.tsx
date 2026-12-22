@@ -181,7 +181,6 @@ export function getColumnFindingGroups({
       ),
       cell: ({ row }) => {
         const group = row.original;
-        const title = findingListTitle(group.checkTitle, group.status); // cloudsneeker-hook
         const canExpand = canDrillDownFindingGroup(group);
         const provider = group.providers[0];
         const providerName = provider
@@ -215,16 +214,16 @@ export function getColumnFindingGroups({
                       className="text-text-neutral-primary hover:text-button-tertiary block max-w-[500px] min-w-[120px] cursor-pointer truncate border-none bg-transparent p-0 text-left text-sm hover:underline"
                       onClick={() => onDrillDown(group.checkId, group)}
                     >
-                      {title}
+                      {group.checkTitle}
                     </button>
                   ) : (
                     <span className="text-text-neutral-primary block max-w-[500px] min-w-[120px] truncate text-left text-sm">
-                      {title}
+                      {group.checkTitle}
                     </span>
                   )}
                 </TooltipTrigger>
                 <TooltipContent side="top" maxWidth="md">
-                  {title}
+                  {group.checkTitle}
                 </TooltipContent>
               </Tooltip>
             </div>

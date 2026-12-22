@@ -45,6 +45,9 @@ SSH_KEY_PASSPHRASE = "ssh_key_passphrase"
 
 CONNECT_TIMEOUT_SECONDS = 20
 
+BITBUCKET_HOST = "bitbucket.org"
+BITBUCKET_SSH_HOST = "ssh.bitbucket.org"
+
 # Attempts for a connection the server dropped, and the pause before each
 # retry (plus up to RETRY_JITTER_SECONDS, so parallel clones spread out).
 TRANSIENT_ATTEMPTS = 3
@@ -416,8 +419,10 @@ def clone(
     ) as transport:
         if not transport:
             return porcelain.clone(repository_url, target, **kwargs)
+        if os.path.islink(target) or (os.path.isdir(target) and os.listdir(target)):
+            raise GitSshError("Clone target must be an empty directory.")
         return _with_retries(
-            lambda: porcelain.clone(repository_url, target, **kwargs, **transport),
+            lambda: porcelain.clone(ssh_connect_url(repository_url), target, **kwargs, **transport),
             before_retry=lambda: _empty_directory(target),
         )
 
@@ -449,7 +454,7 @@ def ls_remote(
     ) as transport:
         if not transport:
             return porcelain.ls_remote(repository_url)
-        return _with_retries(lambda: porcelain.ls_remote(repository_url, **transport))
+        return _with_retries(lambda: porcelain.ls_remote(ssh_connect_url(repository_url), **transport))
 
 
 def _with_retries(operation, before_retry=None):
@@ -484,7 +489,7 @@ def _with_retries(operation, before_retry=None):
 
 def _empty_directory(path: str) -> None:
     """Remove what a failed clone left in ``path``, keeping ``path`` itself."""
-    if not os.path.isdir(path):
+    if os.path.islink(path) or not os.path.isdir(path):
         return
     for entry in os.scandir(path):
         if entry.is_dir(follow_symlinks=False):

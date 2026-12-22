@@ -3,7 +3,6 @@
 // governance); the Overview reads its latest completed run.
 
 import { BRAND } from "@/cloudsneeker/brand";
-import { failingFindingTitle } from "@/cloudsneeker/lib/finding-title";
 import { openFindingsHref } from "@/cloudsneeker/lib/findings-links";
 import { problemTitle } from "@/cloudsneeker/lib/problem-title";
 import { humanizeCheckId } from "@/cloudsneeker/lib/readable-id";

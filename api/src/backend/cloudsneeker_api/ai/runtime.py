@@ -406,6 +406,14 @@ def run_agent(
             reply = _model_turn(ledger, settings, spec.tier, messages, None)
             messages.append({"role": "assistant", "content": reply.text})
             parsed = parse_reply(reply.text)
+            # A tool call consumes its own step, even when requested by the
+            # last allowed model turn. A final answer needs no further step.
+            if parsed and "tool" in parsed and "final" not in parsed:
+                if ledger.seq >= max_steps or ledger.elapsed >= max_seconds:
+                    raise AiError(
+                        f"The agent stopped after {ledger.seq} steps.",
+                        code="limit_exceeded",
+                    )
             problem, followup = _handle(spec, ctx, ledger, parsed)
             if problem is None and followup is None:
                 output = spec.output_schema.model_validate(parsed["final"])

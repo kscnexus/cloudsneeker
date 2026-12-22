@@ -6,7 +6,6 @@ from datetime import UTC, date, datetime, timedelta
 from uuid import uuid4
 
 import pytest
-from cloudsneeker_api.services.custodian_library import get_library_policy
 from api.db_utils import rls_transaction
 from api.models import (
     ComplianceOverviewSummary,
@@ -26,6 +25,7 @@ from cloudsneeker_api.reports.data.common import (
 )
 from cloudsneeker_api.reports.schema import ReportFilters
 from cloudsneeker_api.services import vuln_intel
+from cloudsneeker_api.services.custodian_library import get_library_policy
 
 NOW = datetime(2026, 10, 28, 12, 0, tzinfo=UTC)
 
@@ -36,7 +36,14 @@ policies:
 """
 
 
-def _scan(tenant_id, provider, *, completed_at=NOW, scanner_args=None, state=StateChoices.COMPLETED):
+def _scan(
+    tenant_id,
+    provider,
+    *,
+    completed_at=NOW,
+    scanner_args=None,
+    state=StateChoices.COMPLETED,
+):
     return Scan.objects.create(
         tenant_id=tenant_id,
         provider=provider,
@@ -51,7 +58,10 @@ def _scan(tenant_id, provider, *, completed_at=NOW, scanner_args=None, state=Sta
 
 def _trivy(tenant_id, provider, mode, **kwargs):
     return _scan(
-        tenant_id, provider, scanner_args={"source": "trivy_hub", "mode": mode}, **kwargs
+        tenant_id,
+        provider,
+        scanner_args={"source": "trivy_hub", "mode": mode},
+        **kwargs,
     )
 
 
@@ -108,7 +118,9 @@ class TestEmptyTenant:
     @pytest.mark.parametrize("report_type", sorted(REPORT_TYPES))
     def test_every_report_has_an_empty_state(self, tenants_fixture, report_type):
         tenant = tenants_fixture[0]
-        filters = {"compliance_id": "cis_2.0_aws"} if report_type == "compliance" else {}
+        filters = (
+            {"compliance_id": "cis_2.0_aws"} if report_type == "compliance" else {}
+        )
         data = _assemble(tenant, report_type, **filters)
         assert data.report_type == report_type
         assert data.is_empty
@@ -122,7 +134,9 @@ class TestEmptyTenant:
 
 @pytest.mark.django_db
 class TestScanSelection:
-    def test_cloud_scope_uses_latest_scan_per_provider(self, tenants_fixture, provider_factory):
+    def test_cloud_scope_uses_latest_scan_per_provider(
+        self, tenants_fixture, provider_factory
+    ):
         tenant = tenants_fixture[0]
         aws = provider_factory(Provider.ProviderChoices.AWS.value)
         k8s = provider_factory(Provider.ProviderChoices.KUBERNETES.value)
@@ -135,7 +149,9 @@ class TestScanSelection:
             ids = latest_scan_ids(str(tenant.id), ReportFilters(), CLOUD_SCOPE)
         assert ids == [latest.id]
 
-    def test_appsec_scope_keeps_one_scan_per_stream(self, tenants_fixture, provider_factory):
+    def test_appsec_scope_keeps_one_scan_per_stream(
+        self, tenants_fixture, provider_factory
+    ):
         tenant = tenants_fixture[0]
         repo = provider_factory(Provider.ProviderChoices.IAC.value)
         _trivy(tenant.id, repo, "repo", completed_at=NOW - timedelta(days=1))
@@ -143,7 +159,9 @@ class TestScanSelection:
         sbom = _trivy(tenant.id, repo, "sbom")
         # A plain IaC scan shares the "iac" stream with Trivy Hub iac targets.
         _scan(tenant.id, repo, completed_at=NOW - timedelta(days=3))
-        iac_latest = _trivy(tenant.id, repo, "iac", completed_at=NOW - timedelta(hours=1))
+        iac_latest = _trivy(
+            tenant.id, repo, "iac", completed_at=NOW - timedelta(hours=1)
+        )
         scope = ScanScope(
             trivy_modes=frozenset({"repo", "sbom", "iac"}),
             prowler_provider_types=frozenset({"iac"}),
@@ -169,17 +187,24 @@ class TestScanSelection:
 
 @pytest.mark.django_db
 class TestCloudPosture:
-    def test_counts_latest_scan_and_ranks_risks(self, tenants_fixture, provider_factory):
+    def test_counts_latest_scan_and_ranks_risks(
+        self, tenants_fixture, provider_factory
+    ):
         tenant = tenants_fixture[0]
         aws = provider_factory(Provider.ProviderChoices.AWS.value)
         old = _scan(tenant.id, aws, completed_at=NOW - timedelta(days=1))
         _finding(old, "old_check", "critical")
         scan = _scan(tenant.id, aws)
-        _finding(scan, "iam_root_mfa", "critical", metadata={
-            "CheckTitle": "Root MFA",
-            "Risk": "Account takeover.",
-            "Remediation": {"Recommendation": {"Text": "Enable MFA."}},
-        })
+        _finding(
+            scan,
+            "iam_root_mfa",
+            "critical",
+            metadata={
+                "CheckTitle": "Root MFA",
+                "Risk": "Account takeover.",
+                "Remediation": {"Recommendation": {"Text": "Enable MFA."}},
+            },
+        )
         _finding(scan, "s3_public", "high")
         _finding(scan, "s3_public", "high")
         _finding(scan, "ec2_imdsv2", "medium")
@@ -302,7 +327,12 @@ class TestApplicationSecurityReports:
     def test_secrets_across_sources(self, repo_scan, provider_factory):
         tenant, _ = repo_scan
         cloud = _scan(tenant.id, provider_factory(Provider.ProviderChoices.AWS.value))
-        _finding(cloud, "awslambda_function_no_secrets_in_variables", "critical", categories=["secrets"])
+        _finding(
+            cloud,
+            "awslambda_function_no_secrets_in_variables",
+            "critical",
+            categories=["secrets"],
+        )
         _finding(cloud, "s3_public", "high")
         data = _assemble(tenant, "secrets")
         assert data.status_totals["fail"] == 2
@@ -317,7 +347,13 @@ class TestApplicationSecurityReports:
         image = provider_factory(Provider.ProviderChoices.IMAGE.value)
         scan = _trivy(tenant.id, image, "image")
         _finding(scan, "CVE-2023-1", "high", raw={"VulnerabilityID": "CVE-2023-1"})
-        _finding(scan, "generic-secret", "medium", raw={"RuleID": "generic-secret"}, services=["secret"])
+        _finding(
+            scan,
+            "generic-secret",
+            "medium",
+            raw={"RuleID": "generic-secret"},
+            services=["secret"],
+        )
         _finding(scan, "DS002", "low", raw={"ID": "DS002"})
         data = _assemble(tenant, "container")
         assert data.kpis["vulnerabilities"] == 1
@@ -325,11 +361,19 @@ class TestApplicationSecurityReports:
         assert data.kpis["misconfigurations"] == 1
         assert data.kpis["images_in_scope"] == 1
 
-    def test_licenses_stay_out_of_iac_and_container(self, tenants_fixture, provider_factory):
+    def test_licenses_stay_out_of_iac_and_container(
+        self, tenants_fixture, provider_factory
+    ):
         tenant = tenants_fixture[0]
         repo = provider_factory(Provider.ProviderChoices.IAC.value)
         scan = _trivy(tenant.id, repo, "repo")
-        _finding(scan, "AVD-AWS-0086", "high", raw={"ID": "AVD-AWS-0086"}, services=["config"])
+        _finding(
+            scan,
+            "AVD-AWS-0086",
+            "high",
+            raw={"ID": "AVD-AWS-0086"},
+            services=["config"],
+        )
         _license(scan, "MIT", "notice", "low")
         _license(scan, "AGPL-3.0", "restricted", "high")
         image = provider_factory(Provider.ProviderChoices.IMAGE.value)
@@ -350,15 +394,22 @@ class TestApplicationSecurityReports:
         tenant = tenants_fixture[0]
         repo = provider_factory(Provider.ProviderChoices.IAC.value)
         scan = _trivy(tenant.id, repo, "sast")
-        _finding(scan, "python.eval", "high", raw={"path": "app.py", "start": {"line": 9}})
+        _finding(
+            scan, "python.eval", "high", raw={"path": "app.py", "start": {"line": 9}}
+        )
         data = _assemble(tenant, "sast")
         assert not data.is_empty
-        assert next(t for t in data.tables if t.key == "findings").rows[0]["location"] == "app.py:9"
+        assert (
+            next(t for t in data.tables if t.key == "findings").rows[0]["location"]
+            == "app.py:9"
+        )
 
 
 @pytest.mark.django_db
 class TestComplianceReport:
-    def test_combines_regions_and_maps_findings(self, tenants_fixture, provider_factory):
+    def test_combines_regions_and_maps_findings(
+        self, tenants_fixture, provider_factory
+    ):
         tenant = tenants_fixture[0]
         scan = _scan(tenant.id, provider_factory(Provider.ProviderChoices.AWS.value))
         common = {
@@ -373,16 +424,28 @@ class TestComplianceReport:
             "total_checks": 1,
         }
         ComplianceRequirementOverview.objects.create(
-            **common, region="us-east-1", requirement_id="1.1", requirement_status="PASS",
-            passed_findings=2, total_findings=2,
+            **common,
+            region="us-east-1",
+            requirement_id="1.1",
+            requirement_status="PASS",
+            passed_findings=2,
+            total_findings=2,
         )
         ComplianceRequirementOverview.objects.create(
-            **{**common, "failed_checks": 1}, region="eu-west-1", requirement_id="1.1",
-            requirement_status="FAIL", passed_findings=0, total_findings=1,
+            **{**common, "failed_checks": 1},
+            region="eu-west-1",
+            requirement_id="1.1",
+            requirement_status="FAIL",
+            passed_findings=0,
+            total_findings=1,
         )
         ComplianceRequirementOverview.objects.create(
-            **common, region="us-east-1", requirement_id="1.2", requirement_status="PASS",
-            passed_findings=1, total_findings=1,
+            **common,
+            region="us-east-1",
+            requirement_id="1.2",
+            requirement_status="PASS",
+            passed_findings=1,
+            total_findings=1,
         )
         _finding(scan, "iam_root_mfa", "critical", compliance={"CIS-2.0": ["1.1"]})
         _finding(scan, "unmapped", "critical", compliance={"ISO27001-2022": ["A.5"]})
@@ -401,7 +464,9 @@ class TestComplianceReport:
         assert [row["check_id"] for row in findings.rows] == ["iam_root_mfa"]
         assert data.title == "Compliance Report: CIS 2.0"
 
-    def test_pinned_scan_outside_providers_is_empty(self, tenants_fixture, provider_factory):
+    def test_pinned_scan_outside_providers_is_empty(
+        self, tenants_fixture, provider_factory
+    ):
         tenant = tenants_fixture[0]
         scan = _scan(tenant.id, provider_factory(Provider.ProviderChoices.AWS.value))
         data = _assemble(
@@ -416,12 +481,19 @@ class TestComplianceReport:
 
 @pytest.mark.django_db
 class TestGovernanceAndExecutive:
-    def _policy_run(self, tenant, provider, *, count, finished_at, delta=None, name="unused-ebs"):
+    def _policy_run(
+        self, tenant, provider, *, count, finished_at, delta=None, name="unused-ebs"
+    ):
         with rls_transaction(str(tenant.id)):
-            policy = CustodianPolicy.objects.filter(tenant_id=tenant.id, name=name).first()
+            policy = CustodianPolicy.objects.filter(
+                tenant_id=tenant.id, name=name
+            ).first()
             if policy is None:
                 policy = CustodianPolicy.objects.create(
-                    tenant_id=tenant.id, name=name, policy_yaml=POLICY_YAML, provider=provider
+                    tenant_id=tenant.id,
+                    name=name,
+                    policy_yaml=POLICY_YAML,
+                    provider=provider,
                 )
             return CustodianRun.objects.create(
                 tenant_id=tenant.id,
@@ -433,18 +505,31 @@ class TestGovernanceAndExecutive:
                     "resource_count": count,
                     "delta": delta or {"new_count": 0, "gone_count": 0},
                     "resources_preview": [
-                        {"uid": "vol-1", "name": "data", "region": "us-east-1", "type": "ebs"}
+                        {
+                            "uid": "vol-1",
+                            "name": "data",
+                            "region": "us-east-1",
+                            "type": "ebs",
+                        }
                     ],
                 },
             )
 
     def test_governance_uses_latest_run_per_policy(self, tenants_fixture, aws_provider):
         tenant = tenants_fixture[0]
-        self._policy_run(tenant, aws_provider, count=9, finished_at=NOW - timedelta(days=1))
         self._policy_run(
-            tenant, aws_provider, count=2, finished_at=NOW, delta={"new_count": 1, "gone_count": 3}
+            tenant, aws_provider, count=9, finished_at=NOW - timedelta(days=1)
         )
-        self._policy_run(tenant, aws_provider, count=0, finished_at=NOW, name="clean-policy")
+        self._policy_run(
+            tenant,
+            aws_provider,
+            count=2,
+            finished_at=NOW,
+            delta={"new_count": 1, "gone_count": 3},
+        )
+        self._policy_run(
+            tenant, aws_provider, count=0, finished_at=NOW, name="clean-policy"
+        )
         data = _assemble(tenant, "governance")
         assert data.kpis == {
             "policies_evaluated": 2,
@@ -518,7 +603,9 @@ class TestGovernanceAndExecutive:
         repo = provider_factory(Provider.ProviderChoices.IAC.value)
         app = _trivy(tenant.id, repo, "repo")
         _finding(app, "CVE-2024-9", "high", raw={"VulnerabilityID": "CVE-2024-9"})
-        _finding(app, "gh-token", "critical", raw={"RuleID": "gh-token"}, services=["secret"])
+        _finding(
+            app, "gh-token", "critical", raw={"RuleID": "gh-token"}, services=["secret"]
+        )
         # License notices are inventory, not issues: they must not change the
         # counts below.
         _license(app, "MIT", "notice", "low")
@@ -572,7 +659,9 @@ class TestTargetScope:
         )
         return target, scan
 
-    def test_report_reads_only_the_target_scans(self, tenants_fixture, provider_factory):
+    def test_report_reads_only_the_target_scans(
+        self, tenants_fixture, provider_factory
+    ):
         tenant = tenants_fixture[0]
         first = provider_factory(Provider.ProviderChoices.IAC.value)
         second = provider_factory(Provider.ProviderChoices.IAC.value)
