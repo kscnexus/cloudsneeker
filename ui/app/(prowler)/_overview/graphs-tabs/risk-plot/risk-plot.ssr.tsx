@@ -6,6 +6,7 @@ import {
   getProvidersRiskData,
 } from "@/actions/overview/risk-plot";
 import { getAllProviders } from "@/actions/providers";
+import { RiskPlotPartialNote } from "@/cloudsneeker/components/risk-plot-partial-note"; // cloudsneeker-hook
 import { SearchParamsProps } from "@/types";
 
 import { pickFilterParams } from "../../_lib/filter-params";
@@ -72,6 +73,8 @@ export async function RiskPlotSSR({
               {providersWithoutData.length} provider(s) have no completed scans
             </p>
           )}
+          {/* cloudsneeker-hook: providers whose risk data failed to load */}
+          <RiskPlotPartialNote data={providersRiskData} />
         </div>
       </div>
     );
@@ -79,6 +82,8 @@ export async function RiskPlotSSR({
 
   return (
     <div className="w-full flex-1 overflow-visible">
+      {/* cloudsneeker-hook: providers whose risk data failed to load */}
+      <RiskPlotPartialNote data={providersRiskData} />
       <RiskPlotClient data={points} />
     </div>
   );

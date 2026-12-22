@@ -742,6 +742,58 @@ export const APPSEC_FEATURE_STATUS_TONE: Record<AppSecFeatureStatus, string> = {
   [APPSEC_FEATURE_STATUS.NOT_APPLICABLE]: "neutral",
 };
 
+const VULN_DB_STATUS: Record<string, { label: string; hint: string }> = {
+  fresh: { label: "Up to date", hint: "Scans use the shared copy." },
+  stale: {
+    label: "Out of date",
+    hint: "The shared copy is too old; each scan downloads current data when it starts.",
+  },
+  missing: {
+    label: "Not downloaded yet",
+    hint: "Each scan downloads the data when it starts until the shared copy is ready.",
+  },
+  not_configured: {
+    label: "Not configured",
+    hint: "No shared copy on this deployment; each scan downloads the data when it starts, so scans need internet access.",
+  },
+};
+
+/** Label and explanation of the vulnerability database state
+ * (`vulnerability_database.status` of the engine status). */
+export const vulnDbStatusLabel = (
+  status: string,
+): { label: string; hint: string } =>
+  VULN_DB_STATUS[status] ?? { label: titleCase(status) || "Unknown", hint: "" };
+
+const FAILURE_LABEL: Record<string, string> = {
+  database: "Vulnerability data download failed",
+  timeout: "Timed out",
+  auth: "Access denied",
+  not_found: "Source not found",
+  network: "Network error",
+  input: "Invalid target settings",
+  resources: "Out of disk or memory",
+  output: "Unreadable scan report",
+  cancelled: "Cancelled",
+  engine: "Scan engine error",
+  rate_limited: "Package registry rate limit",
+};
+
+/** Why a scan failed (`error_class` of a run), for people. */
+export const scanFailureLabel = (reason: string): string =>
+  FAILURE_LABEL[reason] ?? (titleCase(reason) || "Unknown");
+
+const EXPORT_FORMAT_LABEL: Record<string, string> = {
+  json: "JSON",
+  sarif: "SARIF",
+  cyclonedx: "CycloneDX",
+  "spdx-json": "SPDX JSON",
+  csv: "CSV",
+};
+
+export const exportFormatLabel = (format: string): string =>
+  EXPORT_FORMAT_LABEL[format] ?? format.toUpperCase();
+
 /** Sum of the counts of the given keys. */
 export const sumCounts = (
   counts: Record<string, number> | undefined,

@@ -6,7 +6,7 @@ import {
   REPORT_RUN_STATUS,
   REPORT_SEVERITY_ORDER,
   type ReportCellValue,
-  type ReportRunStatus,
+  type ReportRunAttributes,
   type ReportSeverity,
   type ReportSourceRow,
 } from "@/cloudsneeker/types/reports";
@@ -17,15 +17,52 @@ export const REPORT_DETAIL_PAGE_SIZE = 25;
 export const isReportRunActive = (status: string): boolean =>
   status === REPORT_RUN_STATUS.PENDING || status === REPORT_RUN_STATUS.RUNNING;
 
-export const REPORT_STATUS_LABEL: Record<ReportRunStatus, string> = {
-  [REPORT_RUN_STATUS.PENDING]: "Queued",
-  [REPORT_RUN_STATUS.RUNNING]: "Generating",
-  [REPORT_RUN_STATUS.COMPLETED]: "Ready",
-  [REPORT_RUN_STATUS.FAILED]: "Failed",
+/** Queued or generating runs older than this are stuck, not live work. */
+export const REPORT_STALL_MS = 24 * 60 * 60 * 1000;
+
+export const REPORT_RUN_STATE = {
+  ...REPORT_RUN_STATUS,
+  STALLED: "stalled",
+  UNAVAILABLE: "unavailable",
+} as const;
+
+export type ReportRunState =
+  (typeof REPORT_RUN_STATE)[keyof typeof REPORT_RUN_STATE];
+
+/** What the run really is: a completed run without files, or a run queued for a day, is not "Ready" or live. */
+export const reportRunState = (
+  run: Pick<
+    ReportRunAttributes,
+    "status" | "inserted_at" | "available_formats"
+  >,
+  now: number = Date.now(),
+): ReportRunState => {
+  if (
+    run.status === REPORT_RUN_STATUS.COMPLETED &&
+    !run.available_formats?.length
+  ) {
+    return REPORT_RUN_STATE.UNAVAILABLE;
+  }
+  if (
+    isReportRunActive(run.status) &&
+    now - new Date(run.inserted_at).getTime() > REPORT_STALL_MS
+  ) {
+    return REPORT_RUN_STATE.STALLED;
+  }
+  return run.status;
+};
+
+export const REPORT_STATUS_LABEL: Record<ReportRunState, string> = {
+  [REPORT_RUN_STATE.PENDING]: "Queued",
+  [REPORT_RUN_STATE.RUNNING]: "Generating",
+  [REPORT_RUN_STATE.COMPLETED]: "Ready",
+  [REPORT_RUN_STATE.FAILED]: "Failed",
+  [REPORT_RUN_STATE.STALLED]: "Stalled",
+  [REPORT_RUN_STATE.UNAVAILABLE]: "Files expired",
 };
 
 export const reportStatusLabel = (status: string): string =>
-  REPORT_STATUS_LABEL[status as ReportRunStatus] ?? status;
+  REPORT_STATUS_LABEL[status as ReportRunState] ?? status;
 
 export type ReportStatusTone = "success" | "warning" | "error" | "info";
 

@@ -30,6 +30,7 @@ from api.rbac.permissions import Permissions
 from cloudsneeker_api.appsec import capabilities as caps
 from cloudsneeker_api.appsec import policies as policy_rules
 from cloudsneeker_api.appsec import queries, sbom
+from cloudsneeker_api.appsec.inventory import artifact_label
 from cloudsneeker_api.appsec.options import OptionError, validate_profile_options
 from cloudsneeker_api.appsec.risk import (
     DEFAULT_RISK_CONFIG,
@@ -1049,7 +1050,7 @@ def _sbom_document(record) -> dict[str, Any]:
             "source": record.source,
             "document_format": record.document_format,
             "version": record.version,
-            "artifact_name": record.artifact_name,
+            "artifact_name": artifact_label(record.artifact_name, record.target),
             "artifact_type": record.artifact_type,
             "component_count": record.component_count,
             "vulnerable_component_count": record.vulnerable_component_count,
@@ -1295,7 +1296,7 @@ class AppSecSbomViewSet(AppSecViewSet):
                 )
             document = sbom.build_cyclonedx(
                 _component_dicts(record.id),
-                name=record.artifact_name or record.target.name,
+                name=artifact_label(record.artifact_name, record.target),
                 created_at=record.inserted_at,
                 tool_name=brand.name,
                 tool_version=run.engine_version if run else "",

@@ -12,6 +12,7 @@
      square, divided rows the Cloudsneeker tables use.
    - `[data-table-scroll-container]`: the `DataTable` root, with the
      pagination (`aria-label="Go to ..."`) as its last child.
+   - `td.sticky.right-0`: the pinned row-action cell of the `DataTable`.
 
    Colors, radii and shadows come from tokens (theme.css), so light and dark
    both apply. */
@@ -304,6 +305,23 @@ table.border-spacing-y-4
     white-space: normal;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+  }
+
+  /* The pinned row-action column and its fade cover most of the name
+     column on a phone. It scrolls with the row instead (hook: the
+     `sticky right-0` cell class from `components/shadcn/table/data-table.tsx`). */
+  [data-table-scroll-container] td.sticky.right-0 {
+    position: static;
+  }
+
+  [data-table-scroll-container] td.sticky.right-0::before {
+    display: none;
+  }
+
+  /* Wide tables show a scrollbar so sideways scrolling is obvious. */
+  :is([data-table-scroll-container] > div, div.overflow-x-auto):has(> table) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-neutral-tertiary) transparent;
   }
 }
 

@@ -13,6 +13,9 @@ import {
   appSecFindingsQuery,
   hasLegacyAppSecParams,
   appSecFixSummary,
+  exportFormatLabel,
+  scanFailureLabel,
+  vulnDbStatusLabel,
   appSecSeverityLabel,
   attributesOf,
   daysUntil,
@@ -360,5 +363,23 @@ describe("appSecEmptyMessage", () => {
       "Show suppressed",
     ]);
     expect(message.links[0].href).toContain("fixed");
+  });
+});
+
+describe("settings labels", () => {
+  it("explains the vulnerability data state instead of the raw value", () => {
+    const status = vulnDbStatusLabel("not_configured");
+    expect(status.label).toBe("Not configured");
+    expect(status.hint).toMatch(/each scan downloads the data/);
+    expect(vulnDbStatusLabel("something_new").label).toBe("Something new");
+    expect(vulnDbStatusLabel("").label).toBe("Unknown");
+  });
+
+  it("names failure reasons and export formats for people", () => {
+    expect(scanFailureLabel("rate_limited")).toBe(
+      "Package registry rate limit",
+    );
+    expect(scanFailureLabel("")).toBe("Unknown");
+    expect(exportFormatLabel("spdx-json")).toBe("SPDX JSON");
   });
 });

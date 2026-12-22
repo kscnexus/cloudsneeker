@@ -18,6 +18,12 @@ export const isStuckScan = (scan: ScanTiming, now: Date = new Date()) => {
   return now.getTime() - due.getTime() > STUCK_SCAN_AFTER_MS;
 };
 
+/** A scheduled scan whose provider has no next run (no active beat task)
+ * will not fire, whatever its stale fire time says. */
+export const isInactiveSchedule = (
+  schedule?: { nextScanAt?: string | null } | null,
+): boolean => !schedule?.nextScanAt;
+
 interface AlertDestinations {
   recipient_emails?: string[] | null;
   slack_channels?: unknown[] | null;
@@ -34,5 +40,8 @@ export const GUARDRAIL_COPY = {
   stuckScan: "Stuck",
   stuckScanHint: "Queued for more than 2 hours. Retry starts a new scan.",
   retry: "Retry",
+  notScheduled: "Not scheduled",
+  notScheduledHint:
+    "This provider has no active schedule, so the scan will not run. Set a schedule to resume.",
   expiredCredentials: "Credentials invalid or expired",
 } as const;

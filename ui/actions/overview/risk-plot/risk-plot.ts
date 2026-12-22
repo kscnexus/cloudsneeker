@@ -45,6 +45,11 @@ export async function getProviderRiskData(
   // Extract Severity data
   const severityData = severityResponse?.data?.attributes ?? null;
 
+  // cloudsneeker-hook: flag failed requests so the plot can say its data is partial
+  const fetchFailed = [threatScoreResponse, severityResponse].some(
+    (response) => !response || "error" in response,
+  );
+
   return {
     providerId,
     providerType,
@@ -52,6 +57,7 @@ export async function getProviderRiskData(
     overallScore,
     failedFindings,
     severity: severityData,
+    fetchFailed, // cloudsneeker-hook
   };
 }
 

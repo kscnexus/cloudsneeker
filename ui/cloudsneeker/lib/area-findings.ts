@@ -4,6 +4,7 @@
 // (`knowledge-base/area-findings.md`).
 
 import { BRAND } from "@/cloudsneeker/brand";
+import { APPSEC_SEGMENT, appSecFindingsHref } from "@/cloudsneeker/lib/appsec";
 import {
   TRIAGE_PAGE_PARAM,
   TRIAGE_PAGE_SIZE,
@@ -413,23 +414,23 @@ export const areaTriagePageHref = (
   return withQuery(AREA_CONFIG[area].triageHref, params);
 };
 
-/** Detail page of one Application Security finding. */
-export const appSecurityFindingHref = (uid: string): string =>
-  appSecurityHref(AREA_PAGE_SEGMENT.FINDINGS, uid);
-
 /** Detail page of one Governance finding (a resource a policy matched). */
 export const governanceFindingHref = (uid: string): string =>
   `/governance/findings/${encodeURIComponent(uid)}`;
 
-/** Where a triaged finding is opened: the cloud check, or the Application
- * Security or Governance detail page. */
+/** Where a triaged finding is opened: the cloud check, the Application
+ * Security findings of its rule, or the Governance detail page. */
 export const areaFindingHref = (
   area: FindingArea,
   finding: { uid: string; checkId: string },
 ): string => {
   if (area === FINDING_AREA.CLOUD) return triageFindingsHref(finding.checkId);
+  // The AppSec detail page takes a record id, and one UID spans several
+  // records (assets, branches), so open the list filtered to its rule.
   if (area === FINDING_AREA.APPLICATION_SECURITY) {
-    return appSecurityFindingHref(finding.uid);
+    return appSecFindingsHref(APPSEC_SEGMENT.FINDINGS, {
+      rule: finding.checkId,
+    });
   }
   return governanceFindingHref(finding.uid);
 };

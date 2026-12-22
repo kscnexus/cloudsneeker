@@ -25,8 +25,11 @@ describe("searchQueryOf", () => {
 describe("search links", () => {
   it("opens findings on their own detail or list page", () => {
     expect(
-      searchHitHref(SEARCH_GROUP.APPLICATION_FINDINGS, { id: "trivy-1" }),
-    ).toBe("/application-security/findings/trivy-1");
+      searchHitHref(SEARCH_GROUP.APPLICATION_FINDINGS, {
+        id: "trivy-1",
+        check_id: "CVE-1",
+      }),
+    ).toBe("/application-security/findings?rule=CVE-1");
     expect(
       searchHitHref(SEARCH_GROUP.GOVERNANCE_FINDINGS, { id: "custodian-p-1" }),
     ).toBe(

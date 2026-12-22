@@ -237,6 +237,29 @@ describe("getScanJobsColumns", () => {
     expect(screen.queryByText("Scheduled")).not.toBeInTheDocument();
   });
 
+  it("marks a scheduled scan without an active schedule as not scheduled", () => {
+    // Stale fire time, but the provider has no schedule (no beat task).
+    renderCell("nextScan", makeScheduledScan(), SCAN_JOBS_TAB.SCHEDULED);
+
+    expect(screen.getByText("Not scheduled")).toBeInTheDocument();
+  });
+
+  it("shows the next run of a scheduled scan with an active schedule", () => {
+    renderCell(
+      "nextScan",
+      {
+        ...makeScheduledScan(),
+        providerSchedule: {
+          summary: "Daily @ 10:00",
+          nextScanAt: "2026-01-02T10:00:00Z",
+        },
+      },
+      SCAN_JOBS_TAB.SCHEDULED,
+    );
+
+    expect(screen.queryByText("Not scheduled")).not.toBeInTheDocument();
+  });
+
   it("passes scan schedule capability to row actions", () => {
     renderCell(
       "actions",

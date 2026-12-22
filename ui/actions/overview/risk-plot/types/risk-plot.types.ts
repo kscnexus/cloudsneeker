@@ -42,6 +42,8 @@ export interface ProviderRiskData {
     low: number;
     informational: number;
   } | null;
+  /** cloudsneeker-hook: true when a ThreatScore or severity request failed */
+  fetchFailed?: boolean;
 }
 
 /**

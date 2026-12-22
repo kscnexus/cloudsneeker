@@ -51,12 +51,12 @@ describe("summarizeAlerts", () => {
 });
 
 describe("summarizeScanProfiles", () => {
-  it("counts covered providers and the newest edit", () => {
+  it("uses the connected and covered counts and the newest edit", () => {
     // Given
     const profiles = [
       {
         attributes: {
-          providers: ["p1", "p2", "gone"],
+          providers: ["p1", "p2"],
           updated_at: "2026-10-01T10:00:00Z",
         },
       },
@@ -69,23 +69,36 @@ describe("summarizeScanProfiles", () => {
     ];
 
     // When
-    const summary = summarizeScanProfiles(profiles, ["p1", "p2", "p3", "p4"]);
+    const summary = summarizeScanProfiles(profiles, {
+      connected: 150,
+      covered: 2,
+    });
 
     // Then
     expect(summary).toEqual({
       profiles: 2,
+      connectedProviders: 150,
       coveredProviders: 2,
-      defaultProviders: 2,
+      defaultProviders: 148,
       lastUpdated: "2026-10-20T08:30:00Z",
     });
   });
 
-  it("reports no edit date without profiles", () => {
-    expect(summarizeScanProfiles([], ["p1"])).toEqual({
+  it("reports zero connected providers when none are connected", () => {
+    expect(summarizeScanProfiles([], { connected: 0, covered: 0 })).toEqual({
       profiles: 0,
+      connectedProviders: 0,
       coveredProviders: 0,
-      defaultProviders: 1,
+      defaultProviders: 0,
       lastUpdated: null,
+    });
+  });
+
+  it("leaves provider figures empty when the counts failed to load", () => {
+    expect(summarizeScanProfiles([], null)).toMatchObject({
+      connectedProviders: null,
+      coveredProviders: null,
+      defaultProviders: null,
     });
   });
 });

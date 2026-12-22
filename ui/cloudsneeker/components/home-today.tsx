@@ -22,6 +22,7 @@ import {
   LAST_VISIT_COOKIE,
   parseLastVisit,
   sinceLabel,
+  unrankedSentence,
 } from "@/cloudsneeker/lib/home-today";
 import { TERMS } from "@/cloudsneeker/terms";
 import { HOME_TOUR_TARGETS, homeTour } from "@/cloudsneeker/tours/home.tour";
@@ -130,6 +131,13 @@ export const HomeTodaySSR = async () => {
 
   const fixFirst = (model?.topRisks ?? []).slice(0, FIX_FIRST_LIMIT);
   const grade = model ? gradeSentence(model.grade, model.score) : null;
+  // All-clear only when the report and both live critical lists agree.
+  const allClear =
+    model !== null &&
+    fixFirst.length === 0 &&
+    model.domains.every((domain) => domain.openIssues === 0) &&
+    cloudCritical?.length === 0 &&
+    appCritical?.length === 0;
   const scanText = [
     lastScan?.attributes.completed_at
       ? `Last scan finished ${formatShortRelative(lastScan.attributes.completed_at)}.`
@@ -169,7 +177,19 @@ export const HomeTodaySSR = async () => {
               <strong>{grade}</strong> <TermHint label="Grade" />
             </>
           ) : null}{" "}
-          {fixFirstSentence(fixFirst.length)}
+          {fixFirst.length > 0 || allClear ? (
+            fixFirstSentence(fixFirst.length)
+          ) : (
+            <>
+              {unrankedSentence(model !== null)}{" "}
+              <Link
+                className="underline underline-offset-2"
+                href={openFindingsHref()}
+              >
+                See live findings
+              </Link>
+            </>
+          )}
         </p>
         <p className="text-text-neutral-secondary text-sm">{scanText}</p>
       </SectionCard>

@@ -1,5 +1,10 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  noReport: false,
+  appCritical: [] as { attributes: { first_seen_at: string } }[] | null,
+}));
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({
@@ -9,35 +14,37 @@ vi.mock("next/headers", () => ({
 vi.mock("./risk-overview", () => ({
   loadRiskOverview: async () => ({
     refreshing: false,
-    model: {
-      grade: "F",
-      score: 38,
-      topRisks: [
-        {
-          checkId: "s3_bucket_public_access",
-          title: "S3 bucket is public",
-          severity: "critical",
-          findings: 4,
-          resources: 3,
-          service: "s3",
-          href: "/findings?filter[check_id__in]=s3_bucket_public_access",
-        },
-      ],
-      domains: [
-        {
-          domain: "cloud",
-          label: "Cloud security",
-          score: 38,
+    model: mocks.noReport
+      ? null
+      : {
           grade: "F",
-          openIssues: 120,
-          critical: 4,
-          high: 10,
-          coverage: "",
-          href: "/cloud-security",
-          hasData: true,
+          score: 38,
+          topRisks: [
+            {
+              checkId: "s3_bucket_public_access",
+              title: "S3 bucket is public",
+              severity: "critical",
+              findings: 4,
+              resources: 3,
+              service: "s3",
+              href: "/findings?filter[check_id__in]=s3_bucket_public_access",
+            },
+          ],
+          domains: [
+            {
+              domain: "cloud",
+              label: "Cloud security",
+              score: 38,
+              grade: "F",
+              openIssues: 120,
+              critical: 4,
+              high: 10,
+              coverage: "",
+              href: "/cloud-security",
+              hasData: true,
+            },
+          ],
         },
-      ],
-    },
   }),
 }));
 vi.mock("./risk-overview-panel", () => ({ gradeTone: () => "neutral" }));
@@ -68,7 +75,7 @@ vi.mock("@/cloudsneeker/lib/dashboard-data", () => ({
           { attributes: { first_seen_at: "2026-12-10T01:00:00Z" } },
           { attributes: { first_seen_at: "2026-12-01T01:00:00Z" } },
         ]
-      : [],
+      : mocks.appCritical,
 }));
 vi.mock("@/cloudsneeker/actions/finding-triage", () => ({
   listFindingTriages: async () => ({
@@ -80,6 +87,11 @@ vi.mock("@/cloudsneeker/actions/finding-triage", () => ({
 import { HomeTodaySSR } from "./home-today";
 
 describe("HomeToday", () => {
+  beforeEach(() => {
+    mocks.noReport = false;
+    mocks.appCritical = [];
+  });
+
   it("leads with the grade, what to fix first and what changed", async () => {
     render(await HomeTodaySSR());
 
@@ -95,5 +107,21 @@ describe("HomeToday", () => {
     expect(screen.getByText("1 fixed issue")).toBeInTheDocument();
     expect(screen.getByText("1 failed scan")).toBeInTheDocument();
     expect(screen.getByText("Cloud security")).toBeInTheDocument();
+  });
+
+  it("says the report is unavailable instead of giving an all-clear", async () => {
+    mocks.noReport = true;
+    mocks.appCritical = [
+      { attributes: { first_seen_at: "2026-12-10T01:00:00Z" } },
+    ];
+    render(await HomeTodaySSR());
+
+    expect(
+      screen.queryByText(/No open issues need attention/),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/risk report is unavailable/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "See live findings" }),
+    ).toHaveAttribute("href", expect.stringMatching(/^\/findings\?/));
   });
 });
