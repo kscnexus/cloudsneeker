@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from api.models import Finding, Scan, StateChoices
+from api.models import Finding, Resource, ResourceFindingMapping, Scan, StateChoices
 from cloudsneeker_api.models import AlertRule, CustodianPolicy, CustodianRun
 from cloudsneeker_api.services.area_findings import search_words
 from cloudsneeker_api.services.global_search import (
@@ -53,7 +53,7 @@ def _cloud_finding(provider, uid, check_id, scan=None):
         completed_at=now,
         scanner_args={},
     )
-    return Finding.objects.create(
+    finding = Finding.objects.create(
         tenant_id=provider.tenant_id,
         uid=uid,
         scan=scan,
@@ -64,10 +64,24 @@ def _cloud_finding(provider, uid, check_id, scan=None):
         impact="high",
         raw_result={},
         check_id=check_id,
-        check_metadata={"CheckTitle": "Bucket is public"},
+        check_metadata=metadata or {"CheckTitle": "Bucket is public"},
         muted=False,
         first_seen_at=now,
     )
+    if resource_name:
+        resource = Resource.objects.create(
+            tenant_id=provider.tenant_id,
+            provider=provider,
+            uid=f"arn:aws:s3:::{resource_name}",
+            name=resource_name,
+            region="eu-west-1",
+            service="s3",
+            type="bucket",
+        )
+        ResourceFindingMapping.objects.create(
+            tenant_id=provider.tenant_id, resource=resource, finding=finding
+        )
+    return finding
 
 
 def _policy(provider, name):
