@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 
 import {
+  type ProviderCoverage,
   type ScanProfileSummaryInput,
   summarizeScanProfiles,
 } from "@/cloudsneeker/lib/ops-summary";
@@ -26,16 +27,16 @@ export const formatProfileDate = (value: string | null): string => {
 
 interface ScanProfilesSummaryProps {
   profiles: ScanProfileSummaryInput[];
-  /** Ids of the providers loaded for the page. */
-  providerIds: string[];
+  /** Connected-provider counts across every page; null when unavailable. */
+  coverage: ProviderCoverage | null;
 }
 
 /** Key figures above the Scan profiles table. */
 export const ScanProfilesSummary = ({
   profiles,
-  providerIds,
+  coverage,
 }: ScanProfilesSummaryProps) => {
-  const summary = summarizeScanProfiles(profiles, providerIds);
+  const summary = summarizeScanProfiles(profiles, coverage);
 
   return (
     <ul
@@ -56,8 +57,12 @@ export const ScanProfilesSummary = ({
       <li className="min-w-0">
         <StatTile
           label="Providers with a profile"
-          value={summary.coveredProviders}
-          hint={`Of ${providerIds.length} connected`}
+          value={summary.coveredProviders ?? "—"}
+          hint={
+            summary.connectedProviders === null
+              ? "Connected count unavailable"
+              : `Of ${summary.connectedProviders.toLocaleString("en-US")} connected`
+          }
           tone={STAT_TILE_TONE.SUCCESS}
           icon={<Layers />}
         />
@@ -65,7 +70,7 @@ export const ScanProfilesSummary = ({
       <li className="min-w-0">
         <StatTile
           label="Using defaults"
-          value={summary.defaultProviders}
+          value={summary.defaultProviders ?? "—"}
           hint="Scanned with the built-in settings"
           tone={STAT_TILE_TONE.NEUTRAL}
           icon={<ServerCog />}

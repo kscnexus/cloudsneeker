@@ -2,7 +2,10 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 
-import { ScanStatusCell } from "@/cloudsneeker/components/guardrail-cells"; // cloudsneeker-hook
+import {
+  ScanStatusCell,
+  ScheduledNextRunCell,
+} from "@/cloudsneeker/components/guardrail-cells"; // cloudsneeker-hook
 import { StackedCell } from "@/components/shadcn";
 import { DataTableColumnHeader } from "@/components/shadcn/table";
 import { formatLocalDate, formatLocalTimeWithZone } from "@/lib/date-utils";
@@ -98,7 +101,12 @@ const nextScanColumn: ColumnDef<ScanProps> = {
   ),
   // Real rows carry their fire time in scheduled_at; pending rows are
   // synthesized with the server-computed next_scan_at in the same field.
-  cell: ({ row }) => renderDateCell(row.original.attributes.scheduled_at),
+  // cloudsneeker-hook: no active schedule shows "Not scheduled", not a stale time
+  cell: ({ row }) => (
+    <ScheduledNextRunCell schedule={getScheduleSummary(row.original)}>
+      {renderDateCell(row.original.attributes.scheduled_at)}
+    </ScheduledNextRunCell>
+  ),
   enableSorting: false,
 };
 

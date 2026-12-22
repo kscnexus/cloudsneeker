@@ -11,6 +11,8 @@ import {
   formatBytes,
   formatReportDate,
   isReportRunActive,
+  REPORT_RUN_STATE,
+  reportRunState,
   reportStatusLabel,
   reportStatusTone,
 } from "@/cloudsneeker/lib/report-view";
@@ -22,12 +24,10 @@ import {
   TABLE_HEAD_CLASS,
 } from "@/cloudsneeker/lib/ui-classes";
 import { reportsHref } from "@/cloudsneeker/routes";
-import {
-  REPORT_RUN_STATUS,
-  type ReportRunResource,
-} from "@/cloudsneeker/types/reports";
+import { type ReportRunResource } from "@/cloudsneeker/types/reports";
 import { AutoRefresh } from "@/components/scans/auto-refresh";
 import { Badge, Button } from "@/components/shadcn";
+import { cn } from "@/lib/utils";
 
 import { EmptyState } from "./empty-state";
 import { FormAlert } from "./form-layout";
@@ -51,7 +51,7 @@ export const ReportRunsTable = ({
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const hasActiveRun = runs.some((run) =>
-    isReportRunActive(run.attributes.status),
+    isReportRunActive(reportRunState(run.attributes)),
   );
 
   const onDelete = async (runId: string) => {
@@ -100,7 +100,10 @@ export const ReportRunsTable = ({
                   <th
                     key={header}
                     scope="col"
-                    className={TABLE_HEADER_CELL_CLASS}
+                    className={cn(
+                      TABLE_HEADER_CELL_CLASS,
+                      header === "Created" && "hidden sm:table-cell",
+                    )}
                   >
                     {header}
                   </th>
@@ -115,11 +118,11 @@ export const ReportRunsTable = ({
                 attributes.report_type,
                 attributes.report_name,
               );
-              const completed =
-                attributes.status === REPORT_RUN_STATUS.COMPLETED;
+              const state = reportRunState(attributes);
+              const completed = state === REPORT_RUN_STATE.COMPLETED;
               return (
                 <tr key={run.id}>
-                  <td className="px-3 py-2">
+                  <td className="min-w-40 px-3 py-2">
                     <div className="flex flex-col">
                       {completed ? (
                         <Link
@@ -137,24 +140,37 @@ export const ReportRunsTable = ({
                         {attributes.trigger === "scheduled"
                           ? "Scheduled"
                           : "On demand"}
-                        {attributes.size_bytes
+                        {completed && attributes.size_bytes
                           ? ` · ${formatBytes(attributes.size_bytes)}`
                           : ""}
+                      </span>
+                      {/* The Created column is hidden on phones. */}
+                      <span className="text-text-neutral-tertiary text-xs sm:hidden">
+                        {formatReportDate(attributes.inserted_at)}
                       </span>
                     </div>
                   </td>
                   <td className="px-3 py-2">
-                    <Badge variant={reportStatusTone(attributes.status)}>
-                      {reportStatusLabel(attributes.status)}
+                    <Badge variant={reportStatusTone(state)}>
+                      {reportStatusLabel(state)}
                     </Badge>
-                    {attributes.status === REPORT_RUN_STATUS.FAILED &&
-                    attributes.error ? (
+                    {state === REPORT_RUN_STATE.FAILED && attributes.error ? (
                       <p className="text-text-error-primary mt-1 max-w-xs text-xs">
                         {attributes.error}
                       </p>
                     ) : null}
+                    {state === REPORT_RUN_STATE.STALLED ? (
+                      <p className="text-text-neutral-tertiary mt-1 max-w-xs text-xs">
+                        Not running. Delete it and generate again.
+                      </p>
+                    ) : null}
+                    {state === REPORT_RUN_STATE.UNAVAILABLE ? (
+                      <p className="text-text-neutral-tertiary mt-1 max-w-xs text-xs">
+                        Files are no longer stored. Generate it again.
+                      </p>
+                    ) : null}
                   </td>
-                  <td className="text-text-neutral-secondary px-3 py-2 text-xs whitespace-nowrap">
+                  <td className="text-text-neutral-secondary hidden px-3 py-2 text-xs whitespace-nowrap sm:table-cell">
                     {formatReportDate(attributes.inserted_at)}
                   </td>
                   <td className="px-3 py-2">

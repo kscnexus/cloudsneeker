@@ -6,6 +6,7 @@ import {
   gradeSentence,
   parseLastVisit,
   sinceLabel,
+  unrankedSentence,
 } from "./home-today";
 
 describe("home today", () => {
@@ -22,6 +23,11 @@ describe("home today", () => {
     expect(fixFirstSentence(0)).toBe(
       "No recommendations available. Check the full issue lists for open findings.",
     );
+  });
+
+  it("never reads as an all-clear when issues could not be ruled out", () => {
+    expect(unrankedSentence(false)).toContain("unavailable");
+    expect(unrankedSentence(true)).toContain("open issues remain");
   });
 
   it("counts only what happened after the last visit", () => {

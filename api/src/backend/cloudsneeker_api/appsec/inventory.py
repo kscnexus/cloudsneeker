@@ -102,6 +102,17 @@ def component_rows(
     return rows
 
 
+def artifact_label(name: str, target) -> str:
+    """Name users can find the scanned artifact by.
+
+    Repositories, archives and uploaded SBOMs are scanned from a worker's
+    temporary copy, so the engine reports a local path (``/tmp/...``) that
+    no longer exists after the scan; the target name is used instead.
+    Image references and cluster names are kept.
+    """
+    return name if name and not name.startswith("/") else target.name
+
+
 def store_inventory(
     *,
     tenant_id: str,
@@ -154,7 +165,7 @@ def store_inventory(
         source=source,
         document_format=document_format,
         version=(latest or 0) + 1,
-        artifact_name=artifact_name[:600],
+        artifact_name=artifact_label(artifact_name, target)[:600],
         artifact_type=artifact_type[:64],
         component_count=len(rows),
         vulnerable_component_count=sum(1 for row in rows if row["vulnerability_count"]),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isStuckScan, notifiesNoOne } from "./guardrails";
+import { isInactiveSchedule, isStuckScan, notifiesNoOne } from "./guardrails";
 
 const now = new Date("2026-12-10T12:00:00Z");
 
@@ -34,6 +34,16 @@ describe("isStuckScan", () => {
         now,
       ),
     ).toBe(false);
+  });
+});
+
+describe("isInactiveSchedule", () => {
+  it("is inactive without a schedule or a next run", () => {
+    expect(isInactiveSchedule(undefined)).toBe(true);
+    expect(isInactiveSchedule({ nextScanAt: null })).toBe(true);
+    expect(isInactiveSchedule({ nextScanAt: "2026-01-02T10:00:00Z" })).toBe(
+      false,
+    );
   });
 });
 

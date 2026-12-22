@@ -1,7 +1,7 @@
 "use client";
 
-import { AlertTriangle, RotateCcw } from "lucide-react";
-import { useState, useTransition } from "react";
+import { AlertTriangle, PauseCircle, RotateCcw } from "lucide-react";
+import { type ReactNode, useState, useTransition } from "react";
 
 import { Badge } from "@/components/shadcn/badge/badge";
 import { Button } from "@/components/shadcn/button/button";
@@ -13,7 +13,12 @@ import {
   TooltipTrigger,
 } from "@/components/shadcn/tooltip";
 
-import { GUARDRAIL_COPY, isStuckScan, notifiesNoOne } from "../lib/guardrails";
+import {
+  GUARDRAIL_COPY,
+  isInactiveSchedule,
+  isStuckScan,
+  notifiesNoOne,
+} from "../lib/guardrails";
 
 interface ScanStatusCellProps {
   state: string;
@@ -89,6 +94,31 @@ export const ScanStatusCell = ({
         </Button>
       ) : null}
     </div>
+  );
+};
+
+interface ScheduledNextRunCellProps {
+  schedule?: { nextScanAt?: string | null } | null;
+  /** The upstream next-run cell, shown while the schedule is active. */
+  children: ReactNode;
+}
+
+/** Next run, or "Not scheduled" when the provider has no active schedule. */
+export const ScheduledNextRunCell = ({
+  schedule,
+  children,
+}: ScheduledNextRunCellProps) => {
+  if (!isInactiveSchedule(schedule)) return <>{children}</>;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Badge variant="outline" className="cursor-help gap-1" tabIndex={0}>
+          <PauseCircle className="size-3" aria-hidden="true" />
+          {GUARDRAIL_COPY.notScheduled}
+        </Badge>
+      </TooltipTrigger>
+      <TooltipContent>{GUARDRAIL_COPY.notScheduledHint}</TooltipContent>
+    </Tooltip>
   );
 };
 

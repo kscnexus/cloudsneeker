@@ -21,7 +21,7 @@ describe("ScanProfilesSummary", () => {
             },
           },
         ]}
-        providerIds={["p1", "p2", "p3"]}
+        coverage={{ connected: 3, covered: 1 }}
       />,
     );
 
@@ -40,11 +40,34 @@ describe("ScanProfilesSummary", () => {
   });
 
   it("marks the page as the scan profiles surface for the scoped styles", () => {
-    render(<ScanProfilesSummary profiles={[]} providerIds={[]} />);
+    render(<ScanProfilesSummary profiles={[]} coverage={null} />);
 
     expect(
       screen.getByRole("list", { name: "Scan profile figures" }),
     ).toHaveAttribute("data-cloudsneeker-surface", "scan-profiles");
+  });
+});
+
+describe("ScanProfilesSummary provider counts", () => {
+  it("counts connected providers beyond the first page", () => {
+    render(
+      <ScanProfilesSummary
+        profiles={[]}
+        coverage={{ connected: 1234, covered: 0 }}
+      />,
+    );
+
+    expect(screen.getByText("Of 1,234 connected")).toBeInTheDocument();
+    expect(
+      within(tile("Using defaults")).getByText("1234"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a dash when the counts could not be loaded", () => {
+    render(<ScanProfilesSummary profiles={[]} coverage={null} />);
+
+    expect(screen.getByText("Connected count unavailable")).toBeInTheDocument();
+    expect(within(tile("Using defaults")).getByText("—")).toBeInTheDocument();
   });
 });
 

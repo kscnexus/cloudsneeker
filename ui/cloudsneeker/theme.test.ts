@@ -162,6 +162,16 @@ describe("theme.css app-wide surfaces", () => {
     expect(surfacesCss).toContain("@media (prefers-reduced-motion: reduce)");
   });
 
+  it("unpins the row-action column at phone width so names stay readable", () => {
+    const phone = surfacesCss.slice(
+      surfacesCss.indexOf("@media (max-width: 39.99rem)"),
+    );
+    expect(phone).toMatch(
+      /\[data-table-scroll-container\] td\.sticky\.right-0 \{\s*position: static;/,
+    );
+    expect(phone).toContain("scrollbar-width: thin;");
+  });
+
   it("uses tokens instead of fixed colors", () => {
     expect(surfacesCss).not.toMatch(/#[0-9a-f]{3,6}/i);
   });
