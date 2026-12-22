@@ -101,7 +101,10 @@ export const IssueQuickFilters = ({ children }: { children: ReactNode }) => {
             <SheetHeader>
               <SheetTitle>All filters</SheetTitle>
             </SheetHeader>
-            <div className="p-4">{children}</div>
+            {/* Filter boxes size by window width; the panel is narrow, so cap them at two per row. */}
+            <div className="p-4 sm:[&_.basis-full]:basis-[calc((100%-0.75rem)/2)]">
+              {children}
+            </div>
           </SheetContent>
         </Sheet>
         {naming ? (

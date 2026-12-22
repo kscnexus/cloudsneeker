@@ -22,7 +22,8 @@ describe("the integrations catalogue", () => {
     expect(harness.offersSlackManagement()).toBe(true);
   }, 30000);
 
-  it("omits Slack in a deployment that is not Prowler Cloud", async ({
+  // cloudsneeker-hook: CLOUDSNEEKER_FEATURES.slack offers Slack in every deployment, not only Prowler Cloud
+  it("still offers Slack in a deployment that is not Prowler Cloud", async ({
     seedRuntimeConfig,
   }) => {
     seedRuntimeConfig({ cloudEnabled: false });
@@ -31,10 +32,9 @@ describe("the integrations catalogue", () => {
     harness.mountCatalogue();
 
     const listed = await harness.listedIntegrations();
-    expect(listed).not.toContain("Slack");
-    expect(harness.offersSlackManagement()).toBe(false);
-    // Tripwire: the catalogue rendered, so the assertions above are Slack's
-    // absence rather than the page failing to load.
+    expect(listed).toContain("Slack");
+    expect(harness.offersSlackManagement()).toBe(true);
+    // Tripwire: the catalogue rendered, not just a partial page.
     expect(listed).toContain("Jira");
   }, 30000);
 });
