@@ -2,7 +2,10 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { listFindingTriages } from "@/cloudsneeker/actions/finding-triage";
+import {
+  listAreaFindings,
+  listFindingTriages,
+} from "@/cloudsneeker/actions/finding-triage";
 import { areaTriagePageHref } from "@/cloudsneeker/lib/area-findings";
 import {
   loadCloudScans,
@@ -11,6 +14,7 @@ import {
 import {
   isListResponse,
   openFindingsHref,
+  responseCount,
   responseList,
 } from "@/cloudsneeker/lib/findings-links";
 import { formatShortRelative, plural } from "@/cloudsneeker/lib/format";
@@ -24,6 +28,13 @@ import {
   sinceLabel,
   unrankedSentence,
 } from "@/cloudsneeker/lib/home-today";
+import {
+  criticalVisitQuery,
+  recentCriticalHref,
+  unavailableVisitSource,
+  VISIT_AREAS,
+  VISIT_LIMIT,
+} from "@/cloudsneeker/lib/recent-critical";
 import { TERMS } from "@/cloudsneeker/terms";
 import { HOME_TOUR_TARGETS, homeTour } from "@/cloudsneeker/tours/home.tour";
 import { FINDING_AREA } from "@/cloudsneeker/types/area-findings";
@@ -50,26 +61,31 @@ const ASK_AI_FIX_FIRST_HREF = `/lighthouse?${new URLSearchParams({
 const SINCE_LIMIT = 50;
 
 export const HomeTodaySSR = async () => {
-  const [
-    { model },
-    scans,
-    cloudCritical,
-    appCritical,
-    fixedResponse,
-    cookieStore,
-  ] = await Promise.all([
+  // Start the next window here, so a slow render cannot skip new findings.
+  const through = new Date().toISOString();
+  const cookieStore = await cookies();
+  const lastVisit = parseLastVisit(cookieStore.get(LAST_VISIT_COOKIE)?.value);
+  const since =
+    lastVisit && lastVisit.toISOString() <= through ? lastVisit : null;
+  const visit = { since: since?.toISOString() ?? null, through };
+  const [{ model }, scans, criticalCounts, fixedResponse] = await Promise.all([
     loadRiskOverview(),
     loadCloudScans(SINCE_LIMIT),
-    loadCriticalFindings(FINDING_AREA.CLOUD, SINCE_LIMIT),
-    loadCriticalFindings(FINDING_AREA.APPLICATION_SECURITY, SINCE_LIMIT),
+    Promise.all(
+      VISIT_AREAS.map(async (area) => {
+        const result = await listAreaFindings({
+          ...criticalVisitQuery(area, visit),
+          "page[size]": "1",
+        }).catch(unavailableVisitSource);
+        return isListResponse(result) ? responseCount(result) : null;
+      }),
+    ),
     listFindingTriages({
       "filter[status]": "resolved",
       sort: "-status_changed_at",
       "page[size]": String(SINCE_LIMIT),
     }),
-    cookies(),
   ]);
-  const since = parseLastVisit(cookieStore.get(LAST_VISIT_COOKIE)?.value);
   const now = Date.now();
 
   const lastScan = (scans ?? []).find(
@@ -88,7 +104,18 @@ export const HomeTodaySSR = async () => {
       ),
     )[0];
 
-  const critical = [...(cloudCritical ?? []), ...(appCritical ?? [])];
+  const [cloudCount, codeCount] = criticalCounts;
+  const complete = cloudCount !== null && codeCount !== null;
+  const incomplete =
+    cloudCount === null && codeCount === null
+      ? "Cloud and Code unavailable"
+      : cloudCount === null
+        ? `${codeCount} in Code, Cloud unavailable`
+        : `${cloudCount} in Cloud, Code unavailable`;
+  const recentCount = criticalCounts.reduce<number>(
+    (total, count) => total + (count ?? 0),
+    0,
+  );
   const fixed = isListResponse(fixedResponse)
     ? responseList<FindingTriageResource>(fixedResponse)
     : [];
@@ -97,13 +124,15 @@ export const HomeTodaySSR = async () => {
   );
   const sinceItems = [
     {
-      label: sinceLabel(
-        countSince(critical, (item) => item.attributes.first_seen_at, since),
-        "new critical issue",
-        "new critical issues",
-        critical.length >= SINCE_LIMIT,
-      ),
-      href: openFindingsHref({ "filter[severity__in]": "critical" }),
+      label: complete
+        ? sinceLabel(
+            Math.min(recentCount, VISIT_LIMIT),
+            "new critical issue",
+            "new critical issues",
+            recentCount > VISIT_LIMIT,
+          )
+        : `New critical issues · incomplete data (${incomplete})`,
+      href: recentCriticalHref(visit),
     },
     {
       label: sinceLabel(
@@ -136,8 +165,16 @@ export const HomeTodaySSR = async () => {
     model !== null &&
     fixFirst.length === 0 &&
     model.domains.every((domain) => domain.openIssues === 0) &&
-    cloudCritical?.length === 0 &&
-    appCritical?.length === 0;
+    complete &&
+    recentCount === 0 &&
+    // Older open issues cannot be ruled out by a zero in this window.
+    (
+      await Promise.all(
+        VISIT_AREAS.map((area) =>
+          loadCriticalFindings(area, 1).catch(unavailableVisitSource),
+        ),
+      )
+    ).every((rows) => rows?.length === 0);
   const scanText = [
     lastScan?.attributes.completed_at
       ? `Last scan finished ${formatShortRelative(lastScan.attributes.completed_at)}.`
@@ -151,7 +188,7 @@ export const HomeTodaySSR = async () => {
 
   return (
     <div className="flex flex-col gap-6">
-      <LastVisitMarker />
+      {complete ? <LastVisitMarker through={through} /> : null}
       <SectionCard
         title="What to do today"
         actions={
@@ -237,8 +274,8 @@ export const HomeTodaySSR = async () => {
         title="Since your last visit"
         description={
           since
-            ? `Changes after ${formatShortRelative(since)}.`
-            : "Your first visit here: recent changes."
+            ? `Changes after ${formatShortRelative(since)}. Critical issues include Cloud and Code.`
+            : "Your first visit here. Critical issues include all currently open Cloud and Code occurrences with a first-seen time."
         }
       >
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
