@@ -31,10 +31,6 @@ import {
 } from "@/cloudsneeker/lib/matching-selection";
 import { humanizeCheckId } from "@/cloudsneeker/lib/readable-id";
 import {
-  formatReportDate,
-  formatReportDay,
-} from "@/cloudsneeker/lib/report-view";
-import {
   defaultRiskAcceptance,
   RISK_ACCEPTED_STATUS,
   type RiskAcceptanceInput,
@@ -66,6 +62,7 @@ import {
 } from "./area-finding-exploit";
 import { AreaFindingFixCell, AreaFindingFixDetails } from "./area-finding-fix";
 import { FindingTriageStatusBadge } from "./finding-triage-status-badge";
+import { LocalDate } from "./local-date";
 import { MuteFindingsButton } from "./mute-findings-button";
 import { RiskAcceptanceFields } from "./risk-acceptance-fields";
 import { RiskPriorityBadge } from "./risk-priority-badge";
@@ -490,12 +487,17 @@ export const AreaFindingsTable = ({
                           : "text-text-neutral-secondary",
                       )}
                     >
-                      {finding.due_at
-                        ? `${formatReportDay(finding.due_at)}${finding.overdue ? " · overdue" : ""}`
-                        : "—"}
+                      {finding.due_at ? (
+                        <>
+                          <LocalDate value={finding.due_at} day />
+                          {finding.overdue ? " · overdue" : ""}
+                        </>
+                      ) : (
+                        "—"
+                      )}
                     </td>
                     <td className="text-text-neutral-secondary px-3 py-2 align-top text-xs whitespace-nowrap">
-                      {formatReportDate(finding.last_seen_at)}
+                      <LocalDate value={finding.last_seen_at} />
                     </td>
                   </tr>
                   {accepting === finding.uid ? (
@@ -602,7 +604,7 @@ export const AreaFindingsTable = ({
                               First seen
                             </dt>
                             <dd className="text-text-neutral-primary">
-                              {formatReportDate(finding.first_seen_at)}
+                              <LocalDate value={finding.first_seen_at} />
                             </dd>
                           </div>
                           <div className="sm:col-span-2">

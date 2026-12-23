@@ -1,3 +1,5 @@
+"use client";
+
 import { Info } from "lucide-react";
 
 import { FOCUS_RING_CLASS } from "@/cloudsneeker/lib/ui-classes";
