@@ -19,6 +19,7 @@ import {
   formatReportDay,
   frameworkLabel,
   humanizeKey,
+  reportPercent,
   severityChartData,
   severityLabel,
   sourceColumns,
@@ -29,7 +30,10 @@ import {
   TABLE_CLASS,
   TABLE_HEADER_CELL_CLASS,
 } from "@/cloudsneeker/lib/ui-classes";
-import type { ReportPayload } from "@/cloudsneeker/types/reports";
+import {
+  REPORT_TYPE_ID,
+  type ReportPayload,
+} from "@/cloudsneeker/types/reports";
 import { HorizontalBarChart, LineChart } from "@/components/graphs";
 
 import { ReportDetailTable } from "./report-detail-table";
@@ -43,6 +47,40 @@ interface ReportViewProps {
   /** Product wordmark row for the public page. */
   brandHeader?: ReactNode;
 }
+
+const formatRate = (passed: number, denominator: number) =>
+  `${passed}/${denominator} (${reportPercent(passed, denominator)}%)`;
+
+// Older executive reports embedded a rounded integer in this generated action.
+// Use only the matching saved framework and keep custom text untouched.
+const reportAction = (report: ReportPayload, action: string) => {
+  if (
+    report.report_type !== REPORT_TYPE_ID.EXECUTIVE ||
+    report.extra?.compliance_rates_version
+  )
+    return action;
+  const match = /^Close compliance gaps in (.+) \(\d{1,3}% passing\)\.$/.exec(
+    action,
+  );
+  if (!match) return action;
+
+  const rows = report.compliance?.filter(
+    (row) => row.compliance_id === match[1],
+  );
+  if (rows?.length !== 1) return action;
+  const { passed, failed, compliance_id } = rows[0];
+  const assessed = passed + failed;
+  if (
+    !Number.isSafeInteger(passed) ||
+    !Number.isSafeInteger(failed) ||
+    passed < 0 ||
+    failed < 0 ||
+    !assessed
+  )
+    return action;
+
+  return `Close compliance gaps in ${compliance_id}. ${passed}/${assessed} assessed requirements pass (${reportPercent(passed, assessed)}%).`;
+};
 
 const TREND_LINES = [
   { dataKey: "fail", label: "Open issues", color: "var(--bg-fail-primary)" },
@@ -114,6 +152,24 @@ export const ReportView = ({
   const sources = report.sources ?? [];
   const sourceKeys = sourceColumns(sources);
   const compliance = report.compliance ?? [];
+  const framework =
+    report.report_type === REPORT_TYPE_ID.COMPLIANCE && compliance.length === 1
+      ? compliance[0]
+      : undefined;
+  const assessedCount = framework ? framework.passed + framework.failed : 0;
+  const assessedPct = framework
+    ? reportPercent(framework.passed, assessedCount)
+    : null;
+  // Only the original compliance template needs a presentation correction.
+  const headline =
+    framework && !report.extra?.compliance_rates_version
+      ? report.headline?.replace(
+          /(?:\d+(?:\.\d+)?%|no scored) of requirements pass/,
+          assessedPct === null
+            ? "Not assessed"
+            : `${framework.passed}/${assessedCount} assessed requirements pass (${assessedPct}%)`,
+        )
+      : report.headline;
   const actionsList = report.remediation ?? [];
   const tables = report.tables ?? [];
   // Reports read from inventories (licenses, SBOM, remediation) have no
@@ -133,7 +189,11 @@ export const ReportView = ({
       {brandHeader}
 
       <header className="border-border-neutral-secondary bg-bg-neutral-secondary flex flex-col gap-6 rounded-xl border p-6 md:flex-row md:items-center print:border-0 print:p-0">
-        <ReportScoreRing score={report.score} grade={report.grade} />
+        <ReportScoreRing
+          score={report.score}
+          grade={report.grade}
+          assessed={!!framework}
+        />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="text-text-neutral-tertiary text-xs font-semibold tracking-wider uppercase">
             {reportTitle(report.report_type, report.title)}
@@ -141,10 +201,15 @@ export const ReportView = ({
           <h1 className="text-text-neutral-primary text-2xl font-bold">
             {report.title}
           </h1>
-          {report.headline ? (
-            <p className="text-text-neutral-secondary text-base">
-              {report.headline}
+          {report.report_type === REPORT_TYPE_ID.COMPLIANCE &&
+          compliance.length > 0 ? (
+            <p className="text-text-neutral-secondary text-sm">
+              The score and grade use assessed requirements only. Manual
+              requirements count toward the overall total.
             </p>
+          ) : null}
+          {headline ? (
+            <p className="text-text-neutral-secondary text-base">{headline}</p>
           ) : null}
           <p className="text-text-neutral-tertiary text-xs">
             Generated {formatReportDate(report.generated_at)} ·{" "}
@@ -175,10 +240,14 @@ export const ReportView = ({
               className="border-border-neutral-secondary bg-bg-neutral-secondary flex break-inside-avoid flex-col gap-1 rounded-xl border p-4"
             >
               <span className="text-text-neutral-secondary text-xs">
-                {humanizeKey(key)}
+                {key === "pass_pct" ? "Assessed pass rate" : humanizeKey(key)}
               </span>
               <span className="text-text-neutral-primary text-2xl font-semibold">
-                {formatKpi(key, value)}
+                {framework && key === "pass_pct"
+                  ? assessedPct === null
+                    ? "Not assessed"
+                    : `${assessedPct}%`
+                  : formatKpi(key, value)}
               </span>
             </li>
           ))}
@@ -314,38 +383,55 @@ export const ReportView = ({
       {compliance.length > 0 ? (
         <Section
           title="Compliance posture"
-          description="Share of requirements passing per framework."
+          description="Overall includes manual requirements. Assessed counts only passes and failures."
         >
           <ul className="flex flex-col gap-3">
             {compliance.map((item) => {
-              const pct = item.pass_pct ?? 0;
+              // Saved reports use pass_pct for assessed requirements. Derive
+              // both rates from the snapshot without changing its stored score.
+              const assessed = item.passed + item.failed;
+              const overall = reportPercent(item.passed, item.total);
+              const overallText =
+                overall === null
+                  ? "No requirements"
+                  : "Overall " + formatRate(item.passed, item.total);
               return (
                 <li
                   key={item.compliance_id}
                   className="flex break-inside-avoid flex-col gap-1"
                 >
-                  <div className="flex items-center justify-between gap-2 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <span className="text-text-neutral-primary font-medium">
                       {frameworkLabel(item.compliance_id)}
                     </span>
-                    <span className="text-text-neutral-secondary tabular-nums">
-                      {item.pass_pct === null ? "—" : `${Math.round(pct)}%`} ·{" "}
-                      {item.passed}/{item.total} passed
-                    </span>
+                    <div className="text-text-neutral-secondary flex flex-wrap gap-x-3 tabular-nums">
+                      <span>{overallText}</span>
+                      <span>
+                        {assessed
+                          ? "Assessed " + formatRate(item.passed, assessed)
+                          : "Not assessed"}
+                      </span>
+                      <span>{item.manual} manual</span>
+                    </div>
                   </div>
-                  <div
-                    className="bg-bg-neutral-tertiary h-2 w-full overflow-hidden rounded-full"
-                    role="progressbar"
-                    aria-label={`${frameworkLabel(item.compliance_id)} pass rate`}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={Math.round(pct)}
-                  >
+                  {overall !== null && (
                     <div
-                      className="bg-bg-pass-primary h-full rounded-full"
-                      style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
-                    />
-                  </div>
+                      className="bg-bg-neutral-tertiary h-2 w-full overflow-hidden rounded-full"
+                      role="progressbar"
+                      aria-label={`${frameworkLabel(item.compliance_id)} pass rate`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={overall}
+                      aria-valuetext={overallText}
+                    >
+                      <div
+                        className="bg-bg-pass-primary h-full rounded-full"
+                        style={{
+                          width: `${Math.max(0, Math.min(100, overall))}%`,
+                        }}
+                      />
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -366,7 +452,7 @@ export const ReportView = ({
                 </span>
                 <div className="flex flex-col gap-0.5">
                   <span className="text-text-neutral-primary">
-                    {item.action || item.title}
+                    {reportAction(report, item.action) || item.title}
                   </span>
                   {item.why || (item.title && item.action) ? (
                     <span className="text-text-neutral-tertiary text-xs">

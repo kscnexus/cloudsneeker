@@ -63,7 +63,7 @@ from cloudsneeker_api.reports.render.pdf_style import (  # noqa: F401 - re-expor
     text,
     trend_chart,
 )
-from cloudsneeker_api.reports.schema import ReportData
+from cloudsneeker_api.reports.schema import ReportData, framework_rates
 from reportlab.lib import colors
 from reportlab.lib.units import mm
 from reportlab.platypus import (
@@ -577,19 +577,23 @@ def compliance_section(b: Builder, content: dict[str, Any]) -> list:
                     ("failed", "Failed", 0.6),
                     ("manual", "Manual", 0.6),
                     ("total", "Requirements", 0.8),
-                    ("pass_pct", "Pass rate", 0.7),
+                    ("overall_pct", "Overall", 0.7),
+                    ("assessed_pct", "Assessed", 0.7),
                 ],
-                compliance["assessed"],
+                [framework_rates(row) for row in compliance["assessed"]],
                 markup={
-                    "pass_pct": lambda v, r: (
-                        f"{v:.1f}%" if v is not None else NOT_ASSESSED
-                    )
+                    "overall_pct": lambda v, r: (
+                        f"{v:g}%" if v is not None else "No requirements"
+                    ),
+                    "assessed_pct": lambda v, r: (
+                        f"{v:g}%" if v is not None else NOT_ASSESSED
+                    ),
                 },
             )
         )
         items.append(
             b.para(
-                "Pass rate = passed / (passed + failed). Manual requirements are excluded, not counted as passed.",
+                "Overall divides passes by all requirements. Assessed divides passes by passes plus failures.",
                 "small",
             )
         )

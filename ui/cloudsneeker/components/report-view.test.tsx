@@ -3,7 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { ReportView } from "./report-view";
-import { EXECUTIVE_REPORT_FIXTURE } from "./report-view.fixture";
+import {
+  EXECUTIVE_REPORT_FIXTURE,
+  LEGACY_COMPLIANCE_REPORT,
+  LEGACY_EXECUTIVE_REPORT,
+  LEGACY_PCI,
+} from "./report-view.fixture";
 
 // Charts need layout measurements jsdom does not provide; assert the data
 // handed to them instead.
@@ -25,6 +30,174 @@ vi.mock("@/components/graphs", () => ({
 }));
 
 describe("ReportView", () => {
+  it("uses the matching assessed count for a legacy executive action after remount", () => {
+    // Given a saved report with more than one framework
+    const first = render(<ReportView report={LEGACY_EXECUTIVE_REPORT} />);
+    first.unmount();
+
+    // When reopened from the same snapshot
+    render(<ReportView report={LEGACY_EXECUTIVE_REPORT} />);
+
+    // Then the original action remains stored and only the presentation changes
+    expect(
+      screen.getByText(
+        "Close compliance gaps in technical_review. 1/12 assessed requirements pass (8.33%).",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Overall 1/45 (2.22%)")).toBeInTheDocument();
+    expect(LEGACY_EXECUTIVE_REPORT.remediation[0].action).toContain(
+      "(8% passing)",
+    );
+  });
+
+  it("preserves custom actions and those without valid assessed counts", () => {
+    // Given legacy action text without an unambiguous assessed basis
+    const actions = [
+      "Close compliance gaps in malformed (60% passing).",
+      "Close compliance gaps in empty (0% passing).",
+      "Close compliance gaps in missing (10% passing).",
+      "Close compliance gaps in technical_review (8% passing). Ask the owner.",
+    ];
+    const report = {
+      ...LEGACY_EXECUTIVE_REPORT,
+      compliance: [
+        ...LEGACY_EXECUTIVE_REPORT.compliance,
+        { ...LEGACY_PCI, compliance_id: "malformed", passed: 902.5 },
+        {
+          ...LEGACY_PCI,
+          compliance_id: "empty",
+          passed: 0,
+          failed: 0,
+          manual: 1679,
+          pass_pct: null,
+        },
+      ],
+      remediation: actions.map((action, index) => ({
+        priority: index + 1,
+        action,
+      })),
+    };
+
+    // When the report is opened
+    render(<ReportView report={report} />);
+
+    // Then the report never guesses a denominator
+    for (const action of actions)
+      expect(screen.getByText(action)).toBeInTheDocument();
+  });
+
+  it("leaves versioned executive actions untouched", () => {
+    // Given a versioned snapshot
+    const report = {
+      ...LEGACY_EXECUTIVE_REPORT,
+      extra: { compliance_rates_version: 2 },
+    };
+
+    // When the report is opened
+    render(<ReportView report={report} />);
+
+    // Then the saved text is used
+    expect(screen.getByText(report.remediation[0].action)).toBeInTheDocument();
+  });
+
+  it("clarifies a saved compliance headline without rewriting the snapshot", () => {
+    render(<ReportView report={LEGACY_COMPLIANCE_REPORT} />);
+    expect(
+      screen.getByText(/PCI: 903\/1507 assessed requirements pass \(59.92%\)/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("59.92%")).toBeInTheDocument();
+    expect(screen.getByText("59.9 / 100")).toBeInTheDocument();
+    expect(screen.getByText("Overall 903/1679 (53.78%)")).toBeInTheDocument();
+    expect(LEGACY_COMPLIANCE_REPORT.headline).toContain(
+      "59.9% of requirements pass",
+    );
+  });
+
+  it("recalculates the assessed column of pre-v2 executive tables", () => {
+    render(
+      <ReportView
+        report={{
+          ...EXECUTIVE_REPORT_FIXTURE,
+          compliance: [LEGACY_PCI],
+          tables: [
+            {
+              key: "compliance",
+              title: "Compliance posture",
+              columns: [{ field: "pass_pct", header: "Passing %" }],
+              rows: [LEGACY_PCI],
+              total: 1,
+              truncated: false,
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByRole("cell", { name: "59.92" })).toBeInTheDocument();
+    expect(LEGACY_PCI.pass_pct).toBe(59.9);
+  });
+
+  it("pairs both rates with their own counts on a saved executive report", () => {
+    render(
+      <ReportView
+        report={{
+          ...EXECUTIVE_REPORT_FIXTURE,
+          compliance: [
+            {
+              compliance_id: "asd",
+              passed: 3,
+              failed: 21,
+              manual: 24,
+              total: 48,
+              pass_pct: 12.5,
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByText("Overall 3/48 (6.25%)")).toBeInTheDocument();
+    expect(screen.getByText("Assessed 3/24 (12.5%)")).toBeInTheDocument();
+    expect(screen.getByText("24 manual")).toBeInTheDocument();
+    const bar = screen.getByRole("progressbar");
+    expect(bar).toHaveAttribute("aria-valuenow", "6.25");
+    expect(bar).toHaveAttribute("aria-valuetext", "Overall 3/48 (6.25%)");
+  });
+
+  it.each([
+    [903, 604, 172, "Overall 903/1679 (53.78%)", "Assessed 903/1507 (59.92%)"],
+    [51, 50, 0, "Overall 51/101 (50.5%)", "Assessed 51/101 (50.5%)"],
+    [0, 0, 24, "Overall 0/24 (0%)", "Not assessed"],
+    [0, 0, 0, "No requirements", "Not assessed"],
+    [0, 7, 0, "Overall 0/7 (0%)", "Assessed 0/7 (0%)"],
+    [5, 0, 0, "Overall 5/5 (100%)", "Assessed 5/5 (100%)"],
+  ] as const)(
+    "shows the appropriate basis with %i passed, %i failed, %i manual",
+    (passed, failed, manual, overall, assessed) => {
+      const total = passed + failed + manual;
+      render(
+        <ReportView
+          report={{
+            ...EXECUTIVE_REPORT_FIXTURE,
+            compliance: [
+              {
+                compliance_id: "test",
+                passed,
+                failed,
+                manual,
+                total,
+                pass_pct: null,
+              },
+            ],
+          }}
+        />,
+      );
+      expect(screen.getByText(overall)).toBeInTheDocument();
+      expect(screen.getByText(assessed)).toBeInTheDocument();
+      if (!total)
+        expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    },
+  );
+
   it("renders the headline, grade, KPIs and charts", () => {
     render(<ReportView report={EXECUTIVE_REPORT_FIXTURE} />);
 
@@ -81,7 +254,7 @@ describe("ReportView", () => {
     expect(screen.getByText("Cloud posture")).toBeInTheDocument();
     expect(
       screen.getByRole("progressbar", { name: "CIS 2.0 AWS pass rate" }),
-    ).toHaveAttribute("aria-valuenow", "81");
+    ).toHaveAttribute("aria-valuenow", "81.25");
     expect(
       screen.getByText("Fix the 5 critical issue(s) this week."),
     ).toBeInTheDocument();

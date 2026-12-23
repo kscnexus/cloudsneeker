@@ -6,6 +6,7 @@ import io
 import json
 import zipfile
 from datetime import UTC, datetime
+from xml.etree import ElementTree
 
 import pytest
 from cloudsneeker_api.reports.catalog import ReportParamsError
@@ -150,6 +151,52 @@ class TestPdfRenderer:
 
 
 class TestXlsxRenderer:
+    @pytest.mark.parametrize(
+        "passed,failed,stored,expected",
+        [(903, 604, 59.9, 59.92), (0, 0, None, "Not assessed")],
+    )
+    def test_assessed_summary_uses_snapshot_counts(self, passed, failed, stored, expected):
+        data = _report()
+        data.report_type = "compliance"
+        data.compliance = [data.compliance[0]]
+        data.compliance[0].update(
+            passed=passed, failed=failed, manual=172,
+            total=passed + failed + 172, pass_pct=stored,
+        )
+        data.kpis = {"pass_pct": stored}
+        with zipfile.ZipFile(io.BytesIO(render_xlsx(data))) as archive:
+            strings = ElementTree.fromstring(archive.read("xl/sharedStrings.xml"))
+            values = [entry.findtext("{*}t") for entry in strings]
+            sheet = ElementTree.fromstring(archive.read("xl/worksheets/sheet1.xml"))
+            for row in sheet.findall(".//{*}row"):
+                cells = row.findall("{*}c")
+                if cells[0].get("t") == "s" and values[int(cells[0].findtext("{*}v"))] == "Assessed %":
+                    value = cells[1].findtext("{*}v")
+                    assert value is not None
+                    assert (values[int(value)] if cells[1].get("t") == "s" else float(value)) == expected
+                    break
+            else:
+                pytest.fail("Missing assessed percentage summary")
+
+    def test_compliance_sheet_distinguishes_assessed_and_overall(self):
+        with zipfile.ZipFile(io.BytesIO(render_xlsx(_report()))) as archive:
+            headers = archive.read("xl/sharedStrings.xml").decode()
+            assert "Overall %" in headers
+            assert "Assessed %" in headers
+            assert "Requirements" in headers
+            assert "Assessed count" in headers
+            assert "Not assessed" in headers
+            sheet = ElementTree.fromstring(archive.read("xl/worksheets/sheet4.xml"))
+            values = {
+                cell.get("r"): float(cell.findtext("{*}v"))
+                for cell in sheet.findall(".//{*}c")
+                if cell.get("t") is None and cell.findtext("{*}v")
+            }
+            assert values["E2"] == 42
+            assert values["F2"] == pytest.approx(71.43)
+            assert values["G2"] == 40
+            assert values["H2"] == 75
+
     def test_workbook_has_summary_and_detail_sheets(self):
         content = render_xlsx(_report())
         assert content.startswith(b"PK")
@@ -218,6 +265,38 @@ class TestCsvRenderer:
 
 
 class TestJsonRenderer:
+    @pytest.mark.parametrize(
+        "passed,failed,manual,overall,assessed",
+        [
+            (3, 21, 24, 6.25, 12.5),
+            (903, 604, 172, 53.78, 59.92),
+            (0, 0, 24, 0, None),
+            (0, 0, 0, None, None),
+            (0, 5, 0, 0, 0),
+            (5, 0, 0, 100, 100),
+        ],
+    )
+    def test_compliance_basis(self, passed, failed, manual, overall, assessed):
+        data = _report()
+        data.compliance = [
+            {
+                "compliance_id": "test",
+                "passed": passed,
+                "failed": failed,
+                "manual": manual,
+                "total": passed + failed + manual,
+                "pass_pct": round(assessed, 1) if assessed is not None else None,
+            }
+        ]
+        payload = json.loads(render_json(data))
+        row = payload["compliance"][0]
+        assert row["overall_pct"] == overall
+        assert row["assessed_pct"] == assessed
+        assert row["assessed_count"] == passed + failed
+        assert row["pass_pct"] == data.compliance[0]["pass_pct"]
+        assert payload["extra"]["compliance_rates_version"] == 2
+        assert "overall_pct" not in data.compliance[0]
+
     def test_payload_round_trips_and_bounds_rows(self):
         payload = json.loads(render_json(_report(rows=JSON_TABLE_ROWS + 5)))
         assert payload["report_type"] == "cloud_posture"

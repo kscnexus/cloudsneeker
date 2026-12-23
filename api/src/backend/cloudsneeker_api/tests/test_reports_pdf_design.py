@@ -63,6 +63,62 @@ def _assert_clean(layout: dict) -> None:
 
 
 class TestSharedDesign:
+    @pytest.mark.parametrize(
+        "passed,failed,manual,stored,expected",
+        [
+            (903, 604, 172, 59.9, "59.92"),
+            (1, 15, 0, 6.25, "6.25"),
+            (3, 21, 24, 12.5, "12.5"),
+            (0, 1, 0, 0.0, "0"),
+            (0, 0, 5, None, "Not assessed"),
+            (0, 0, 0, None, "Not assessed"),
+        ],
+    )
+    def test_assessed_kpi_matches_rendered_framework(
+        self, monkeypatch, passed, failed, manual, stored, expected
+    ):
+        data = _typed("compliance")
+        data.compliance = [data.compliance[0]]
+        data.compliance[0].update(
+            passed=passed, failed=failed, manual=manual,
+            total=passed + failed + manual, pass_pct=stored,
+        )
+        data.kpis = {"pass_pct": stored}
+        data.score = stored
+        # Capture text drawn into the actual PDF, including nested KPI tiles.
+        drawn = []
+        original_draw = Paragraph.draw
+
+        def record(paragraph):
+            drawn.append(paragraph.getPlainText())
+            return original_draw(paragraph)
+
+        monkeypatch.setattr(Paragraph, "draw", record)
+        pdf, layout = build_pdf(data)
+        assert pdf.startswith(b"%PDF")
+        _assert_clean(layout)
+        assert drawn[drawn.index("Assessed %") - 1] == expected
+        assert (f"{expected}%" if stored is not None else "Not assessed") in drawn
+        assert data.score == data.kpis["pass_pct"] == stored
+
+    def test_chart_keeps_the_same_precision_as_the_table(self):
+        data = _typed("executive")
+        data.compliance[0].update(passed=51, failed=50, manual=0, total=101)
+        flow = story(data)
+        assert "50.5%" in _texts(flow)
+        assert any(
+            getattr(shape, "text", None) == "50.5"
+            for item in flow
+            for shape in getattr(item, "contents", [])
+        )
+
+    def test_framework_table_keeps_both_denominators(self):
+        data = _typed("executive")
+        data.compliance[0].update(passed=3, failed=21, manual=24, total=48, pass_pct=12.5)
+        texts = _texts(story(data))
+        for cell in ("Overall %", "Assessed %", "6.25%", "12.5%", "Not assessed"):
+            assert cell in texts
+
     def test_assessment_and_focused_reports_share_one_template(self):
         assert assessment_pdf.AssessmentDoc is pdf_style.BrandedDoc
         assert assessment_pdf.styles is pdf_style.styles
