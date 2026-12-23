@@ -2,7 +2,10 @@ import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { formatReportDate } from "@/cloudsneeker/lib/report-view";
+import {
+  formatReportDate,
+  formatReportDay,
+} from "@/cloudsneeker/lib/report-view";
 
 import { LocalDate } from "./local-date";
 
@@ -17,6 +20,11 @@ describe("LocalDate", () => {
   it("shows the date in the browser's zone", () => {
     render(<LocalDate value={AT} />);
     expect(screen.getByText(formatReportDate(AT))).toBeInTheDocument();
+  });
+
+  it("shows only the day when asked", () => {
+    render(<LocalDate value={AT} day />);
+    expect(screen.getByText(formatReportDay(AT))).toBeInTheDocument();
   });
 
   it("shows a dash for a missing date", () => {

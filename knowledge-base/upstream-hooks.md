@@ -297,7 +297,7 @@ Added on the `ux-simplification` branch (tasks in `UX_TASKS.md`, log in `UX_PROG
 | `ui/app/(prowler)/layout.tsx` | `<LinkProgress />` (`cloudsneeker/components/link-progress`) | Top progress bar on link clicks (T6). |
 | `ui/app/(prowler)/loading.tsx` | New file re-exporting `RouteSkeleton` as default | Route skeleton while a page loads (T6). Not upstream; recreate if upstream adds its own. |
 | `ui/components/shadcn/content-layout/content-layout.tsx` | `<DocumentTitle title={...} />` | Browser tab title per page (T4). |
-| `ui/components/shadcn/entities/date-with-time.tsx` | `formatShortRelative` in the table cell, exact time in the tooltip | T4. |
+| `ui/components/shadcn/entities/date-with-time.tsx` | `formatShortRelative` in the table cell, exact time in the tooltip; `"use client"` and `useInBrowser()`, so the date and time text stay empty until hydration | T4. The server renders in UTC and the browser in local time; printing both caused hydration warnings on providers, registry, profile, mutelist and cloud security. |
 | `ui/components/shadcn/entities/entity-info.tsx` | `formatter={shortResourceName}` | ARN/URL shown as a short name; the copy button keeps the full ID (T3). |
 | `ui/components/resources/table/column-resources.tsx` | `ReadableId` and readable resource type | T3. |
 | `ui/app/(prowler)/attack-paths/(workflow)/query-builder/_components/graph/nodes/resource-node.tsx` | `shortResourceName` on graph labels, full ID on hover | T3. |
@@ -324,6 +324,10 @@ Added on the `ux-simplification` branch (tasks in `UX_TASKS.md`, log in `UX_PROG
 | `ui/app/(prowler)/attack-paths/(workflow)/query-builder/attack-paths-page.tsx` | `useAttackPathDefaults({...})` right after `handleExecuteQuery` | T20; newest ready scan and one featured question on load. |
 | `ui/app/(prowler)/attack-paths/(workflow)/query-builder/_components/query-selector.tsx` | `splitAdvancedQueries(queries).questions.map(...)` plus `<AdvancedQueryItems />` | T20; custom openCypher under "Advanced". |
 | `ui/components/integrations/{s3,security-hub,jira,slack}/*-integration-card.tsx` | `<IntegrationStatusBadge type="..." />` under the card title, hook comment on its own line | T21; Connected / Connection failing / Not connected and last check time. |
+| `ui/components/shadcn/entities/date-with-time.test.tsx` | Two tests: no date text in `renderToString`, local date after render | Covers the `useInBrowser` hook above. |
+| `ui/components/scans/table/scan-jobs-columns.tsx` (dates) | `LocalDateCell` and `LocalTimeText` gate the local date and time with `useInBrowser()` | No hydration warning on the scans table. |
+| `ui/components/scans/table/cells/schedule-cell.tsx` | `useInBrowser()` gates the `@ <local time>` suffix | Same hydration fix. |
+| `ui/components/providers/link-to-scans.tsx` | `useInBrowser()` gates the next-run local time | Same hydration fix. |
 | `ui/components/shadcn/select/multiselect.tsx` | `MultiSelectItem` text span uses `wrap-anywhere` (was `overflow-hidden whitespace-nowrap`); selected `Badge` gets `max-w-full min-w-0 shrink`, a `title`, and its label in a `truncate` span | Long repository names wrap in every filter dropdown; one long chip shortens instead of hiding behind "+1". |
 | `ui/app/(prowler)/_overview/_components/accounts-selector.tsx` | Option name `wrap-anywhere` in place of `truncate`; `title={name}` on the single-selection label | Long repository names readable in the provider filter. |
 | `ui/components/shadcn/table/data-table-column-header.tsx` | `<TermHint label={title} />` after the title; the sortable header is wrapped in a `span` so the ⓘ sits beside the sort button | T25; ⓘ on every upstream column whose name has a hint in `TERM_HINTS`. |

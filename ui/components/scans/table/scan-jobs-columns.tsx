@@ -6,6 +6,7 @@ import {
   ScanStatusCell,
   ScheduledNextRunCell,
 } from "@/cloudsneeker/components/guardrail-cells"; // cloudsneeker-hook
+import { useInBrowser } from "@/cloudsneeker/lib/use-in-browser"; // cloudsneeker-hook
 import { StackedCell } from "@/components/shadcn";
 import { DataTableColumnHeader } from "@/components/shadcn/table";
 import { formatLocalDate, formatLocalTimeWithZone } from "@/lib/date-utils";
@@ -62,14 +63,26 @@ const getScanScheduleColumn = (title: string): ColumnDef<ScanProps> => ({
 const getScheduleSummary = (scan: ScanProps) =>
   scan.pendingSchedule ?? scan.providerSchedule;
 
-const renderDateCell = (value: string | null) => {
+// cloudsneeker-hook: zone-dependent text only after hydration
+const LocalDateCell = ({ value }: { value: string | null }) => {
+  const inBrowser = useInBrowser();
   const date = formatLocalDate(value);
   if (!date) return <span>-</span>;
 
   return (
-    <StackedCell primary={date} secondary={formatLocalTimeWithZone(value)} />
+    <StackedCell
+      primary={inBrowser ? date : ""}
+      secondary={inBrowser ? formatLocalTimeWithZone(value) : undefined}
+    />
   );
 };
+
+const LocalTimeText = ({ value }: { value: string | null }) =>
+  useInBrowser() ? formatLocalTimeWithZone(value) : null;
+
+const renderDateCell = (value: string | null) => (
+  <LocalDateCell value={value} />
+);
 
 const scheduledScanScheduleColumn: ColumnDef<ScanProps> = {
   id: "scanSchedule",
@@ -85,9 +98,9 @@ const scheduledScanScheduleColumn: ColumnDef<ScanProps> = {
     return (
       <StackedCell
         primary={schedule.cadence ?? schedule.summary}
-        secondary={formatLocalTimeWithZone(
-          row.original.attributes.scheduled_at,
-        )}
+        secondary={
+          <LocalTimeText value={row.original.attributes.scheduled_at} />
+        }
       />
     );
   },

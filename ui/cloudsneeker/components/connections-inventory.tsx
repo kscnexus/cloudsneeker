@@ -15,6 +15,8 @@ import {
 } from "@/cloudsneeker/lib/connections";
 import { Button } from "@/components/shadcn";
 
+import { LocalDate } from "./local-date";
+
 interface Props {
   rows: ConnectionRow[];
   groups: Record<string, string>;
@@ -25,12 +27,6 @@ interface Props {
 }
 const field =
   "rounded-lg border border-border-neutral-secondary bg-transparent px-3 py-2 text-sm";
-const dateLabel = (date: string) =>
-  new Date(date).toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
 const size = 20;
 const failed = (s: string) =>
   s === "Authentication failed" || s === "Connection unavailable";
@@ -455,19 +451,25 @@ export function ConnectionsInventory({
                 <td className="min-w-36 p-3">
                   <span className="font-medium">{r.status}</span>
                   <p className="text-text-neutral-secondary text-xs">
-                    {r.checked
-                      ? "Tested " + dateLabel(r.checked)
-                      : r.status === "Connected"
-                        ? "Test date unavailable"
-                        : "Never tested"}
+                    {r.checked ? (
+                      <>
+                        Tested <LocalDate value={r.checked} day />
+                      </>
+                    ) : r.status === "Connected" ? (
+                      "Test date unavailable"
+                    ) : (
+                      "Never tested"
+                    )}
                   </p>
                 </td>
                 <td className="p-3">
-                  {r.lastScan
-                    ? dateLabel(r.lastScan)
-                    : partial
-                      ? "Unknown"
-                      : "No completed scans"}
+                  {r.lastScan ? (
+                    <LocalDate value={r.lastScan} day />
+                  ) : partial ? (
+                    "Unknown"
+                  ) : (
+                    "No completed scans"
+                  )}
                 </td>
                 <td className="p-3">
                   <Link

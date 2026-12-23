@@ -1,6 +1,9 @@
+"use client"; // cloudsneeker-hook: needs useInBrowser
+
 import { format, parseISO } from "date-fns";
 
 import { formatShortRelative } from "@/cloudsneeker/lib/format"; // cloudsneeker-hook
+import { useInBrowser } from "@/cloudsneeker/lib/use-in-browser"; // cloudsneeker-hook
 import {
   Tooltip,
   TooltipContent,
@@ -20,6 +23,7 @@ export const DateWithTime = ({
   showTime = true,
   inline = false,
 }: DateWithTimeProps) => {
+  const inBrowser = useInBrowser(); // cloudsneeker-hook: zone-dependent text only after hydration
   if (!dateTime) return <span>-</span>;
 
   try {
@@ -30,8 +34,8 @@ export const DateWithTime = ({
       return <span>-</span>;
     }
 
-    const formattedDate = format(date, "MMM dd, yyyy");
-    const timeWithZone = formatLocalTimeWithZone(dateTime);
+    const formattedDate = inBrowser ? format(date, "MMM dd, yyyy") : "";
+    const timeWithZone = inBrowser ? formatLocalTimeWithZone(dateTime) : "";
 
     const fullText =
       showTime && timeWithZone
