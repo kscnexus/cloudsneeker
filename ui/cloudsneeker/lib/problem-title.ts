@@ -1,3 +1,5 @@
+import { failingFindingTitle } from "./finding-title";
+
 // Check titles describe the passing state ("S3 bucket is not public"). An
 // open issue reads better as the problem ("S3 bucket is public"), so lists
 // show problemTitle() and the detail view keeps the original check text.
@@ -20,7 +22,6 @@ const PROBLEM_TITLES: Readonly<Record<string, string>> = {
   iam_user_mfa_enabled_console_access: "Console users have no MFA",
   s3_bucket_public_access: "S3 bucket is public",
   s3_bucket_default_encryption: "S3 bucket is not encrypted by default",
-  sqs_queues_not_publicly_accessible: "SQS queue is publicly accessible",
   cloudtrail_multi_region_enabled: "CloudTrail is not enabled in every region",
 };
 
@@ -84,7 +85,7 @@ export const rewriteAsProblem = (title: string): string => {
       replacement: replace(...match.slice(1)),
     };
   }
-  if (!best) return capitalize(text);
+  if (!best) return capitalize(failingFindingTitle(text));
   return capitalize(
     text.slice(0, best.index) +
       best.replacement +

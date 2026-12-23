@@ -288,6 +288,14 @@ docker compose -f docker-compose.yml -f vm/compose.yml exec cloudsneeker-worker 
 
 It can be rebuilt at any time, so it needs no backup.
 
+## Optional dedicated database host
+
+The default stack uses local PostgreSQL. For a separate database VM, see
+`azure/db-vm.sh` and `db-host.sh`. Provisioning and migration are manual.
+Arrange backups on that host before switching. The local backup service
+rejects remote hosts to avoid dumping the wrong database. The optional
+Windows scripts in `windows/` retrieve existing backups.
+
 ## Backups
 
 PostgreSQL is the only data that cannot be rebuilt. `bootstrap.sh` installs

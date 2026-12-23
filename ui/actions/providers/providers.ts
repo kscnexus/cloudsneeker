@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { identity } from "@/cloudsneeker/lib/connections"; // cloudsneeker-hook
 import { apiBaseUrl, getAuthHeaders, getFormValue } from "@/lib";
 import { runWithConcurrencyLimit } from "@/lib/concurrency";
 import { buildSecretConfig } from "@/lib/provider-credentials/build-credentials";
@@ -301,6 +302,38 @@ export const addProvider = async (formData: FormData) => {
   const providerType = formData.get("providerType") as ProviderType;
   const providerUid = formData.get("providerUid") as string;
   const providerAlias = formData.get("providerAlias") as string;
+  // cloudsneeker-hook: check visible identities before requesting creation.
+  if (providerUid && providerType) {
+    const key = identity(providerType, providerUid);
+    const candidates =
+      providerType === "iac"
+        ? await getAllProviders({
+            filters: { "filter[provider]": providerType },
+          })
+        : await getProviders({
+            filters: {
+              "filter[provider]": providerType,
+              "filter[uid]": providerUid,
+            },
+          });
+    if (
+      Array.isArray(candidates?.data) &&
+      candidates.data.some(
+        ({ attributes }) =>
+          identity(attributes.provider, attributes.uid) === key,
+      )
+    ) {
+      return {
+        errors: [
+          {
+            detail:
+              "This connection already exists. Open it in Connections to update access.",
+            source: { pointer: "/data/attributes/uid" },
+          },
+        ],
+      };
+    }
+  }
 
   const url = new URL(`${apiBaseUrl}/providers`);
 

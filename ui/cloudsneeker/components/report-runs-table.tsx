@@ -9,7 +9,6 @@ import { deleteReportRun } from "@/cloudsneeker/actions/reports";
 import { reportTitle } from "@/cloudsneeker/lib/report-catalog";
 import {
   formatBytes,
-  formatReportDate,
   isReportRunActive,
   REPORT_RUN_STATE,
   reportRunState,
@@ -31,6 +30,7 @@ import { cn } from "@/lib/utils";
 
 import { EmptyState } from "./empty-state";
 import { FormAlert } from "./form-layout";
+import { LocalDate } from "./local-date";
 import { ReportDownloadLinks } from "./report-download-links";
 import { ReportShareDialog } from "./report-share-dialog";
 
@@ -146,7 +146,7 @@ export const ReportRunsTable = ({
                       </span>
                       {/* The Created column is hidden on phones. */}
                       <span className="text-text-neutral-tertiary text-xs sm:hidden">
-                        {formatReportDate(attributes.inserted_at)}
+                        <LocalDate value={attributes.inserted_at} />
                       </span>
                     </div>
                   </td>
@@ -171,7 +171,7 @@ export const ReportRunsTable = ({
                     ) : null}
                   </td>
                   <td className="text-text-neutral-secondary hidden px-3 py-2 text-xs whitespace-nowrap sm:table-cell">
-                    {formatReportDate(attributes.inserted_at)}
+                    <LocalDate value={attributes.inserted_at} />
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap gap-1">

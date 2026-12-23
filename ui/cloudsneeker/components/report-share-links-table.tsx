@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { revokeReportShareLink } from "@/cloudsneeker/actions/reports";
-import { formatReportDate } from "@/cloudsneeker/lib/report-view";
 import {
   TABLE_BODY_CLASS,
   TABLE_CLASS,
@@ -24,6 +23,7 @@ import { Badge, Button } from "@/components/shadcn";
 
 import { EmptyState } from "./empty-state";
 import { FormAlert } from "./form-layout";
+import { LocalDate } from "./local-date";
 
 const STATE_BADGE: Record<
   ShareLinkState,
@@ -128,16 +128,19 @@ export const ReportShareLinksTable = ({
                     <Badge variant={state.variant}>{state.label}</Badge>
                   </td>
                   <td className="text-text-neutral-secondary px-3 py-2 text-xs whitespace-nowrap">
-                    {formatReportDate(attributes.inserted_at)}
+                    <LocalDate value={attributes.inserted_at} />
                   </td>
                   <td className="text-text-neutral-secondary px-3 py-2 text-xs whitespace-nowrap">
-                    {formatReportDate(attributes.expires_at)}
+                    <LocalDate value={attributes.expires_at} />
                   </td>
                   <td className="text-text-neutral-secondary px-3 py-2 text-xs">
                     {attributes.access_count}
-                    {attributes.last_accessed_at
-                      ? ` · last ${formatReportDate(attributes.last_accessed_at)}`
-                      : ""}
+                    {attributes.last_accessed_at ? (
+                      <>
+                        {" · last "}
+                        <LocalDate value={attributes.last_accessed_at} />
+                      </>
+                    ) : null}
                   </td>
                   <td className="px-3 py-2 text-right">
                     {attributes.state === SHARE_LINK_STATE.ACTIVE ? (

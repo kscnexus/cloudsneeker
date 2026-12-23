@@ -176,6 +176,12 @@ When performing these actions, ALWAYS invoke the corresponding skill FIRST:
 
 ---
 
+## Deployment branches
+
+- For a dev deployment, merge the requested changes into `dev`, push `dev` to GitHub and deploy the resulting remote `dev` commit to `kscnexus-dev`.
+- For production, promote the tested `dev` changes through `main` and deploy only the resulting remote `main` commit.
+- Never deploy unmerged feature branches, local working copies or direct file overlays to either environment. Verify the deployed revision against the intended branch and report the commit. If the merge or deployment is blocked, report the blocker.
+
 ## Project Overview
 
 Cloudsneeker is this repository's product name. The codebase is a derivative of Prowler and still uses `prowler` for packages, imports, and most internal identifiers. The internal map of the system lives in [`knowledge-base/README.md`](knowledge-base/README.md).

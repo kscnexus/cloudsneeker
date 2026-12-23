@@ -18,6 +18,9 @@ vi.mock("@/cloudsneeker/brand", async (importOriginal) => {
       ...actual.BRAND,
       showUpsell: true,
       showDocumentationLinks: true,
+      // Upstream suites assert the S3 quick-create flow.
+      cloudformationTemplateUrl:
+        "https://example-bucket.s3.us-east-1.amazonaws.com/templates/cloudsneeker-scan-role.yml",
     },
   };
 });

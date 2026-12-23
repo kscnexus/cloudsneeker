@@ -4,6 +4,7 @@ import {
   getLighthouseProvidersConfig,
   isLighthouseConfigured,
 } from "@/actions/lighthouse-v1/lighthouse";
+import { getProviders } from "@/actions/providers/providers"; // cloudsneeker-hook
 import { getLighthouseV2Messages } from "@/app/(prowler)/lighthouse/_actions";
 import { LighthouseV2ChatPage } from "@/app/(prowler)/lighthouse/_components/chat";
 import {
@@ -85,6 +86,14 @@ export default async function AIChatbot({
 
   // Fetch provider configuration with default models
   const providersConfig = await getLighthouseProvidersConfig();
+  // cloudsneeker-hook: suggestions only for the cloud providers the tenant connected
+  const connectedProviders = Array.from(
+    new Set(
+      ((await getProviders({ pageSize: 100 }))?.data ?? []).map(
+        (cloudProvider) => cloudProvider.attributes.provider,
+      ),
+    ),
+  );
 
   // Handle errors or missing configuration
   if (providersConfig.errors || !providersConfig.providers) {
@@ -100,6 +109,7 @@ export default async function AIChatbot({
           defaultProviderId={providersConfig.defaultProviderId}
           defaultModelId={providersConfig.defaultModelId}
           initialPrompt={initialPrompt}
+          connectedProviders={connectedProviders} // cloudsneeker-hook
         />
       </div>
     </ContentLayout>

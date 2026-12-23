@@ -48,6 +48,25 @@ describe("ReportView", () => {
     );
     expect(screen.getByTestId("trend-chart")).toHaveTextContent("2 points");
     expect(screen.getByText(/High and above/)).toBeInTheDocument();
+    expect(
+      screen.getByText("42 failing · 310 passing · 3 muted"),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves out the pass/fail caption when a report has no totals", () => {
+    render(
+      <ReportView
+        report={{
+          ...EXECUTIVE_REPORT_FIXTURE,
+          status_totals: { pass: 0, fail: 0, muted: 0, manual: 0 },
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("severity-chart")).toHaveTextContent(
+      "Critical: 5",
+    );
+    expect(screen.queryByText(/failing ·/)).not.toBeInTheDocument();
   });
 
   it("shows risks with business impact, posture and next actions", () => {
