@@ -592,7 +592,7 @@ def app_security_location(raw: dict[str, Any], file: str = "") -> str:
 
 
 def metadata_value(metadata: dict[str, Any], key: str) -> Any:
-    """``key`` from check metadata, PascalCase (imports) or lower-case (Prowler scans)."""
+    """``key`` from check metadata, PascalCase (imports) or lower-case (cloud scans)."""
     value = metadata.get(key)
     return metadata.get(key.lower()) if value is None else value
 
