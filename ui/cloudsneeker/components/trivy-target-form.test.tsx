@@ -1,6 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import NewTrivyTargetPage from "@/app/(cloudsneeker)/application-security/new/page";
 
 import { TrivyTargetForm } from "./trivy-target-form";
 
@@ -12,6 +15,24 @@ const { createMock, pushMock, branchesMock } = vi.hoisted(() => ({
 
 vi.mock("@/cloudsneeker/actions/appsec", () => ({
   listRepositoryBranches: branchesMock,
+  listAppSecApplications: async () => ({ data: [] }),
+}));
+
+vi.mock("@/actions/providers/providers", () => ({
+  getProviders: async () => ({
+    data: providers.map(({ id, providerType }) => ({
+      id,
+      attributes: { provider: providerType },
+    })),
+  }),
+}));
+
+vi.mock("@/cloudsneeker/lib/appsec-server", () => ({
+  loadProfileOptions: async () => [],
+}));
+
+vi.mock("@/components/shadcn/content-layout", () => ({
+  ContentLayout: ({ children }: { children: ReactNode }) => children,
 }));
 
 vi.mock("@/cloudsneeker/actions/trivy", () => ({
@@ -65,6 +86,9 @@ const providers = [
 
 const scanTypes = () => screen.getByRole("combobox", { name: "Scan types" });
 
+const newTarget = (mode?: string | string[]) =>
+  NewTrivyTargetPage({ searchParams: Promise.resolve({ mode }) });
+
 // The form tests type whole values; on a loaded machine (commit hooks run
 // many test files at once) they pass 5 s, and a timed-out test then leaks
 // its create call into the next one.
@@ -102,6 +126,66 @@ describe("TrivyTargetForm", { timeout: 20_000 }, () => {
       screen.getByText(/Requires a Code repository source/),
     ).toBeInTheDocument();
   });
+
+  it("opens inventory imports with only compatible fields and scanners", async () => {
+    render(await newTarget("sbom"));
+
+    expect(screen.getByLabelText("Mode")).toHaveValue("sbom");
+    expect(screen.getByLabelText("SBOM content")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Repository URL")).not.toBeInTheDocument();
+    expect(
+      within(scanTypes()).getByText("Vulnerabilities"),
+    ).toBeInTheDocument();
+    expect(within(scanTypes()).queryByText("Secrets")).not.toBeInTheDocument();
+    expect(branchesMock).not.toHaveBeenCalled();
+  });
+
+  it("honors the entry mode after reload and same-page navigation", async () => {
+    const initial = render(await newTarget("sbom"));
+    initial.unmount();
+    const { rerender } = render(await newTarget("sbom"));
+    expect(screen.getByLabelText("SBOM content")).toBeInTheDocument();
+
+    rerender(await newTarget("unsupported"));
+    expect(screen.getByLabelText("Mode")).toHaveValue("repo");
+    expect(screen.getByLabelText("Repository URL")).toBeInTheDocument();
+    rerender(await newTarget("sbom"));
+    expect(screen.getByLabelText("Mode")).toHaveValue("sbom");
+    rerender(await newTarget());
+    expect(screen.getByLabelText("Mode")).toHaveValue("repo");
+  });
+
+  it.each([
+    { bomFormat: "CycloneDX", specVersion: "1.5", version: 1 },
+    { spdxVersion: "SPDX-2.3", SPDXID: "SPDXRef-DOCUMENT" },
+  ])(
+    "submits the selected inventory with its scanner defaults: %j",
+    async (document) => {
+      const user = userEvent.setup();
+      createMock.mockResolvedValue({ data: { id: "inventory-1" } });
+      render(await newTarget("sbom"));
+      const content = JSON.stringify(document);
+      await user.type(screen.getByLabelText("Name"), "Inventory");
+      await user.upload(
+        screen.getByLabelText(/Upload a file/),
+        new File([content], "inventory.json", { type: "application/json" }),
+      );
+      await screen.findByText("Loaded inventory.json.");
+      expect(screen.getByLabelText("SBOM content")).toHaveValue(content);
+      screen.getByRole("button", { name: "Create target" }).focus();
+      await user.keyboard("{Enter}");
+      expect(createMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mode: "sbom",
+          providerId: providers[1].id,
+          config: { scanners: ["vuln"], sbom: content },
+        }),
+      );
+      expect(pushMock).toHaveBeenCalledWith(
+        "/application-security/inventory-1",
+      );
+    },
+  );
 
   it("picks a provider the selected mode can use", async () => {
     const user = userEvent.setup();

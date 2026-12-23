@@ -93,6 +93,7 @@ interface TrivyTargetFormProps {
   preservedConfig?: Record<string, unknown>;
   initialValues?: TrivyTargetFormInput;
   targetId?: string;
+  defaultMode?: TrivyMode;
   /** Source to preselect on a new target when it fits the default mode. */
   defaultProviderId?: string;
 }
@@ -114,12 +115,13 @@ export const TrivyTargetForm = ({
   providers,
   initialValues,
   targetId,
+  defaultMode = TRIVY_MODE.REPO,
   defaultProviderId,
   profiles = [],
   applications = [],
   preservedConfig,
 }: TrivyTargetFormProps) => {
-  const repositoryProviders = providersForMode(providers, TRIVY_MODE.REPO);
+  const defaultProviders = providersForMode(providers, defaultMode);
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -129,14 +131,13 @@ export const TrivyTargetForm = ({
     defaultValues: initialValues ?? {
       name: "",
       description: "",
-      mode: TRIVY_MODE.REPO,
+      mode: defaultMode,
       providerId:
-        repositoryProviders.find(
-          (provider) => provider.id === defaultProviderId,
-        )?.id ??
-        repositoryProviders[0]?.id ??
+        defaultProviders.find((provider) => provider.id === defaultProviderId)
+          ?.id ??
+        defaultProviders[0]?.id ??
         "",
-      scanners: defaultScannersForMode(TRIVY_MODE.REPO),
+      scanners: defaultScannersForMode(defaultMode),
       images: "",
       repositoryUrl: "",
       branches: [],
