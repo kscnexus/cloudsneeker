@@ -169,6 +169,8 @@ class AreaFindingQuery:
     fix: str = ""
     # Only CVEs in the CISA Known Exploited Vulnerabilities catalog.
     exploited: bool = False
+    first_seen_after: datetime | None = None
+    first_seen_through: datetime | None = None
     sort: str = "severity"
     descending: bool = False
     page: int = 1
@@ -190,6 +192,18 @@ class AreaFindingPage:
     # Governance: accounts, regions and resource types present before the
     # filters, for the filter controls.
     facets: dict[str, Any] | None = None
+
+
+def _visit_bound(params: dict[str, Any], key: str) -> datetime | None:
+    if key not in params:
+        return None
+    try:
+        value = datetime.fromisoformat(str(params[key]))
+    except ValueError as error:
+        raise AreaFindingsError(f"{key} requires an ISO timestamp.") from error
+    if timezone.is_naive(value):
+        raise AreaFindingsError(f"{key} requires a time zone.")
+    return value
 
 
 def _csv(value: str | None) -> list[str]:
@@ -257,6 +271,12 @@ def parse_query(params: dict[str, Any]) -> AreaFindingQuery:
         raise AreaFindingsError(
             f"filter[fix] must be one of {', '.join(FIX_FILTER_VALUES)}."
         )
+    after = _visit_bound(params, "filter[first_seen_at__gt]")
+    through = _visit_bound(params, "filter[first_seen_at__lte]")
+    if (after or through) and area == AREA.GOVERNANCE:
+        raise AreaFindingsError("First seen filters apply to Cloud and Code only.")
+    if after and through and after > through:
+        raise AreaFindingsError("The start must be at or before the end.")
     sort = str(params.get("sort") or "severity").strip()
     descending = sort.startswith("-")
     sort = sort.lstrip("-")
@@ -283,6 +303,8 @@ def parse_query(params: dict[str, Any]) -> AreaFindingQuery:
         fix=fix,
         exploited=str(params.get("filter[known_exploited]") or "").lower()
         in ("true", "1"),
+        first_seen_after=after,
+        first_seen_through=through,
         sort=sort,
         descending=descending,
         page=_positive_int(params.get("page[number]"), 1),
@@ -453,6 +475,10 @@ def _finding_queryset(
         queryset = queryset.filter(muted=False)
     if query.severities:
         queryset = queryset.filter(severity__in=query.severities)
+    if query.first_seen_after:
+        queryset = queryset.filter(first_seen_at__gt=query.first_seen_after)
+    if query.first_seen_through:
+        queryset = queryset.filter(first_seen_at__lte=query.first_seen_through)
     if query.uid:
         queryset = queryset.filter(uid=query.uid)
     if query.search:
