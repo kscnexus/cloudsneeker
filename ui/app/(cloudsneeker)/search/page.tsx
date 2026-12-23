@@ -26,7 +26,12 @@ export default async function SearchPage({ searchParams }: PageProps) {
     <ContentLayout title="Search" icon={<Search />}>
       <PageHeader description="One search across Cloud Security, Application Security and Cloud Governance." />
       <div className="mb-6 max-w-2xl">
-        <GlobalSearchBox defaultValue={query} autoFocus={!query} live={false} />
+        <GlobalSearchBox
+          key={query}
+          defaultValue={query}
+          autoFocus={!query}
+          live={false}
+        />
       </div>
       {query ? (
         <GlobalSearchResults
