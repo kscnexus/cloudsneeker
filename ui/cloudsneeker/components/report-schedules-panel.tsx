@@ -18,7 +18,6 @@ import {
 } from "@/cloudsneeker/lib/report-form-schema";
 import { describeReportCron } from "@/cloudsneeker/lib/report-schedule";
 import type { ReportSource } from "@/cloudsneeker/lib/report-sources";
-import { formatReportDate } from "@/cloudsneeker/lib/report-view";
 import type { ReportScheduleResource } from "@/cloudsneeker/types/reports";
 import { Button, Switch } from "@/components/shadcn";
 import {
@@ -31,6 +30,7 @@ import {
 
 import { EmptyState } from "./empty-state";
 import { FormAlert } from "./form-layout";
+import { LocalDate } from "./local-date";
 import type { ReportOption } from "./report-params-fields";
 import { ReportScheduleForm } from "./report-schedule-form";
 
@@ -143,8 +143,8 @@ export const ReportSchedulesPanel = ({
                     · {attributes.recipients.length} recipient(s)
                   </span>
                   <span className="text-text-neutral-tertiary text-xs">
-                    Next {formatReportDate(attributes.next_run_at)} · Last{" "}
-                    {formatReportDate(attributes.last_run_at)}
+                    Next <LocalDate value={attributes.next_run_at} /> · Last{" "}
+                    <LocalDate value={attributes.last_run_at} />
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
