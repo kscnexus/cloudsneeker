@@ -27,7 +27,13 @@ from cloudsneeker_api.reports.data.common import (
     whole_percent,
 )
 from cloudsneeker_api.reports.data.compliance import compliance_scan_ids
-from cloudsneeker_api.reports.schema import ReportData, ReportFilters, ReportTable
+from cloudsneeker_api.reports.schema import (
+    ReportData,
+    ReportFilters,
+    ReportTable,
+    framework_rates,
+    framework_table,
+)
 from cloudsneeker_api.services.finding_triage import triage_counts
 from django.db.models import F, Q
 from django.utils import timezone
@@ -171,7 +177,7 @@ def next_actions(
         actions.append(
             (
                 f"Close compliance gaps in {weakest['compliance_id']} "
-                f"({weakest['pass_pct']:.0f}% passing).",
+                f"({weakest.get('assessed_pct', weakest['pass_pct']):g}% of assessed requirements passing).",
                 "Audit findings and customer questionnaires rely on this framework.",
             )
         )
@@ -256,7 +262,10 @@ def assemble(tenant_id: str, filters: ReportFilters) -> ReportData:
         if all_ids
         else 0
     )
-    posture = compliance_posture(tenant_id, compliance_scan_ids(tenant_id, filters))
+    posture = [
+        framework_rates(row)
+        for row in compliance_posture(tenant_id, compliance_scan_ids(tenant_id, filters))
+    ]
     compliance_pct = compliance_score(posture)
     governance_data = governance.assemble(tenant_id, filters)
 
@@ -380,19 +389,7 @@ def assemble(tenant_id: str, filters: ReportFilters) -> ReportData:
             total=len(domain_rows),
         ),
         risk_table(risks),
-        ReportTable(
-            key="compliance",
-            title="Compliance posture",
-            columns=[
-                ("compliance_id", "Framework"),
-                ("pass_pct", "Passing %"),
-                ("passed", "Passed"),
-                ("failed", "Failed"),
-                ("manual", "Manual"),
-            ],
-            rows=posture,
-            total=len(posture),
-        ),
+        framework_table(posture),
     ]
     if accepted:
         data.tables.append(

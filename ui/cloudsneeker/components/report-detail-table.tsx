@@ -7,6 +7,7 @@ import {
   pageCount,
   pageRows,
   REPORT_DETAIL_PAGE_SIZE,
+  reportPercent,
 } from "@/cloudsneeker/lib/report-view";
 import {
   TABLE_BODY_CLASS,
@@ -60,7 +61,9 @@ export const ReportDetailTable = ({
                     scope="col"
                     className={TABLE_HEADER_CELL_CLASS}
                   >
-                    {column.header}
+                    {table.key === "compliance" && column.field === "pass_pct"
+                      ? "Assessed %"
+                      : column.header}
                   </th>
                 ))}
               </tr>
@@ -78,6 +81,18 @@ export const ReportDetailTable = ({
                         <ReportSeverityBadge
                           severity={String(row[column.field])}
                         />
+                      ) : table.key === "compliance" &&
+                        column.field === "pass_pct" &&
+                        typeof row.passed === "number" &&
+                        typeof row.failed === "number" ? (
+                        (reportPercent(row.passed, row.passed + row.failed) ??
+                        "Not assessed")
+                      ) : table.key === "compliance" &&
+                        column.field === "assessed_pct" ? (
+                        (row[column.field] ?? "Not assessed")
+                      ) : table.key === "compliance" &&
+                        column.field === "overall_pct" ? (
+                        (row[column.field] ?? "No requirements")
                       ) : (
                         formatCell(row[column.field])
                       )}

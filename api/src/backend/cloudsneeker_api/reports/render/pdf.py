@@ -54,6 +54,7 @@ from cloudsneeker_api.reports.schema import (
     ReportData,
     ReportFilters,
     ReportTable,
+    framework_table,
 )
 from reportlab.lib.units import mm
 from reportlab.platypus import CondPageBreak, Paragraph
@@ -130,14 +131,17 @@ def _generated(data: ReportData) -> str:
     return data.generated_at.strftime("%d %b %Y %H:%M UTC")
 
 
-def _kpi_value(value: Any) -> Any:
-    # Focused reports use None for "no value"; print a dash, as before.
+def _kpi_value(key: str, value: Any) -> Any:
+    if key == "pass_pct":
+        # Bypass the default one-decimal formatting. None means not assessed.
+        return f"{value:g}" if isinstance(value, (int, float)) else value
     return "-" if value is None else value
 
 
 def _score_text(data: ReportData) -> str:
     if data.score is not None:
-        return f"{data.score:.0f}/100  ·  Grade {data.grade}"
+        score = f"{data.score:g}" if data.report_type == "compliance" else f"{data.score:.0f}"
+        return f"{score}/100  ·  Grade {data.grade}"
     if data.grade and data.grade != "N/A":
         return f"Grade {data.grade}"
     return NOT_SCORED
@@ -163,7 +167,17 @@ def _priority_cell(value: Any, row: dict[str, Any]) -> str:
     return text(value)
 
 
+def _assessed_rate(value: float | None, row: dict[str, Any]) -> str:
+    return f"{value:g}%" if value is not None else "Not assessed"
+
+
+def _overall_rate(value: float | None, row: dict[str, Any]) -> str:
+    return f"{value:g}%" if value is not None else "No requirements"
+
+
 CELL_MARKUP = {
+    "overall_pct": _overall_rate,
+    "assessed_pct": _assessed_rate,
     "severity": _severity_cell,
     "grade": _grade_cell,
     "priority": _priority_cell,
@@ -222,7 +236,7 @@ def _table(
 def cover(b: Builder, data: ReportData) -> list:
     filters = data.filters
     facts = [
-        ("Security score", _score_text(data)),
+        ("Assessed score" if data.report_type == "compliance" else "Security score", _score_text(data)),
         ("Period", _window(filters)),
         (
             "Sources",
@@ -262,7 +276,8 @@ def summary_section(b: Builder, data: ReportData) -> list:
     headline = Paragraph(escape(data.headline or "-"), b.s["body_ink"])
     if data.score is not None:
         grade = data.grade if data.grade in GRADE_COLORS else "N/A"
-        items += [ring_head(score_ring(data.score, grade), headline), Gap(1, 5 * mm)]
+        ring = score_ring(data.score, grade, assessed=data.report_type == "compliance")
+        items += [ring_head(ring, headline), Gap(1, 5 * mm)]
     elif not data.is_empty:
         items += [b.callout(escape(data.headline or "-")), Gap(1, 4 * mm)]
     if data.is_empty:
@@ -281,8 +296,11 @@ def summary_section(b: Builder, data: ReportData) -> list:
         items.append(
             b.kpis(
                 [
-                    (key.replace("_", " ").capitalize(), _kpi_value(value))
-                    for key, value in data.kpis.items()
+                    (
+                        "Assessed %" if key == "pass_pct" else key.replace("_", " ").capitalize(),
+                        _kpi_value(key, value),
+                    )
+                    for key, value in data.summary_kpis.items()
                 ]
             )
         )
@@ -431,48 +449,36 @@ def compliance_section(b: Builder, data: ReportData) -> list:
     if not data.compliance:
         return []
     items: list = [CondPageBreak(70 * mm), *b.h1("Compliance posture", "Compliance")]
-    scored = [item for item in data.compliance if item.get("pass_pct") is not None]
+    table = framework_table(data.compliance)
+    scored = [item for item in table.rows if item["overall_pct"] is not None]
     if scored:
-        items.append(b.h2("Requirements passing (%)", bookmark=False))
+        items.append(b.h2("Overall requirements passing (%)", bookmark=False))
         items.append(
             hbar_chart(
                 [
                     (
                         str(item.get("compliance_id")),
-                        round(float(item["pass_pct"])),
+                        item["overall_pct"],
                         TEAL
-                        if item["pass_pct"] >= 80
+                        if item["overall_pct"] >= 80
                         else BRAND
-                        if item["pass_pct"] >= 60
+                        if item["overall_pct"] >= 60
                         else SEVERITY_COLORS["medium"],
                     )
                     for item in scored[:15]
                 ],
                 PORTRAIT_WIDTH,
+                percentage=True,
             )
         )
         items.append(Gap(1, 3 * mm))
-    table = ReportTable(
-        key="compliance_posture",
-        title="Frameworks",
-        columns=[
-            ("compliance_id", "Framework"),
-            ("pass_pct", "Passing %"),
-            ("passed", "Passed"),
-            ("failed", "Failed"),
-            ("manual", "Manual"),
-        ],
-        rows=[
-            {
-                **item,
-                "pass_pct": item.get("pass_pct")
-                if item.get("pass_pct") is not None
-                else "Not assessed",
-            }
-            for item in data.compliance
-        ],
-        total=len(data.compliance),
+    items.append(
+        b.para(
+            "Overall includes manual requirements. Assessed counts only passes and failures.",
+            "small",
+        )
     )
+    table.title = "Frameworks"
     items += _table(b, table, width=PORTRAIT_WIDTH, bookmark=False)
     return items
 
@@ -540,11 +546,16 @@ def methodology_section(b: Builder, data: ReportData) -> list:
         items.append(Gap(1, 2 * mm))
     items += [
         b.para(
-            f"The security score weights findings by severity ({weights}). With "
-            "pass/fail results it is the weighted share of passing checks; for "
-            "vulnerability and secret scans, which report failures only, it "
-            "decreases as weighted open findings grow. Grades: "
-            f"{bands}, F below."
+            (
+                "The compliance grade uses assessed requirements only. "
+                "Overall pass rates include manual requirements in the denominator. "
+                if data.report_type == "compliance"
+                else f"The security score weights findings by severity ({weights}). With "
+                "pass/fail results it is the weighted share of passing checks; for "
+                "vulnerability and secret scans, which report failures only, it "
+                "decreases as weighted open findings grow. "
+            )
+            + f"Grades: {bands}, F below."
         ),
         b.para(
             f"Generated by {escape(brand.name)} on {_generated(data)}.",

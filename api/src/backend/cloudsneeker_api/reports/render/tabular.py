@@ -9,7 +9,12 @@ import re
 from typing import Any
 
 from cloudsneeker_api.brand import brand
-from cloudsneeker_api.reports.schema import SEVERITY_ORDER, ReportData, ReportTable
+from cloudsneeker_api.reports.schema import (
+    SEVERITY_ORDER,
+    ReportData,
+    ReportTable,
+    framework_table,
+)
 
 # Excel limits: 31-character sheet names without []:*?/\ and 1,048,576 rows.
 _SHEET_NAME_INVALID = re.compile(r"[\[\]:*?/\\]")
@@ -94,9 +99,18 @@ def render_xlsx(data: ReportData) -> bytes:
         ("Generated", data.generated_at.strftime("%Y-%m-%d %H:%M UTC")),
         ("Headline", data.headline),
         ("Grade", data.grade),
-        ("Score", data.score if data.score is not None else "N/A"),
+        (
+            "Assessed score" if data.report_type == "compliance" else "Score",
+            data.score if data.score is not None else "N/A",
+        ),
     ]
-    overview += [(key.replace("_", " ").capitalize(), value) for key, value in data.kpis.items()]
+    overview += [
+        (
+            "Assessed %" if key == "pass_pct" else key.replace("_", " ").capitalize(),
+            "Not assessed" if key == "pass_pct" and value is None else value,
+        )
+        for key, value in data.summary_kpis.items()
+    ]
     overview += [
         (f"Open {severity}", data.severity_totals.get(severity, 0))
         for severity in SEVERITY_ORDER
@@ -120,6 +134,8 @@ def render_xlsx(data: ReportData) -> bytes:
             row += 1
 
     extra_tables = list(data.tables)
+    if data.compliance and not any(table.key == "compliance" for table in data.tables):
+        extra_tables.append(framework_table(data.compliance))
     if data.sources:
         fields = list(data.sources[0].keys())
         extra_tables.append(
@@ -161,6 +177,11 @@ def render_xlsx(data: ReportData) -> bytes:
         for row_index, item in enumerate(rows, start=1):
             for col, (field, _) in enumerate(table.columns):
                 value = item.get(field)
+                if table.key == "compliance" and value is None:
+                    if field == "assessed_pct":
+                        value = "Not assessed"
+                    elif field == "overall_pct":
+                        value = "No requirements"
                 fmt = None
                 if col == severity_col:
                     fmt = severity_fmts.get(str(value))

@@ -788,7 +788,9 @@ class Builder:
 # ---------------------------------------------------------------------------
 
 
-def score_ring(score: float | None, grade: str, size: float = 34 * mm) -> Drawing:
+def score_ring(
+    score: float | None, grade: str, size: float = 34 * mm, *, assessed: bool = False
+) -> Drawing:
     """Score donut with the grade inside."""
     register_fonts()
     drawing = Drawing(size, size)
@@ -818,14 +820,14 @@ def score_ring(score: float | None, grade: str, size: float = 34 * mm) -> Drawin
     drawing.add(
         Circle(center, center, radius - thickness, fillColor=WHITE, strokeColor=None)
     )
-    label = f"{score:.0f}" if score is not None else "–"
+    label = "–" if score is None else format(score, "g" if assessed else ".0f")
     drawing.add(
         String(
             center,
             center + 1,
             label,
             fontName=FONT_BOLD,
-            fontSize=size * 0.27,
+            fontSize=size * (0.22 if len(label) > 3 else 0.27),
             fillColor=INK,
             textAnchor="middle",
         )
@@ -845,7 +847,11 @@ def score_ring(score: float | None, grade: str, size: float = 34 * mm) -> Drawin
 
 
 def hbar_chart(
-    items: list[tuple[str, int, colors.Color]], width: float, bar: float = 5.2 * mm
+    items: list[tuple[str, float, colors.Color]],
+    width: float,
+    bar: float = 5.2 * mm,
+    *,
+    percentage: bool = False,
 ) -> Drawing:
     """Labelled horizontal bars."""
     register_fonts()
@@ -854,7 +860,7 @@ def hbar_chart(
     track = width - label_width - value_width
     height = max(bar, len(items) * (bar + 2.2 * mm))
     drawing = Drawing(width, height)
-    peak = max([value for _, value, _ in items] + [1])
+    peak = 100 if percentage else max([value for _, value, _ in items] + [1])
     for index, (label, value, color) in enumerate(items):
         y = height - (index + 1) * (bar + 2.2 * mm) + 2.2 * mm
         shown = label if len(label) <= 34 else label[:33] + "…"
@@ -879,7 +885,7 @@ def hbar_chart(
             String(
                 width,
                 y + bar * 0.3,
-                f"{value:,}",
+                f"{value:g}" if percentage else f"{value:,}",
                 fontName=FONT_BOLD,
                 fontSize=7.6,
                 fillColor=INK,

@@ -35,6 +35,26 @@ STATUS_SCOPE_LABELS: dict[str, str] = {
 }
 
 
+def framework_rates(row: dict[str, Any]) -> dict[str, Any]:
+    """Derive both bases from one snapshot, retaining historical pass_pct."""
+    passed = row["passed"]
+    assessed = passed + row["failed"]
+
+    def percent(count: int) -> float | None:
+        # Round positive ratios half up to hundredths, as in the web report.
+        if not count:
+            return None
+        hundredths, remainder = divmod(10_000 * passed, count)
+        return (hundredths + int(2 * remainder >= count)) / 100
+
+    return {
+        **row,
+        "assessed_count": assessed,
+        "overall_pct": percent(row["total"]),
+        "assessed_pct": percent(assessed),
+    }
+
+
 def empty_severity_counts() -> dict[str, int]:
     """Return a zeroed counter keyed by every severity, most severe first."""
     return {severity: 0 for severity in SEVERITY_ORDER}
@@ -131,6 +151,26 @@ class ReportTable:
         }
 
 
+def framework_table(posture: list[dict[str, Any]]) -> ReportTable:
+    """Use the same explicit denominators in the executive appendix and XLSX."""
+    return ReportTable(
+        key="compliance",
+        title="Compliance posture",
+        columns=[
+            ("compliance_id", "Framework"),
+            ("passed", "Passed"),
+            ("failed", "Failed"),
+            ("manual", "Manual"),
+            ("total", "Requirements"),
+            ("overall_pct", "Overall %"),
+            ("assessed_count", "Assessed count"),
+            ("assessed_pct", "Assessed %"),
+        ],
+        rows=[framework_rates(row) for row in posture],
+        total=len(posture),
+    )
+
+
 @dataclass
 class ReportData:
     """Everything a renderer needs for one report.
@@ -178,6 +218,18 @@ class ReportData:
     extra: dict[str, Any] = field(default_factory=dict)
 
     @property
+    def summary_kpis(self) -> dict[str, Any]:
+        """Keep the assessed rate aligned with the table, including older snapshots."""
+        if (
+            self.report_type == "compliance"
+            and "pass_pct" in self.kpis
+            and len(self.compliance) == 1
+        ):
+            rate = framework_rates(self.compliance[0])["assessed_pct"]
+            return {**self.kpis, "pass_pct": rate}
+        return self.kpis
+
+    @property
     def is_empty(self) -> bool:
         """True when the report found no data to show."""
         return self.empty_state is not None
@@ -194,6 +246,9 @@ class ReportData:
         payload = asdict(self)
         payload["generated_at"] = self.generated_at.isoformat()
         payload["filters"] = self.filters.to_dict()
+        if self.compliance:
+            payload["compliance"] = [framework_rates(row) for row in self.compliance]
+            payload["extra"]["compliance_rates_version"] = 2
         payload["tables"] = [
             table.to_dict(row_limit=table_row_limit) for table in self.tables
         ]
