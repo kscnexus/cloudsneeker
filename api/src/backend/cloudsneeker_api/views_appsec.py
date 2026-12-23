@@ -317,7 +317,9 @@ class AppSecApplicationViewSet(AppSecViewSet):
         search = str(request.query_params.get("filter[search]") or "").strip()
         if search:
             queryset = queryset.filter(
-                Q(name__icontains=search) | Q(owner__icontains=search)
+                Q(name__icontains=search)
+                | Q(description__icontains=search)
+                | Q(owner__icontains=search)
             )
         for field in ("criticality", "environment"):
             value = request.query_params.get(f"filter[{field}]")

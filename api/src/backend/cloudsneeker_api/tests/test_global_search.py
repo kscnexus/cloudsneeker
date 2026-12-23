@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import pytest
 from api.models import Finding, Resource, ResourceFindingMapping, Scan, StateChoices
-from cloudsneeker_api.models import AlertRule, CustodianPolicy, CustodianRun
+from cloudsneeker_api.models import (
+    AlertRule,
+    AppSecApplication,
+    CustodianPolicy,
+    CustodianRun,
+)
 from cloudsneeker_api.services.area_findings import (
     _remediation,
     metadata_value,
@@ -129,6 +134,29 @@ def _groups(response) -> dict[str, dict]:
 
 @pytest.mark.django_db
 class TestGlobalSearchApi:
+    def test_application_search_matches_global_description(
+        self, authenticated_client, aws_provider
+    ):
+        scope = {"tenant_id": aws_provider.tenant_id}
+        expected = {
+            str(AppSecApplication.objects.create(**scope, **fields).id)
+            for fields in (
+                {"name": "Ledger", "description": "Monthly RECONCILIATION"},
+                {"name": "Reconciliation service"},
+                {"name": "Payments", "owner": "Reconciliation team"},
+            )
+        }
+        AppSecApplication.objects.create(**scope, name="Unrelated")
+
+        query = {"filter[search]": "reconciliation"}
+        groups = _groups(authenticated_client.get(reverse("global-search-list"), query))
+        hits = groups["applications"]["hits"]
+        assert {hit["id"] for hit in hits} == expected
+
+        response = authenticated_client.get(reverse("appsec-applications-list"), query)
+        assert response.status_code == 200
+        assert {row["id"] for row in response.json()["data"]} == expected
+
     def test_groups_across_areas(self, authenticated_client, aws_provider):
         _cloud_finding(aws_provider, "cloud-1", "s3_bucket_public_access")
         _policy(aws_provider, "Public payroll bucket")

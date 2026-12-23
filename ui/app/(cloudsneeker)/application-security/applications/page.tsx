@@ -180,7 +180,7 @@ const SSRApplications = async ({
 
   return (
     <StandardTableCard
-      searchPlaceholder="Search name or owner (press Enter)"
+      searchPlaceholder="Search name, owner or description (press Enter)"
       total={total}
       footer={
         <PageNav
