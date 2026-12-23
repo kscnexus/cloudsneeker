@@ -15,7 +15,8 @@ def cloudsneeker_task_revoke_permissions(permissions) -> dict:
     Returns:
         Task name to required permissions. ``None`` marks a task that is not
         revocable: alert evaluation follows every scan, and revoking it would
-        drop notifications without a retry.
+        drop notifications without a retry. An AI agent run writes its ledger
+        step by step; revoking it mid-run would leave the run marked running.
     """
     manage_scans = [permissions.MANAGE_SCANS]
     return {
@@ -31,4 +32,5 @@ def cloudsneeker_task_revoke_permissions(permissions) -> dict:
         # Any user may generate a report over the providers they can see.
         "cloudsneeker-generate-report": [],
         "cloudsneeker-scheduled-report": manage_scans,
+        "cloudsneeker-ai-run-agent": None,
     }
