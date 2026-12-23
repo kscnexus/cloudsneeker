@@ -126,6 +126,25 @@ def _uids(response) -> list[str]:
 
 
 class TestParseQuery:
+    @pytest.mark.parametrize(
+        "area, after, through",
+        [
+            ("cloud", "bad", "2026-02-01T00:00:00Z"),
+            ("application_security", "2026-01-01T00:00:00", "2026-02-01T00:00:00Z"),
+            ("cloud", "2026-02-01T00:00:00Z", "2026-01-01T00:00:00Z"),
+            ("governance", "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z"),
+        ],
+    )
+    def test_invalid_visit_ranges(self, area, after, through):
+        with pytest.raises(AreaFindingsError):
+            parse_query(
+                {
+                    "filter[area]": area,
+                    "filter[first_seen_at__gt]": after,
+                    "filter[first_seen_at__lte]": through,
+                }
+            )
+
     def test_defaults_and_bounds(self):
         query = parse_query({"filter[area]": "governance", "page[size]": "1000"})
         assert query.area == "governance"
@@ -249,6 +268,53 @@ policies:
 
 @pytest.mark.django_db
 class TestAreaFindingsApi:
+    def test_previous_visit_window_is_applied_before_pagination(
+        self, authenticated_client, aws_provider
+    ):
+        since = timezone.now() - timedelta(hours=1)
+        through = since + timedelta(minutes=20)
+        cloud = _scan(aws_provider)
+        code = _app_security_scan(aws_provider)
+        for scan, uid, first_seen in [
+            (cloud, "equal", since),
+            (cloud, "older", since - timedelta(seconds=2)),
+            (cloud, "new", since + timedelta(microseconds=1)),
+            (cloud, "through", through),
+            (cloud, "later", through + timedelta(seconds=1)),
+            (code, "code-new", through),
+            (code, "code-old", since),
+        ]:
+            finding = _finding(scan, uid, severity="critical")
+            Finding.objects.filter(pk=finding.pk).update(first_seen_at=first_seen)
+        _finding(cloud, "high")
+        filters = {
+            "filter[severity__in]": "critical",
+            "filter[first_seen_at__gt]": since.isoformat(),
+            "filter[first_seen_at__lte]": through.isoformat(),
+            "sort": "-first_seen_at",
+            "page[size]": "1",
+        }
+        page = _list(authenticated_client, "cloud", **filters)
+        assert _uids(page) == ["through"]
+        assert page.json()["meta"]["pagination"]["count"] == 2
+        assert _uids(
+            _list(authenticated_client, "application_security", **filters)
+        ) == ["code-new"]
+        filters["page[number]"] = "2"
+        assert _uids(_list(authenticated_client, "cloud", **filters)) == ["new"]
+        # A refresh advances only the lower bound. The older records stay open.
+        filters["page[number]"] = "1"
+        filters["filter[first_seen_at__gt]"] = through.isoformat()
+        for area, first_visit_count in (("cloud", 4), ("application_security", 2)):
+            repeat = _list(authenticated_client, area, **filters)
+            assert _uids(repeat) == []
+            assert repeat.json()["meta"]["pagination"]["count"] == 0
+            initial = dict(filters)
+            del initial["filter[first_seen_at__gt]"]
+            first_visit = _list(authenticated_client, area, **initial)
+            assert first_visit.json()["meta"]["pagination"]["count"] == first_visit_count
+
+
     def test_areas_stay_separate(self, authenticated_client, aws_provider):
         cloud = _scan(aws_provider)
         _finding(cloud, "cloud-1")
