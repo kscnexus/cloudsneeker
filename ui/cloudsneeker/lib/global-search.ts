@@ -97,7 +97,9 @@ export const searchMoreHref = (kind: SearchGroupKind, text: string): string => {
         "filter[search]": text,
       });
     case SEARCH_GROUP.APPLICATIONS:
-      return "/application-security/applications";
+      return withQuery("/application-security/applications", {
+        "filter[search]": text,
+      });
     case SEARCH_GROUP.POLICIES:
       return withQuery("/governance", {
         tab: "policies",
