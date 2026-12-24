@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "requirements": {
+    "pyproject.toml": {
+      "python": ">=3.10,<3.14",
+      "lock": {
+        "black": "26.3.1",
+        "prek": "0.3.9",
+        "pytest": "9.0.3"
+      }
+    },
+    "api/pyproject.toml": {
+      "python": ">=3.11,<3.13",
+      "lock": {
+        "celery": "5.6.2",
+        "django": "5.2.20",
+        "prek": "0.3.9",
+        "pytest": "9.0.3",
+        "redis": "7.1.0",
+        "ruff": "0.15.11"
+      }
+    },
+    "mcp_server/pyproject.toml": {
+      "python": ">=3.12",
+      "lock": {
+        "fastmcp": "3.4.10",
+        "pytest": "9.0.3",
+        "ruff": "0.15.11"
+      }
+    },
+    "ui/package.json": {
+      "node": ">=22.13",
+      "packageManager": "pnpm@11.1.3",
+      "frontend": {
+        "next": "16.4.1",
+        "react": "19.2.7",
+        "@playwright/test": "1.56.1",
+        "eslint": "9.39.2",
+        "prettier": "3.6.2",
+        "typescript": "5.5.4",
+        "vitest": "4.1.10"
+      }
+    }
+  },
+  "python": "3.12",
+  "nodeMajor": 24,
+  "installer": "winget",
+  "packages": {
+    "git": [
+      "Git.Git",
+      "2.56.1"
+    ],
+    "gh": [
+      "GitHub.cli",
+      "2.103.3"
+    ],
+    "uv": [
+      "astral-sh.uv",
+      "0.12.24"
+    ],
+    "node": [
+      "OpenJS.NodeJS.LTS",
+      "24.12.0"
+    ],
+    "code": [
+      "Microsoft.VisualStudioCode",
+      "1.151.1"
+    ]
+  },
+  "manual": [
+    "Docker Desktop with Compose v2 or newer",
+    "Authenticated GitHub CLI",
+    "Codex and Claude managed sign-in",
+    "Optional Context7 integration"
+  ],
+  "compose": {
+    "postgres": "16",
+    "valkey": "8",
+    "neo4j": "5.26.27.0"
+  },
+  "dependencies": {
+    "ui": [
+      "node",
+      "corepack",
+      "pnpm",
+      "playwright chromium"
+    ],
+    "api": [
+      "uv",
+      "Python 3.12",
+      "postgres",
+      "valkey"
+    ],
+    "sdk": [
+      "uv",
+      "Python 3.12",
+      "prek"
+    ],
+    "mcp_server": [
+      "uv",
+      "Python 3.12",
+      "host login"
+    ]
+  }
+}

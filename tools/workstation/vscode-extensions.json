@@ -1,0 +1,21 @@
+{
+  "extensions": [
+    "anthropic.claude-code@2.1.357",
+    "aws-scripting-guy.cform@0.0.24",
+    "kddejong.vscode-cfn-lint@0.27.0",
+    "mechatroner.rainbow-csv@3.24.1",
+    "ms-azuretools.vscode-containers@2.5.3",
+    "ms-vscode-remote.remote-containers@0.491.0",
+    "ms-vscode-remote.remote-ssh-edit@0.87.0",
+    "ms-vscode-remote.remote-ssh@0.128.0",
+    "ms-vscode.makefile-tools@0.12.17",
+    "ms-vscode.remote-explorer@0.5.0",
+    "openai.chatgpt@26.1218.51550",
+    "openai.codex-audio@26.1218.51550",
+    "quang-nhan.query-json-lite@0.5.1",
+    "rangav.vscode-thunder-client@3.3.0",
+    "redhat.vscode-yaml@2.0.0",
+    "vscode-md-yaml-lint.md-yaml-lint@1.0.4"
+  ],
+  "policy": "Install missing versions only. Keep existing versions and settings."
+}
