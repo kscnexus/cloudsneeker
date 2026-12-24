@@ -55,6 +55,7 @@ from cloudsneeker_api.reports.schema import (
     ReportData,
     ReportFilters,
     ReportTable,
+    framework_rates,
 )
 
 SECURITY_ASSESSMENT = "security_assessment"
@@ -354,7 +355,7 @@ def _compliance_section(dataset: AssessmentDataset) -> dict[str, Any]:
         ),
     )
     return {
-        "assessed": rows,
+        "assessed": [framework_rates(row) for row in rows],
         "enabled_not_assessed": [framework_label(item.framework_id) for item in enabled],
         "available_count": len(available),
         "available": [framework_label(item.framework_id) for item in available][:60],

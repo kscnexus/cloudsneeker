@@ -4,6 +4,7 @@ interface ReportScoreRingProps {
   score: number | null;
   grade: string;
   size?: number;
+  assessed?: boolean;
 }
 
 const STROKE = 10;
@@ -12,10 +13,12 @@ export const ReportScoreRing = ({
   score,
   grade,
   size = 148,
+  assessed = false,
 }: ReportScoreRingProps) => {
   const radius = (size - STROKE) / 2;
   const circumference = 2 * Math.PI * radius;
   const value = score === null ? 0 : Math.max(0, Math.min(100, score));
+  const displayedScore = assessed ? value : Math.round(value);
   const offset = circumference * (1 - value / 100);
   const color = SCORE_TONE_COLOR[scoreTone(score)];
 
@@ -26,8 +29,10 @@ export const ReportScoreRing = ({
       role="img"
       aria-label={
         score === null
-          ? "No security score"
-          : `Security score ${Math.round(value)} of 100, grade ${grade}`
+          ? assessed
+            ? "Not assessed"
+            : "No security score"
+          : `${assessed ? "Assessed" : "Security"} score ${displayedScore} of 100, grade ${grade}`
       }
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
@@ -53,11 +58,11 @@ export const ReportScoreRing = ({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-text-neutral-primary text-4xl font-bold leading-none">
+        <span className="text-text-neutral-primary text-4xl leading-none font-bold">
           {grade}
         </span>
         <span className="text-text-neutral-secondary mt-1 text-xs">
-          {score === null ? "No data" : `${Math.round(value)} / 100`}
+          {score === null ? "No data" : `${displayedScore} / 100`}
         </span>
       </div>
     </div>

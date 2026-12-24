@@ -18,7 +18,12 @@ from cloudsneeker_api.reports.data.common import (
     scope_scans,
     top_risks,
 )
-from cloudsneeker_api.reports.schema import ReportData, ReportFilters, ReportTable
+from cloudsneeker_api.reports.schema import (
+    ReportData,
+    ReportFilters,
+    ReportTable,
+    framework_rates,
+)
 from django.utils import timezone
 
 # Compliance overviews come from engine scans of every provider type.
@@ -178,6 +183,19 @@ def assemble(tenant_id: str, filters: ReportFilters) -> ReportData:
     scored = passed + failed
     pass_pct = round(100.0 * passed / scored, 1) if scored else None
     data.title = f"Compliance Report: {info['framework']} {info['version']}".strip()
+    framework = framework_rates(
+        {
+            "compliance_id": compliance_id,
+            "passed": passed,
+            "failed": failed,
+            "manual": manual,
+            "total": len(rows),
+            "pass_pct": pass_pct,
+        }
+    )
+    data.compliance = [framework]
+    # Keep the original score and grade scale separate from displayed ratios.
+    assessed_pct = framework["assessed_pct"]
     data.score = pass_pct
     data.grade = grade_for(pass_pct)
     data.kpis = {
@@ -187,22 +205,16 @@ def assemble(tenant_id: str, filters: ReportFilters) -> ReportData:
         "requirements_passed": passed,
         "requirements_failed": failed,
         "requirements_manual": manual,
-        "pass_pct": pass_pct,
+        "pass_pct": assessed_pct,
         "scans_in_scope": len(scan_ids),
     }
-    data.compliance = [
-        {
-            "compliance_id": compliance_id,
-            "passed": passed,
-            "failed": failed,
-            "manual": manual,
-            "total": len(rows),
-            "pass_pct": pass_pct,
-        }
-    ]
-    pct_text = f"{pass_pct}%" if pass_pct is not None else "no scored"
+    pct_text = (
+        f"{passed}/{scored} assessed requirements pass ({assessed_pct:g}%)"
+        if scored
+        else "Not assessed"
+    )
     data.headline = (
-        f"{info['framework']} {info['version']}: {pct_text} of requirements pass; "
+        f"{info['framework']} {info['version']}: {pct_text}. "
         f"{failed} failing, {manual} need manual review. Grade {data.grade}."
     ).replace("  ", " ")
 

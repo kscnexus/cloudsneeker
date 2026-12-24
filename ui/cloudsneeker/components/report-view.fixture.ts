@@ -97,3 +97,46 @@ export const EXECUTIVE_REPORT_FIXTURE: ReportPayload = {
   empty_state: null,
   extra: {},
 };
+
+export const LEGACY_PCI = Object.freeze({
+  compliance_id: "pci",
+  passed: 903,
+  failed: 604,
+  manual: 172,
+  total: 1679,
+  pass_pct: 59.9,
+});
+
+export const LEGACY_COMPLIANCE_REPORT = Object.freeze<ReportPayload>({
+  ...EXECUTIVE_REPORT_FIXTURE,
+  report_type: "compliance",
+  title: "Compliance Report: PCI",
+  headline:
+    "PCI: 59.9% of requirements pass; 604 failing, 172 need manual review. Grade F.",
+  score: 59.9,
+  grade: "F",
+  kpis: { pass_pct: 59.9 },
+  compliance: [LEGACY_PCI],
+  tables: [],
+});
+
+export const LEGACY_EXECUTIVE_REPORT = Object.freeze<ReportPayload>({
+  ...EXECUTIVE_REPORT_FIXTURE,
+  compliance: [
+    LEGACY_PCI,
+    {
+      compliance_id: "technical_review",
+      passed: 1,
+      failed: 11,
+      manual: 33,
+      total: 45,
+      pass_pct: 8.3,
+    },
+  ],
+  remediation: [
+    Object.freeze({
+      priority: 1,
+      action: "Close compliance gaps in technical_review (8% passing).",
+    }),
+  ],
+});

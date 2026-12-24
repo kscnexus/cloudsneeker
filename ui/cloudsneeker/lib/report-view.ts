@@ -12,6 +12,10 @@ import {
 } from "@/cloudsneeker/types/reports";
 import { formatLocalDate } from "@/lib/date-utils";
 
+/** Round the original fraction once, matching framework_rates on the server. */
+export const reportPercent = (passed: number, count: number) =>
+  count ? Math.round((10000 * passed) / count) / 100 : null;
+
 export const REPORT_DETAIL_PAGE_SIZE = 25;
 
 export const isReportRunActive = (status: string): boolean =>
