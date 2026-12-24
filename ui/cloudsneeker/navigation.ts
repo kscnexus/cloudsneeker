@@ -165,6 +165,7 @@ const OPERATOR_CONSOLE_CHILD: NavigationChildLink = {
 
 /** Plan features (`null` = unknown, show all) and operator access. */
 export interface NavigationPlanState {
+  attackPathsEnabled?: boolean;
   features: readonly string[] | null;
   isOperator: boolean;
 }
@@ -295,19 +296,23 @@ export const filterNavigationByPlan = (
   plan: NavigationPlanState,
 ): NavigationSection[] => {
   const { features } = plan;
-  if (features === null) return sections;
+  const disabled = plan.attackPathsEnabled === false;
+  if (features === null && !disabled) return sections;
+  const available = (href: string) =>
+    !(disabled && /^\/attack-paths(?:[/?#]|$)/.test(href)) &&
+    isHrefInPlan(href, features);
   const result: NavigationSection[] = [];
   for (const section of sections) {
     const items: NavigationItem[] = [];
     for (const item of section.items) {
       if (item.kind === NAVIGATION_ITEM_KIND.LINK) {
-        if (isHrefInPlan(item.href, features)) items.push(item);
+        if (available(item.href)) items.push(item);
         continue;
       }
       const children = item.children.filter(
         (child) =>
           child.kind !== NAVIGATION_ITEM_KIND.LINK ||
-          isHrefInPlan(child.href, features),
+          available(child.href),
       );
       if (children.length > 0) items.push({ ...item, children });
     }

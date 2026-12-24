@@ -2,6 +2,7 @@ import "server-only";
 
 import { connection } from "next/server";
 
+import { graphEnabled } from "@/cloudsneeker/lib/graph-availability"; // cloudsneeker-hook
 import {
   GATED_INTEGRATIONS,
   isGatedIntegrationEnabled,
@@ -51,6 +52,10 @@ export async function getRuntimePublicConfig(): Promise<RuntimePublicConfig> {
     posthogUiHost: readGatedEnv("UI_POSTHOG_ENABLED", "UI_POSTHOG_UI_HOST"),
     reoDevClientId: readEnv("REO_DEV_CLIENT_ID"),
     cloudEnabled: readBoolEnv("UI_CLOUD_ENABLED"),
+    // cloudsneeker-hook: keep the default runtime shape unchanged.
+    ...(!graphEnabled(process.env.CLOUDSNEEKER_ATTACK_PATHS_ENABLED)
+      ? { attackPathsEnabled: false }
+      : {}),
     // Off only when explicitly "false": invited users can still register.
     selfRegistrationEnabled: readOptOutEnv("UI_SELF_REGISTRATION_ENABLED"),
     // Install-level selector "legacy" | "metronome" | "false"; the client only

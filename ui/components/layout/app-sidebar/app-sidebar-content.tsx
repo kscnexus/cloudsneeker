@@ -30,7 +30,8 @@ export function AppSidebarContent({ onSelect }: AppSidebarContentProps) {
   const { permissions } = useAuth();
   // One-time server decision per request, seeded by the root layout.
   const registryEligible = useUIStore((state) => state.registryEligible);
-  const { apiDocsUrl, cloudBillingEnabled } = useRuntimeConfig();
+  const { apiDocsUrl, cloudBillingEnabled, attackPathsEnabled } =
+    useRuntimeConfig();
   const mode = useHydratedAppSidebarMode();
   const isCloudEnvironment = isCloud();
   const cloudsneekerPlan = useCloudsneekerPlan(); // cloudsneeker-hook
@@ -43,7 +44,7 @@ export function AppSidebarContent({ onSelect }: AppSidebarContentProps) {
       registryEligible,
       permissions,
     }),
-    cloudsneekerPlan,
+    { ...cloudsneekerPlan, attackPathsEnabled },
   );
   const showChat = isCloudEnvironment && mode === APP_SIDEBAR_MODE.CHAT;
 

@@ -26,6 +26,10 @@ from api.utils import initialize_prowler_provider
 from api.v1.serializers import ScanTaskSerializer
 from celery import chain, group, shared_task, states
 from celery.utils.log import get_task_logger
+from cloudsneeker_api.attack_paths import (  # cloudsneeker-hook
+    GraphCleanupUnavailable,
+    attack_paths_enabled,
+)
 from cloudsneeker_api.services.scan_schedule import (  # cloudsneeker-hook
     advance_past_now,
     scheduled_scan_window,
@@ -485,7 +489,11 @@ def check_integration_connection_task(integration_id: str):
 
 
 @shared_task(
-    base=RLSTask, name="provider-deletion", queue="deletion", autoretry_for=(Exception,)
+    base=RLSTask,
+    name="provider-deletion",
+    queue="deletion",
+    autoretry_for=(Exception,),
+    dont_autoretry_for=(GraphCleanupUnavailable,),  # cloudsneeker-hook
 )
 def delete_provider_task(provider_id: str, tenant_id: str):
     """
@@ -718,6 +726,8 @@ def perform_attack_paths_scan_task(self, tenant_id: str, scan_id: str):
     Returns:
         Any: The result from `attack_paths_scan`, including any per-scan failure details.
     """
+    if not attack_paths_enabled():  # cloudsneeker-hook
+        return {"skipped": "disabled"}
     return attack_paths_scan(
         tenant_id=tenant_id, scan_id=scan_id, task_id=self.request.id
     )
@@ -725,6 +735,8 @@ def perform_attack_paths_scan_task(self, tenant_id: str, scan_id: str):
 
 @shared_task(name="attack-paths-cleanup-stale-scans", queue="attack-paths-scans")
 def cleanup_stale_attack_paths_scans_task():
+    if not attack_paths_enabled():  # cloudsneeker-hook
+        return {"skipped": "disabled"}
     return cleanup_stale_attack_paths_scans()
 
 
@@ -732,6 +744,8 @@ def cleanup_stale_attack_paths_scans_task():
     name="attack-paths-reap-orphaned-tmp-databases", queue="attack-paths-scans"
 )
 def reap_orphaned_attack_paths_tmp_databases_task():
+    if not attack_paths_enabled():  # cloudsneeker-hook
+        return {"skipped": "disabled"}
     return reap_orphaned_tmp_databases()
 
 
@@ -741,7 +755,12 @@ def reconcile_orphan_tasks_task():
     return reconcile_orphans()
 
 
-@shared_task(name="tenant-deletion", queue="deletion", autoretry_for=(Exception,))
+@shared_task(
+    name="tenant-deletion",
+    queue="deletion",
+    autoretry_for=(Exception,),
+    dont_autoretry_for=(GraphCleanupUnavailable,),  # cloudsneeker-hook
+)
 def delete_tenant_task(tenant_id: str):
     return delete_tenant(pk=tenant_id)
 

@@ -1,0 +1,67 @@
+# Development only. Use a separate --project-directory and private .env.
+# Compose 2.24.4+ merges this after docker-compose.yml. No production change.
+x-graph-off: &graph-off
+  CLOUDSNEEKER_ATTACK_PATHS_ENABLED: "false"
+
+services:
+  cloudsneeker-api:
+    environment:
+      <<: *graph-off
+      DJANGO_WORKERS: "1"
+    depends_on: !override
+      api-init:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    ports: !override
+      - "127.0.0.1:${DJANGO_PORT:-8080}:${DJANGO_PORT:-8080}"
+
+  # Keep ordinary queues served. Leave any graph backlog on the broker.
+  cloudsneeker-worker:
+    environment: *graph-off
+    entrypoint:
+      - uv
+      - run
+      - python
+      - -m
+      - celery
+      - -A
+      - config.celery
+      - worker
+      - -n
+      - local@%h
+      - -l
+      - ${DJANGO_LOGGING_LEVEL:-info}
+      - -Q
+      - celery,scans,scan-reports,compliance,overview,integrations,deletion,backfill
+      - -E
+      - --concurrency
+      - "1"
+      - --max-tasks-per-child
+      - "1"
+
+  cloudsneeker-worker-light:
+    profiles: ["split-workers"]
+    environment: *graph-off
+  cloudsneeker-worker-beat:
+    environment: *graph-off
+  cloudsneeker-ui:
+    environment: *graph-off
+    depends_on: !override
+      cloudsneeker-api:
+        condition: service_healthy
+    ports: !override
+      - "127.0.0.1:${UI_PORT:-3000}:3000"
+  cloudsneeker-mcp:
+    profiles: ["mcp"]
+    ports: !override
+      - "127.0.0.1:8000:8000"
+  postgres:
+    ports: !override []
+  valkey:
+    ports: !override []
+  neo4j:
+    profiles: ["graph-storage"]
+    ports: !override []

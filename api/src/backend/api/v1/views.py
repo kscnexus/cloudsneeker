@@ -32,6 +32,7 @@ from api.db_router import MainRouter
 from api.db_utils import rls_transaction
 from api.exceptions import (
     ComplianceWarmingError,
+    ConflictException,
     TaskFailedException,
     UpstreamAccessDeniedError,
     UpstreamAuthenticationError,
@@ -249,6 +250,10 @@ from api.v1.serializers import (
 )
 from botocore.exceptions import ClientError, NoCredentialsError, ParamValidationError
 from celery.result import AsyncResult
+from cloudsneeker_api.attack_paths import (  # cloudsneeker-hook
+    attack_paths_enabled,
+    require_graph_cleanup,
+)
 from cloudsneeker_api import brand as cloudsneeker_brand  # cloudsneeker-hook
 from config.custom_logging import BackendLogger
 from config.env import env
@@ -1447,6 +1452,7 @@ class TenantViewSet(BaseTenantViewset):
         membership = Membership.objects.filter(user=request.user, tenant=tenant).first()
         if not membership or membership.role != Membership.RoleChoices.OWNER:
             raise PermissionDenied("Only owners can delete a tenant.")
+        require_graph_cleanup(ConflictException)  # cloudsneeker-hook
 
         with transaction.atomic(using=MainRouter.admin_db):
             # Collect user IDs from this tenant's memberships before deleting them
@@ -1958,6 +1964,7 @@ class ProviderViewSet(DisablePaginationMixin, BaseRLSViewSet):
 
     def destroy(self, request, *args, pk=None, **kwargs):
         provider = self.get_object()
+        require_graph_cleanup(ConflictException)  # cloudsneeker-hook
         provider.is_deleted = True
         provider.save()
         task_name = f"scan-perform-scheduled-{pk}"
@@ -3022,6 +3029,11 @@ class TaskViewSet(BaseRLSViewSet):
     ),
 )
 class AttackPathsScanViewSet(BaseRLSViewSet):
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        if not attack_paths_enabled():  # cloudsneeker-hook
+            raise NotFound("Attack Paths is disabled on this deployment.")
+
     queryset = AttackPathsScan.objects.all()
     serializer_class = AttackPathsScanSerializer
     http_method_names = ["get", "post"]

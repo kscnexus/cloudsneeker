@@ -329,6 +329,24 @@ describe("withCloudsneekerNavigation plan filtering", () => {
     );
   });
 
+  it.each([{ features: null }, { features: ["attack_paths", "compliance"] }])(
+    "hides the disabled graph without changing other links (%j)",
+    ({ features }) => {
+      const plan = { features, isOperator: false };
+      const labels = (attackPathsEnabled: boolean) =>
+        allLabels(
+          withCloudsneekerNavigation(upstreamSections(), "/", {
+            ...plan,
+            attackPathsEnabled,
+          }),
+        );
+      expect(labels(true)).toContain("Attack paths");
+      expect(labels(false)).toEqual(
+        labels(true).filter((label) => label !== "Attack paths"),
+      );
+    },
+  );
+
   it("hides links for features outside the plan", () => {
     const labels = allLabels(
       withCloudsneekerNavigation(upstreamSections(), "/", {
