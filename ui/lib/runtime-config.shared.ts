@@ -11,6 +11,7 @@ export interface RuntimePublicConfig {
   posthogIngestionHost: string | null;
   posthogUiHost: string | null;
   reoDevClientId: string | null; // reserved
+  attackPathsEnabled?: boolean; // cloudsneeker-hook
   cloudEnabled: boolean;
   cloudBillingEnabled: boolean;
   selfRegistrationEnabled: boolean;
@@ -54,6 +55,8 @@ const pickConfig = (
   posthogUiHost: parsed.posthogUiHost ?? null,
   reoDevClientId: parsed.reoDevClientId ?? null,
   cloudEnabled: parsed.cloudEnabled ?? false,
+  // cloudsneeker-hook
+  ...(parsed.attackPathsEnabled === false ? { attackPathsEnabled: false } : {}),
   cloudBillingEnabled: parsed.cloudBillingEnabled ?? false,
   selfRegistrationEnabled: parsed.selfRegistrationEnabled ?? true,
   stripePublishableKey: parsed.stripePublishableKey ?? null,

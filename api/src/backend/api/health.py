@@ -2,7 +2,7 @@
 Format (draft-inadarei-api-health-check-06).
 
 Liveness reports only process status. Readiness verifies that PostgreSQL,
-Valkey and the attack-paths graph store (Neo4j or Neptune, per
+Valkey and, when enabled, the attack-paths graph store (Neo4j or Neptune, per
 ``ATTACK_PATHS_SINK_DATABASE``) are reachable and returns per-dependency
 detail when any of them is unreachable.
 """
@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import redis
+from cloudsneeker_api.attack_paths import attack_paths_enabled  # cloudsneeker-hook
 from cloudsneeker_api.brand import (  # cloudsneeker-hook
     health_description,
     health_service_id,
@@ -215,27 +216,29 @@ def _readiness_payload() -> tuple[dict[str, Any], int]:
         ):
             return snapshot[1], snapshot[2]
 
-        graph_db_component_id = _graph_db_component_id()
-
         postgres_result, postgres_ms = _measure("postgres", _probe_postgres)
         valkey_result, valkey_ms = _measure("valkey", _probe_valkey)
-        graph_db_result, graph_db_ms = _measure(graph_db_component_id, _probe_graph_db)
 
         entries = [
             _build_check_entry("postgres", "datastore", postgres_result, postgres_ms),
             _build_check_entry("valkey", "datastore", valkey_result, valkey_ms),
-            _build_check_entry(
-                graph_db_component_id, "datastore", graph_db_result, graph_db_ms
-            ),
         ]
+        graph_enabled = attack_paths_enabled()  # cloudsneeker-hook
+        if graph_enabled:
+            graph_id = _graph_db_component_id()
+            result, elapsed = _measure(graph_id, _probe_graph_db)
+            entries.append(_build_check_entry(graph_id, "datastore", result, elapsed))
         overall = _aggregate_status(entries)
 
         payload = _base_payload(overall)
         payload["checks"] = {
             "postgres:responseTime": [entries[0]],
             "valkey:responseTime": [entries[1]],
-            "graphdb:responseTime": [entries[2]],
         }
+        if graph_enabled:
+            payload["checks"]["graphdb:responseTime"] = [entries[2]]
+        else:
+            payload["graphdb"] = {"enabled": False}
 
         http_status = (
             status.HTTP_503_SERVICE_UNAVAILABLE
@@ -276,7 +279,7 @@ class LivenessView(APIView):
 class ReadinessView(APIView):
     """Readiness probe.
 
-    Returns 200 when PostgreSQL, Valkey and the attack-paths graph store
+    Returns 200 when PostgreSQL, Valkey and, when enabled, the attack-paths graph store
     all respond, or 503 with per-dependency detail when any of them is
     unreachable. Per-IP throttle plus the short in-process result cache cap
     the real dependency hits regardless of inbound traffic shape.

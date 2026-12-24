@@ -3,6 +3,7 @@ import multiprocessing
 import os
 import threading
 
+from cloudsneeker_api.attack_paths import attack_paths_enabled  # cloudsneeker-hook
 from config.env import env
 from uvicorn_worker import UvicornWorker
 
@@ -96,18 +97,19 @@ def post_fork(_server, worker):
     becomes ready immediately. A request for a not-yet-warmed provider lazily
     loads just that provider, which stays well under the worker timeout.
     """
-    from api.attack_paths import database as graph_database
+    if attack_paths_enabled():  # cloudsneeker-hook
+        from api.attack_paths import database as graph_database
 
-    try:
-        graph_database.close_driver()
-    except Exception:  # pragma: no cover - best-effort cleanup
-        gunicorn_logger.debug(
-            "Failed to close inherited Neo4j driver in post_fork for worker pid=%s",
-            worker.pid,
-            exc_info=True,
-        )
-    graph_database.init_driver()
-    gunicorn_logger.info(f"Attack-paths drivers initialized for worker {worker.pid}")
+        try:
+            graph_database.close_driver()
+        except Exception:  # pragma: no cover - best-effort cleanup
+            gunicorn_logger.debug(
+                "Failed to close inherited Neo4j driver in post_fork for worker pid=%s",
+                worker.pid,
+                exc_info=True,
+            )
+        graph_database.init_driver()
+        gunicorn_logger.info(f"Attack-paths drivers initialized for worker {worker.pid}")
 
     threading.Thread(
         target=_warm_compliance_caches_in_background,

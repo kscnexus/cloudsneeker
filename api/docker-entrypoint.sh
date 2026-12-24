@@ -61,8 +61,9 @@ start_worker() {
 }
 
 start_worker_beat() {
+  # cloudsneeker-hook: filter graph schedules in memory when disabled.
   echo "Starting the worker-beat..."
-  exec uv run python -m celery -A config.celery beat -l "${DJANGO_LOGGING_LEVEL:-info}" --scheduler django_celery_beat.schedulers:DatabaseScheduler
+  exec uv run python -m celery -A config.celery beat -l "${DJANGO_LOGGING_LEVEL:-info}" --scheduler cloudsneeker_api.graph_scheduler:DeploymentScheduler
 }
 
 manage_db_partitions() {

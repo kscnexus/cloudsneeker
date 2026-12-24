@@ -1,3 +1,4 @@
+from cloudsneeker_api.attack_paths import graph_connection  # cloudsneeker-hook
 from config.django.base import *  # noqa
 from config.env import env
 
@@ -49,13 +50,7 @@ DATABASES = {
         "HOST": env("POSTGRES_REPLICA_HOST", default=default_db_host),
         "PORT": env("POSTGRES_REPLICA_PORT", default=default_db_port),
     },
-    # TODO: drop after Neptune cutover just loosen defaults to `""`
-    "neo4j": {
-        "HOST": env.str("NEO4J_HOST"),
-        "PORT": env.str("NEO4J_PORT"),
-        "USER": env.str("NEO4J_USER"),
-        "PASSWORD": env.str("NEO4J_PASSWORD"),
-    },
+    "neo4j": graph_connection(env.str),  # cloudsneeker-hook
     "neptune": {
         "WRITER_ENDPOINT": env.str("NEPTUNE_WRITER_ENDPOINT", default=""),
         "READER_ENDPOINT": env.str("NEPTUNE_READER_ENDPOINT", default=""),

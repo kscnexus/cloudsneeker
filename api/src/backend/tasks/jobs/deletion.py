@@ -13,6 +13,7 @@ from api.models import (
     Tenant,
 )
 from celery.utils.log import get_task_logger
+from cloudsneeker_api.attack_paths import require_graph_cleanup  # cloudsneeker-hook
 from django.conf import settings
 from django.db import DatabaseError
 from tasks.jobs.queries import (
@@ -59,6 +60,7 @@ def delete_provider(tenant_id: str, pk: str):
               was already deleted.
     """
 
+    require_graph_cleanup()  # cloudsneeker-hook: queued before a profile change
     # Get all provider related data to delete them in batches
     with rls_transaction(tenant_id):
         try:
@@ -169,6 +171,7 @@ def delete_tenant(pk: str):
         dict: A dictionary with the count of deleted objects per model,
               including related models.
     """
+    require_graph_cleanup()  # cloudsneeker-hook: check before any provider work
     deletion_summary = {}
 
     for provider in Provider.all_objects.using(MainRouter.admin_db).filter(
