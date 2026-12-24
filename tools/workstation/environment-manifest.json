@@ -1,0 +1,2538 @@
+{
+  "schema": 1,
+  "policy": "Baseline required for local services. Other settings depend on active features and deployment. Never copy tracked credential defaults to deployed environments.",
+  "variables": [
+    {
+      "name": "API_BASE_URL",
+      "purpose": "api base url",
+      "component": "API",
+      "required": true,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "mcp_server/.env.template"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "APPSEC_ENGINE_DIRECT_MODES",
+      "purpose": "appsec engine direct modes",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/appsec/engine.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "APPSEC_MAX_BRANCHES_PER_SCAN",
+      "purpose": "appsec max branches per scan",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/branch_policy.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "APPSEC_MAX_QUEUED_RUNS_PER_TENANT",
+      "purpose": "appsec max queued runs per tenant",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/trivy.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "ATTACK_PATHS_GRAPH_MUTATION_BATCH_SIZE",
+      "purpose": "attack paths graph mutation batch size",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "ATTACK_PATHS_MAX_CUSTOM_QUERY_NODES",
+      "purpose": "attack paths max custom query nodes",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "ATTACK_PATHS_READ_QUERY_TIMEOUT_SECONDS",
+      "purpose": "attack paths read query timeout seconds",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "ATTACK_PATHS_SERVICE_UNAVAILABLE_MAX_RETRIES",
+      "purpose": "attack paths service unavailable max retries",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "ATTACK_PATHS_SINK_DATABASE",
+      "purpose": "attack paths sink database",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/django/base.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "AUDIT_LOG_RETENTION_DAYS",
+      "purpose": "audit log retention days",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/audit.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "AUTH_SECRET",
+      "purpose": "auth secret",
+      "component": "Web",
+      "required": true,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true,
+      "trackedRisk": "Assigned in tracked root file. Verify privately and rotate if ever used outside throwaway development."
+    },
+    {
+      "name": "AUTH_TRUST_HOST",
+      "purpose": "auth trust host",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "AUTH_URL",
+      "purpose": "auth url",
+      "component": "Web",
+      "required": true,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "AWS_REGION",
+      "purpose": "aws region",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/django/devel.py",
+        "api/src/backend/config/django/production.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "C7N_BIN",
+      "purpose": "c7n bin",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/custodian.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "C7N_DRYRUN_TIMEOUT",
+      "purpose": "c7n dryrun timeout",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/custodian.py",
+        "api/src/backend/cloudsneeker_api/services/stale_runs.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "C7N_MAX_CONCURRENT_PER_POLICY",
+      "purpose": "c7n max concurrent per policy",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/custodian.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "C7N_OUTPUT_RESOURCE_LIMIT",
+      "purpose": "c7n output resource limit",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/custodian.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "C7N_SKIP_VALIDATE",
+      "purpose": "c7n skip validate",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/custodian_validate.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "CLOUDSNEEKER_API_HOST",
+      "purpose": "cloudsneeker api host",
+      "component": "Product services",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Authorized secret manager",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "cloudsneeker/deploy/aca/aca_spec.py"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "CLOUDSNEEKER_API_VERSION",
+      "purpose": "cloudsneeker api version",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "CLOUDSNEEKER_ATTACK_PATHS_ENABLED",
+      "purpose": "cloudsneeker attack paths enabled",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/attack_paths.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "CLOUDSNEEKER_CACHE_VALKEY_DB",
+      "purpose": "cloudsneeker cache valkey db",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Authorized secret manager",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/cache_settings.py"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "CLOUDSNEEKER_DOCS_URL",
+      "purpose": "cloudsneeker docs url",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "CLOUDSNEEKER_LOGIN_LOCKOUT_SECONDS",
+      "purpose": "cloudsneeker login lockout seconds",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Authorized secret manager",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/login_guard.py"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "CLOUDSNEEKER_LOGIN_MAX_FAILURES",
+      "purpose": "cloudsneeker login max failures",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Authorized secret manager",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/login_guard.py"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "CLOUDSNEEKER_MCP_VERSION",
+      "purpose": "cloudsneeker mcp version",
+      "component": "MCP",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "CLOUDSNEEKER_REFRESH_GRACE_SECONDS",
+      "purpose": "cloudsneeker refresh grace seconds",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Authorized secret manager",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/token_refresh_grace.py"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "CLOUDSNEEKER_REGISTRY",
+      "purpose": "cloudsneeker registry",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "CLOUDSNEEKER_RELEASE_VERSION",
+      "purpose": "cloudsneeker release version",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Authorized secret manager",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/platform_health.py"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "CLOUDSNEEKER_SUPPORT_URL",
+      "purpose": "cloudsneeker support url",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "CLOUDSNEEKER_UI_VERSION",
+      "purpose": "cloudsneeker ui version",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "CODE_REVIEW_ENABLED",
+      "purpose": "code review enabled",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_ACCESS_TOKEN_LIFETIME",
+      "purpose": "django access token lifetime",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "api/src/backend/config/django/base.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_ALLOWED_HOSTS",
+      "purpose": "django allowed hosts",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "api/src/backend/config/django/devel.py",
+        "api/src/backend/config/django/production.py",
+        "api/src/backend/config/django/testing.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_API_KEY_FERNET_SECRET",
+      "purpose": "django api key fernet secret",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Authorized secret manager",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/django/base.py"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "DJANGO_APP_COMPONENT",
+      "purpose": "django app component",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/django/base.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_BIND_ADDRESS",
+      "purpose": "django bind address",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_BROKER_VISIBILITY_TIMEOUT",
+      "purpose": "django broker visibility timeout",
+      "component": "Worker",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "api/src/backend/config/celery.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_CACHE_MAX_AGE",
+      "purpose": "django cache max age",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "api/src/backend/config/django/base.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_CELERY_DEADLOCK_ATTEMPTS",
+      "purpose": "django celery deadlock attempts",
+      "component": "Worker",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "api/.env.example",
+        "api/src/backend/config/settings/celery.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_CELERY_TASK_TIME_LIMIT",
+      "purpose": "django celery task time limit",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/celery.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_CELERY_WORKER_CONCURRENCY",
+      "purpose": "django celery worker concurrency",
+      "component": "Worker",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "api/.env.example",
+        "api/src/backend/config/settings/celery.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_DEBUG",
+      "purpose": "django debug",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "api/src/backend/config/django/base.py",
+        "api/src/backend/config/django/devel.py",
+        "api/src/backend/config/django/production.py",
+        "api/src/backend/config/django/testing.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_DELETION_BATCH_SIZE",
+      "purpose": "django deletion batch size",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "api/.env.example",
+        "api/src/backend/config/django/base.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_FINDINGS_BATCH_SIZE",
+      "purpose": "django findings batch size",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/src/backend/config/django/base.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_FINDINGS_MAX_DAYS_IN_RANGE",
+      "purpose": "django findings max days in range",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/django/base.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_GITHUB_OAUTH_CALLBACK_URL",
+      "purpose": "django github oauth callback url",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "api/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_GITHUB_OAUTH_CLIENT_ID",
+      "purpose": "django github oauth client id",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "api/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_GITHUB_OAUTH_CLIENT_SECRET",
+      "purpose": "django github oauth client secret",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "api/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "DJANGO_GOOGLE_OAUTH_CALLBACK_URL",
+      "purpose": "django google oauth callback url",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "api/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_GOOGLE_OAUTH_CLIENT_ID",
+      "purpose": "django google oauth client id",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "api/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_GOOGLE_OAUTH_CLIENT_SECRET",
+      "purpose": "django google oauth client secret",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "api/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "DJANGO_JWT_AUDIENCE",
+      "purpose": "django jwt audience",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_JWT_ISSUER",
+      "purpose": "django jwt issuer",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_LOGGING_FORMATTER",
+      "purpose": "django logging formatter",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_LOGGING_LEVEL",
+      "purpose": "django logging level",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_MANAGE_DB_PARTITIONS",
+      "purpose": "django manage db partitions",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_OUTPUT_S3_AWS_ACCESS_KEY_ID",
+      "purpose": "django output s3 aws access key id",
+      "component": "Cloud provider",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/src/backend/config/django/base.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_OUTPUT_S3_AWS_DEFAULT_REGION",
+      "purpose": "django output s3 aws default region",
+      "component": "Cloud provider",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/src/backend/config/django/base.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_OUTPUT_S3_AWS_ENDPOINT_URL",
+      "purpose": "django output s3 aws endpoint url",
+      "component": "Cloud provider",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/src/backend/config/django/base.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_OUTPUT_S3_AWS_OUTPUT_BUCKET",
+      "purpose": "django output s3 aws output bucket",
+      "component": "Cloud provider",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/src/backend/config/django/base.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_OUTPUT_S3_AWS_PUBLIC_ENDPOINT_URL",
+      "purpose": "django output s3 aws public endpoint url",
+      "component": "Cloud provider",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_OUTPUT_S3_AWS_SECRET_ACCESS_KEY",
+      "purpose": "django output s3 aws secret access key",
+      "component": "Cloud provider",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "DJANGO_OUTPUT_S3_AWS_SESSION_TOKEN",
+      "purpose": "django output s3 aws session token",
+      "component": "Cloud provider",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/src/backend/config/django/base.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "DJANGO_PORT",
+      "purpose": "django port",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_REFRESH_TOKEN_LIFETIME",
+      "purpose": "django refresh token lifetime",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "api/src/backend/config/django/base.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_SECRETS_ENCRYPTION_KEY",
+      "purpose": "django secrets encryption key",
+      "component": "API",
+      "required": true,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "api/src/backend/config/django/base.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true,
+      "trackedRisk": "Assigned in tracked root file. Verify privately and rotate if ever used outside throwaway development."
+    },
+    {
+      "name": "DJANGO_SECURE_HSTS_SECONDS",
+      "purpose": "django secure hsts seconds",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/django/base.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_SENTRY_DSN",
+      "purpose": "django sentry dsn",
+      "component": "Observability",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "api/src/backend/config/settings/sentry.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "DJANGO_SENTRY_TRACES_SAMPLE_RATE",
+      "purpose": "django sentry traces sample rate",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/settings/sentry.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_SETTINGS_MODULE",
+      "purpose": "django settings module",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_SLACK_CLIENT_ID",
+      "purpose": "django slack client id",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/django/base.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_SLACK_CLIENT_SECRET",
+      "purpose": "django slack client secret",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Authorized secret manager",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/django/base.py"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "DJANGO_STALE_WHILE_REVALIDATE",
+      "purpose": "django stale while revalidate",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "api/src/backend/config/django/base.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_TASK_RECOVERY_ENABLED",
+      "purpose": "django task recovery enabled",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/django/base.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_THROTTLE_TOKEN_OBTAIN",
+      "purpose": "django throttle token obtain",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_TMP_OUTPUT_DIRECTORY",
+      "purpose": "django tmp output directory",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_TOKEN_SIGNING_KEY",
+      "purpose": "django token signing key",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "api/src/backend/config/django/base.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "DJANGO_TOKEN_VERIFYING_KEY",
+      "purpose": "django token verifying key",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "api/src/backend/config/django/base.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "DJANGO_UI_BASE_URL",
+      "purpose": "django ui base url",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "api/.env.example",
+        "api/src/backend/config/django/base.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "DJANGO_WORKERS",
+      "purpose": "django workers",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "api/src/backend/config/guniconf.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "EVENTSTREAM_VALKEY_DB",
+      "purpose": "eventstream valkey db",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/settings/eventstream.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "FINDINGS_TABLE_PARTITION_COUNT",
+      "purpose": "findings table partition count",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/settings/partitions.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "FINDINGS_TABLE_PARTITION_MONTHS",
+      "purpose": "findings table partition months",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/settings/partitions.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "GUNICORN_KEEPALIVE",
+      "purpose": "gunicorn keepalive",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/guniconf.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "GUNICORN_TIMEOUT",
+      "purpose": "gunicorn timeout",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/guniconf.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "LANGCHAIN_PROJECT",
+      "purpose": "langchain project",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "LANGSMITH_API_KEY",
+      "purpose": "langsmith api key",
+      "component": "Observability",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "LANGSMITH_ENDPOINT",
+      "purpose": "langsmith endpoint",
+      "component": "Observability",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "LANGSMITH_TRACING",
+      "purpose": "langsmith tracing",
+      "component": "Observability",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "LOGGING_FORMATTER",
+      "purpose": "logging formatter",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "docker-compose-dev.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_APOC_EXPORT_FILE_ENABLED",
+      "purpose": "neo4j apoc export file enabled",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_APOC_IMPORT_FILE_ENABLED",
+      "purpose": "neo4j apoc import file enabled",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_APOC_IMPORT_FILE_USE_NEO4J_CONFIG",
+      "purpose": "neo4j apoc import file use neo4j config",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_APOC_TRIGGER_ENABLED",
+      "purpose": "neo4j apoc trigger enabled",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_DBMS_CONNECTOR_BOLT_LISTEN_ADDRESS",
+      "purpose": "neo4j dbms connector bolt listen address",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_DBMS_MAX__DATABASES",
+      "purpose": "neo4j dbms max  databases",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_DBMS_SECURITY_PROCEDURES_ALLOWLIST",
+      "purpose": "neo4j dbms security procedures allowlist",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_DBMS_SECURITY_PROCEDURES_UNRESTRICTED",
+      "purpose": "neo4j dbms security procedures unrestricted",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_HOST",
+      "purpose": "neo4j host",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/src/backend/config/django/devel.py",
+        "api/src/backend/config/django/production.py",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_PASSWORD",
+      "purpose": "neo4j password",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/src/backend/config/django/devel.py",
+        "api/src/backend/config/django/production.py",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": true,
+      "trackedRisk": "Assigned in tracked root file. Verify privately and rotate if ever used outside throwaway development."
+    },
+    {
+      "name": "NEO4J_PLUGINS",
+      "purpose": "neo4j plugins",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_PORT",
+      "purpose": "neo4j port",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/src/backend/config/django/devel.py",
+        "api/src/backend/config/django/production.py",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_SERVER_MEMORY_HEAP_INITIAL__SIZE",
+      "purpose": "neo4j server memory heap initial  size",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_SERVER_MEMORY_HEAP_MAX__SIZE",
+      "purpose": "neo4j server memory heap max  size",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_SERVER_MEMORY_PAGECACHE_SIZE",
+      "purpose": "neo4j server memory pagecache size",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEO4J_USER",
+      "purpose": "neo4j user",
+      "component": "Graph",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/src/backend/config/django/devel.py",
+        "api/src/backend/config/django/production.py",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEPTUNE_PORT",
+      "purpose": "neptune port",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/django/devel.py",
+        "api/src/backend/config/django/production.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEPTUNE_READER_ENDPOINT",
+      "purpose": "neptune reader endpoint",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/django/devel.py",
+        "api/src/backend/config/django/production.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEPTUNE_WRITER_ENDPOINT",
+      "purpose": "neptune writer endpoint",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/config/django/devel.py",
+        "api/src/backend/config/django/production.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEXT_PUBLIC_API_BASE_URL",
+      "purpose": "next public api base url",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEXT_PUBLIC_API_DOCS_URL",
+      "purpose": "next public api docs url",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEXT_PUBLIC_GOOGLE_TAG_MANAGER_ID",
+      "purpose": "next public google tag manager id",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "NEXT_PUBLIC_PROWLER_RELEASE_VERSION",
+      "purpose": "next public prowler release version",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "ui/cloudsneeker/components/profile-news.tsx"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "OPENGREP_BIN",
+      "purpose": "opengrep bin",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/sast.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "OPENGREP_JOBS",
+      "purpose": "opengrep jobs",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/sast.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "OPENGREP_RULES_DIR",
+      "purpose": "opengrep rules dir",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/sast.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "OPENGREP_RULE_TIMEOUT_SECONDS",
+      "purpose": "opengrep rule timeout seconds",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/sast.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "POSTGRES_ADMIN_PASSWORD",
+      "purpose": "postgres admin password",
+      "component": "PostgreSQL",
+      "required": true,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": true,
+      "trackedRisk": "Assigned in tracked root file. Verify privately and rotate if ever used outside throwaway development."
+    },
+    {
+      "name": "POSTGRES_ADMIN_USER",
+      "purpose": "postgres admin user",
+      "component": "PostgreSQL",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "POSTGRES_DB",
+      "purpose": "postgres db",
+      "component": "PostgreSQL",
+      "required": true,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "POSTGRES_HOST",
+      "purpose": "postgres host",
+      "component": "PostgreSQL",
+      "required": true,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "POSTGRES_PASSWORD",
+      "purpose": "postgres password",
+      "component": "PostgreSQL",
+      "required": true,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true,
+      "trackedRisk": "Assigned in tracked root file. Verify privately and rotate if ever used outside throwaway development."
+    },
+    {
+      "name": "POSTGRES_PORT",
+      "purpose": "postgres port",
+      "component": "PostgreSQL",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "POSTGRES_REPLICA_DB",
+      "purpose": "postgres replica db",
+      "component": "PostgreSQL",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "POSTGRES_REPLICA_HOST",
+      "purpose": "postgres replica host",
+      "component": "PostgreSQL",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "POSTGRES_REPLICA_MAX_ATTEMPTS",
+      "purpose": "postgres replica max attempts",
+      "component": "PostgreSQL",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "POSTGRES_REPLICA_PASSWORD",
+      "purpose": "postgres replica password",
+      "component": "PostgreSQL",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "POSTGRES_REPLICA_PORT",
+      "purpose": "postgres replica port",
+      "component": "PostgreSQL",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "POSTGRES_REPLICA_RETRY_BASE_DELAY",
+      "purpose": "postgres replica retry base delay",
+      "component": "PostgreSQL",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "POSTGRES_REPLICA_USER",
+      "purpose": "postgres replica user",
+      "component": "PostgreSQL",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "POSTGRES_USER",
+      "purpose": "postgres user",
+      "component": "PostgreSQL",
+      "required": true,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "PROWLER_API_KEY",
+      "purpose": "prowler api key",
+      "component": "MCP",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Authorized secret manager",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "mcp_server/.env.template",
+        "mcp_server/prowler_mcp_server/prowler_app/utils/auth.py"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "PROWLER_API_VERSION",
+      "purpose": "prowler api version",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "PROWLER_MCP_SERVER_URL",
+      "purpose": "prowler mcp server url",
+      "component": "MCP",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "PROWLER_MCP_TRANSPORT_MODE",
+      "purpose": "prowler mcp transport mode",
+      "component": "MCP",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "mcp_server/.env.template",
+        "mcp_server/prowler_mcp_server/main.py",
+        "mcp_server/prowler_mcp_server/prowler_app/utils/auth.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "PROWLER_MCP_VERSION",
+      "purpose": "prowler mcp version",
+      "component": "MCP",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "PROWLER_UI_VERSION",
+      "purpose": "prowler ui version",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "REO_DEV_CLIENT_ID",
+      "purpose": "reo dev client id",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "REPORT_ASSESSMENT_APPENDIX_ROWS",
+      "purpose": "report assessment appendix rows",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/reports/assessment/builder.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "REPORT_ASSESSMENT_MAX_FINDINGS",
+      "purpose": "report assessment max findings",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/reports/assessment/collect.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "REPORT_EMAIL_MAX_ATTACHMENT_MB",
+      "purpose": "report email max attachment mb",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/reports/delivery.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "REPORT_MAX_DETAIL_ROWS",
+      "purpose": "report max detail rows",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/reports/data/common.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "REPORT_PDF_MAX_ROWS",
+      "purpose": "report pdf max rows",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/reports/render/pdf.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "REPORT_SHARE_THROTTLE",
+      "purpose": "report share throttle",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/views_reports.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "RSS_FEED_SOURCES",
+      "purpose": "rss feed sources",
+      "component": "API",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "SAML_SSO_CALLBACK_URL",
+      "purpose": "saml sso callback url",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "SENTRY_ENVIRONMENT",
+      "purpose": "sentry environment",
+      "component": "Observability",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        "api/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "SENTRY_RELEASE",
+      "purpose": "sentry release",
+      "component": "Observability",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "SOCIAL_GITHUB_OAUTH_CALLBACK_URL",
+      "purpose": "social github oauth callback url",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "SOCIAL_GITHUB_OAUTH_CLIENT_ID",
+      "purpose": "social github oauth client id",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "SOCIAL_GITHUB_OAUTH_CLIENT_SECRET",
+      "purpose": "social github oauth client secret",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "SOCIAL_GOOGLE_OAUTH_CALLBACK_URL",
+      "purpose": "social google oauth callback url",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "SOCIAL_GOOGLE_OAUTH_CLIENT_ID",
+      "purpose": "social google oauth client id",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "SOCIAL_GOOGLE_OAUTH_CLIENT_SECRET",
+      "purpose": "social google oauth client secret",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "TASK_RETRY_ATTEMPTS",
+      "purpose": "task retry attempts",
+      "component": "Worker",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "TASK_RETRY_DELAY_SECONDS",
+      "purpose": "task retry delay seconds",
+      "component": "Worker",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "TRIVY_BIN",
+      "purpose": "trivy bin",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/appsec/engine.py",
+        "api/src/backend/cloudsneeker_api/services/trivy.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "TRIVY_HUB_MAX_ARCHIVE_BYTES",
+      "purpose": "trivy hub max archive bytes",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/trivy.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "TRIVY_HUB_MAX_CONCURRENT_PER_TARGET",
+      "purpose": "trivy hub max concurrent per target",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/trivy.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "TRIVY_HUB_MAX_SBOM_CHARS",
+      "purpose": "trivy hub max sbom chars",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/trivy.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "TRIVY_HUB_TIMEOUT_SECONDS",
+      "purpose": "trivy hub timeout seconds",
+      "component": "API",
+      "required": false,
+      "environment": "Feature dependent across local, dev and production",
+      "obtain": "Component configuration and source defaults",
+      "validate": "Verify affected feature and service health",
+      "sources": [
+        "api/src/backend/cloudsneeker_api/services/trivy.py"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "UI_API_BASE_URL",
+      "purpose": "ui api base url",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "UI_API_DOCS_URL",
+      "purpose": "ui api docs url",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "UI_CLOUD_ENABLED",
+      "purpose": "ui cloud enabled",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "UI_GOOGLE_TAG_MANAGER_ID",
+      "purpose": "ui google tag manager id",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "UI_PORT",
+      "purpose": "ui port",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "UI_POSTHOG_HOST",
+      "purpose": "ui posthog host",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "UI_POSTHOG_KEY",
+      "purpose": "ui posthog key",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "UI_SENTRY_DSN",
+      "purpose": "ui sentry dsn",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "UI_SENTRY_ENVIRONMENT",
+      "purpose": "ui sentry environment",
+      "component": "Web",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "VALKEY_DB",
+      "purpose": "valkey db",
+      "component": "Valkey",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "VALKEY_HOST",
+      "purpose": "valkey host",
+      "component": "Valkey",
+      "required": true,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "VALKEY_PASSWORD",
+      "purpose": "valkey password",
+      "component": "Valkey",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Provision separately through the authorized secret store",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": true
+    },
+    {
+      "name": "VALKEY_PORT",
+      "purpose": "valkey port",
+      "component": "Valkey",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "api/.env.example",
+        "cloudsneeker/.env.example",
+        "docker-compose-dev.yml",
+        "docker-compose.yml"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "VALKEY_SCHEME",
+      "purpose": "valkey scheme",
+      "component": "Valkey",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    },
+    {
+      "name": "VALKEY_USERNAME",
+      "purpose": "valkey username",
+      "component": "Valkey",
+      "required": false,
+      "environment": "local, dev, production by service",
+      "obtain": "Service configuration and listed templates",
+      "validate": "Check presence privately and verify component health",
+      "sources": [
+        ".env",
+        "cloudsneeker/.env.example"
+      ],
+      "sensitive": false
+    }
+  ]
+}

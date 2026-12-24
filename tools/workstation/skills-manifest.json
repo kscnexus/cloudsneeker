@@ -1,0 +1,967 @@
+{
+  "schema": 1,
+  "project": [
+    {
+      "name": "framework-compliance-triage",
+      "version": null,
+      "purpose": "Make a cloud account compliant with a security or industry framework using Prowler Cloud.",
+      "license": "See repository license",
+      "source": "claude_plugins/prowler/skills/framework-compliance-triage",
+      "portable": "claude_plugins/prowler/skills/framework-compliance-triage",
+      "agents": [
+        "Claude Code"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "Load the parent Claude plugin",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "359a83da12d343eec11f01421628b225ade067736aa1a3502b8120e78ac63318",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "ai-sdk-5",
+      "version": "1.0",
+      "purpose": "Vercel AI SDK 5 patterns.",
+      "license": "Apache-2.0",
+      "source": "skills/ai-sdk-5",
+      "portable": "skills/ai-sdk-5",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "168ba638c25685edf4a626b15ee138d5cbe848a986c8d40e8400226a4f465fa6",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "cloudsneeker-backlog",
+      "version": "1.0",
+      "purpose": "Works one enterprise backlog item (EB-###) from pick to verified release, and keeps the backlog table valid.",
+      "license": "Apache-2.0",
+      "source": "skills/cloudsneeker-backlog",
+      "portable": "skills/cloudsneeker-backlog",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 2,
+      "sha256": "47df06a352fc9959dd3104942b66d0cdb3916b2628f2c18e4bb43f10aca3450a",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "cloudsneeker-feature",
+      "version": "1.0",
+      "purpose": "Where and how to build a Cloudsneeker feature so an upstream Prowler merge does not overwrite it.",
+      "license": "Apache-2.0",
+      "source": "skills/cloudsneeker-feature",
+      "portable": "skills/cloudsneeker-feature",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 2,
+      "sha256": "0d9c25de6f9c1501a770ec9df47d91a109f573a1e22bd1dd4e27dd51464fabd5",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "cloudsneeker-ship",
+      "version": "1.0",
+      "purpose": "Ships a Cloudsneeker change: local checks, pull request, CI, automatic deploy, and verification on the deployed site.",
+      "license": "Apache-2.0",
+      "source": "skills/cloudsneeker-ship",
+      "portable": "skills/cloudsneeker-ship",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "78e07a61f0d175d05baf774a630899b8dd6f92431812edb85b121bb4126f6e66",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "cloudsneeker-upstream-sync",
+      "version": "1.0",
+      "purpose": "Merges an upstream Prowler release into Cloudsneeker and restores the recorded hooks.",
+      "license": "Apache-2.0",
+      "source": "skills/cloudsneeker-upstream-sync",
+      "portable": "skills/cloudsneeker-upstream-sync",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "b834edb998fca712e88bf5098c211ae5a7e95fdd92408346e3e98765c36f36b3",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "django-drf",
+      "version": "1.2.0",
+      "purpose": "Django REST Framework patterns.",
+      "license": "Apache-2.0",
+      "source": "skills/django-drf",
+      "portable": "skills/django-drf",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 4,
+      "sha256": "e6b722a4006760e9bbf5458d7bfe9511eaef43cd016ce9b3ba7873b79cb8e463",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "django-migration-psql",
+      "version": "1.0",
+      "purpose": "Reviews Django migration files for PostgreSQL best practices specific to Prowler.",
+      "license": "Apache-2.0",
+      "source": "skills/django-migration-psql",
+      "portable": "skills/django-migration-psql",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "9f5bb73108eb606655809346e93777d24e44d57d0dfbc532691fabb4c4c8804f",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "gh-aw",
+      "version": "1.0",
+      "purpose": "Create and maintain GitHub Agentic Workflows (gh-aw) for Prowler.",
+      "license": "Apache-2.0",
+      "source": "skills/gh-aw",
+      "portable": "skills/gh-aw",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 2,
+      "sha256": "14811979fff9de942d83810559858f31cdf7cf08cd51ca25189b27c1ce80847a",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "jsonapi",
+      "version": "1.0.0",
+      "purpose": "Strict JSON:API v1.1 specification compliance.",
+      "license": "Apache-2.0",
+      "source": "skills/jsonapi",
+      "portable": "skills/jsonapi",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "7ccaf93d80bface631e3ad7ec1cb108d415b4b4fc04e86b9652d415669d35ec0",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "nextjs-16",
+      "version": "1.0",
+      "purpose": "Next.js 16 App Router patterns.",
+      "license": "Apache-2.0",
+      "source": "skills/nextjs-16",
+      "portable": "skills/nextjs-16",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "160dacca3fca42c6c19b164a4df5fb69c301e9239e103380a23a6ccf700e3180",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "playwright",
+      "version": "1.0",
+      "purpose": "Playwright E2E testing patterns.",
+      "license": "Apache-2.0",
+      "source": "skills/playwright",
+      "portable": "skills/playwright",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 2,
+      "sha256": "aedc5e46d97fbf03d4febef842f69a6e0469954a4850a0b4bf303324d8bb8d80",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "postgresql-indexing",
+      "version": "1.0",
+      "purpose": "PostgreSQL indexing best practices for Prowler: index design, partial indexes, partitioned table",
+      "license": "Apache-2.0",
+      "source": "skills/postgresql-indexing",
+      "portable": "skills/postgresql-indexing",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "d5db19bef284e8454838aef57fb134409dd7e164d86778ac9919edcc351c73d4",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-api",
+      "version": "1.2.0",
+      "purpose": "Prowler API patterns: RLS, RBAC, providers, Celery tasks.",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-api",
+      "portable": "skills/prowler-api",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 7,
+      "sha256": "2049a2298274795aea3d960a845153e963c36f0d2c13d933ea6b6afd66746c88",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-attack-paths-query",
+      "version": "3.1",
+      "purpose": "Creates Prowler Attack Paths openCypher queries using the Cartography schema as the source of truth",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-attack-paths-query",
+      "portable": "skills/prowler-attack-paths-query",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "eb4ca6efc78a128654f8adeadb781020951aca4c55ba3cdffa2a9ed1ef3ce508",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-changelog",
+      "version": "2.0",
+      "purpose": "Manages changelog entries for Prowler components following keepachangelog.com format.",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-changelog",
+      "portable": "skills/prowler-changelog",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 2,
+      "sha256": "d86694ec9cd40da8a98af414bd08949db1e12eb6330c6acb6f0e54790e75e5df",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-ci",
+      "version": "1.0",
+      "purpose": "Helps with Prowler repository CI and PR gates (GitHub Actions workflows).",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-ci",
+      "portable": "skills/prowler-ci",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "5398bfdb5437738670b475c988306789ed980b3bf85c3e4ca54f37171a5d47ee",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-commit",
+      "version": "1.1.0",
+      "purpose": "Creates professional git commits following conventional-commits format.",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-commit",
+      "portable": "skills/prowler-commit",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "7ac48519f60335f11601ffacfe42cf3caf86308676bb89bb9062ae7ec12c8944",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-compliance-review",
+      "version": "1.0",
+      "purpose": "Reviews Pull Requests that add or modify compliance frameworks.",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-compliance-review",
+      "portable": "skills/prowler-compliance-review",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 3,
+      "sha256": "a6b9935c10ed78ecb64b19f0a6b8536be2b20195981ed481b06c6f422a35127a",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-compliance",
+      "version": "2.0",
+      "purpose": "Creates, syncs, audits and manages Prowler compliance frameworks end-to-end.",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-compliance",
+      "portable": "skills/prowler-compliance",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 17,
+      "sha256": "921df77e6e52a1ebdb848d65210cf6a41c0a3ac0ba4fe04edfe376b2c1963e03",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-docs",
+      "version": "1.0",
+      "purpose": "Prowler documentation style guide and writing standards.",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-docs",
+      "portable": "skills/prowler-docs",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 2,
+      "sha256": "546e1654dd21c26bb41a2d86538d340006e34fcfe4b3ac33756f3a79f27eb554",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-mcp",
+      "version": "1.0",
+      "purpose": "Creates MCP tools for Prowler MCP Server. Covers BaseTool pattern, model design,",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-mcp",
+      "portable": "skills/prowler-mcp",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 4,
+      "sha256": "56c5ed3b8d81acd670357a085d4828655bf26dc81cbc2a52dc0e85e73c133c7c",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-pr",
+      "version": "1.0",
+      "purpose": "Creates Pull Requests for Prowler following the project template and conventions.",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-pr",
+      "portable": "skills/prowler-pr",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 2,
+      "sha256": "9b38f61dd4bc6e34d60fdd24eaa95ee1396bcb61c4f69884a996d965b6525420",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-provider",
+      "version": "1.0",
+      "purpose": "Creates new Prowler cloud providers or adds services to existing providers.",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-provider",
+      "portable": "skills/prowler-provider",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 5,
+      "sha256": "4678fecb9729b1fc920dc64972fe03a0193b8aeb6dfaed1c6258c7d64ac6049d",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-readme-table",
+      "version": "1.0",
+      "purpose": "Updates the \"Prowler at a Glance\" table in README.md with accurate provider statistics.",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-readme-table",
+      "portable": "skills/prowler-readme-table",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "85e46b173d813a81afefa891df1bf6758cc1304ca6986bd56a680216b39c6ca3",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-sdk-check",
+      "version": "1.0",
+      "purpose": "Creates Prowler security checks following SDK architecture patterns.",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-sdk-check",
+      "portable": "skills/prowler-sdk-check",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 8,
+      "sha256": "bb770729c0a50253e7aa61611aca96a39a652329df7d3a160f9184b450cd6caa",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-test-api",
+      "version": "1.1.0",
+      "purpose": "Testing patterns for Prowler API: JSON:API, Celery tasks, RLS isolation, RBAC.",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-test-api",
+      "portable": "skills/prowler-test-api",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 3,
+      "sha256": "ad35bce1388961676f1e45c09ac52b7c4755853c119315df64a37e1be0b19db6",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-test-mcp",
+      "version": "1.0.0",
+      "purpose": "Testing patterns for the Prowler MCP Server: in-memory FastMCP clients, the",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-test-mcp",
+      "portable": "skills/prowler-test-mcp",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 4,
+      "sha256": "39397ab21a0864f2f195c62b36e7d02dc910a473f94d7359ced3a7dee9042414",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-test-sdk",
+      "version": "1.0",
+      "purpose": "Testing patterns for Prowler SDK (Python).",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-test-sdk",
+      "portable": "skills/prowler-test-sdk",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 5,
+      "sha256": "7de6599646216c4dbb0d9cfccfac2a416e07b6e3860650c018c5da35f6a21f3e",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-test-ui",
+      "version": "1.0",
+      "purpose": "E2E testing patterns for Prowler UI (Playwright).",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-test-ui",
+      "portable": "skills/prowler-test-ui",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 2,
+      "sha256": "660f63f3b8ce7ca3a1173a5d2afa953bf175a384f6d6c3abeb4083911d95c15f",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-tour",
+      "version": "1.0",
+      "purpose": "Keeps product-tour definitions aligned with the UI features they describe.",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-tour",
+      "portable": "skills/prowler-tour",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 4,
+      "sha256": "c0ab26ad616dc967d0f653c31a429302a378b67e23bcf9d6c0a526c4ae998596",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler-ui",
+      "version": "1.1",
+      "purpose": "Prowler UI-specific patterns. For generic patterns, see: typescript, react-19, nextjs-16, tailwind-4.",
+      "license": "Apache-2.0",
+      "source": "skills/prowler-ui",
+      "portable": "skills/prowler-ui",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 2,
+      "sha256": "c8f982562a312129daaa010deb519dc50ccb0be397681e057c74fccb4de2bca0",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "prowler",
+      "version": "1.0",
+      "purpose": "Main entry point for Prowler development - quick reference for all components.",
+      "license": "Apache-2.0",
+      "source": "skills/prowler",
+      "portable": "skills/prowler",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 2,
+      "sha256": "ee700b7d14644554ca8ae7dc63544d6531875f0f1333dd3e1fb77c9510c8cbd4",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "pytest",
+      "version": "1.0",
+      "purpose": "Pytest testing patterns for Python.",
+      "license": "Apache-2.0",
+      "source": "skills/pytest",
+      "portable": "skills/pytest",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 2,
+      "sha256": "01eaadec3c5b28feaa2a2934c3e9e92afc6d1f73088ef28b5975ae19355c3956",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "react-19",
+      "version": "1.0",
+      "purpose": "React 19 patterns with React Compiler.",
+      "license": "Apache-2.0",
+      "source": "skills/react-19",
+      "portable": "skills/react-19",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "d9b7fe596bdba0176dbfc57c3c7a5dd51373ebbf00eb8995b4c5491b4b34e0e1",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "skill-creator",
+      "version": "1.0",
+      "purpose": "Creates new AI agent skills following the Agent Skills spec.",
+      "license": "Apache-2.0",
+      "source": "skills/skill-creator",
+      "portable": "skills/skill-creator",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 2,
+      "sha256": "0221e4a773616c0b28da4ffd82ace7756e9c557c90565e22e212ab84a29757eb",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "skill-sync",
+      "version": "1.0",
+      "purpose": "Syncs skill metadata to AGENTS.md Auto-invoke sections.",
+      "license": "Apache-2.0",
+      "source": "skills/skill-sync",
+      "portable": "skills/skill-sync",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 3,
+      "sha256": "f6baa67e5b0453334d6d286b4ebf60093699ce2155b7a736069b299dae7ada7f",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "tailwind-4",
+      "version": "1.0",
+      "purpose": "Tailwind CSS 4 patterns and best practices.",
+      "license": "Apache-2.0",
+      "source": "skills/tailwind-4",
+      "portable": "skills/tailwind-4",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "aa3f18422e4cc67708ff6e3f232fd21291938c4e6f9b1131fb0e1616ef363cf9",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "tdd",
+      "version": "2.0",
+      "purpose": "Test-Driven Development workflow for ALL Prowler components (UI, SDK, API).",
+      "license": "Apache-2.0",
+      "source": "skills/tdd",
+      "portable": "skills/tdd",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "cc33f86d1241e4d8072d499c5802af82b6ef7c93391e831d527bc5b24da3cc71",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "typescript",
+      "version": "1.0",
+      "purpose": "TypeScript strict patterns and best practices.",
+      "license": "Apache-2.0",
+      "source": "skills/typescript",
+      "portable": "skills/typescript",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "ad108850270851492b46d8d1a56aebabdcbd508f1eb24f86a7df5b0dc2117bcf",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "vitest",
+      "version": "1.0",
+      "purpose": "Vitest unit testing patterns with React Testing Library.",
+      "license": "Apache-2.0",
+      "source": "skills/vitest",
+      "portable": "skills/vitest",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "f55da7e76d41f04ffad9fbfc0f5d89f2ee922d6b474292dcc12dfb8f93ea24f1",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "zod-4",
+      "version": "1.0",
+      "purpose": "Zod 4 schema validation patterns.",
+      "license": "Apache-2.0",
+      "source": "skills/zod-4",
+      "portable": "skills/zod-4",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "757f7d964bcda405b9e411f27491f32ebe3c2d509a2bec76ef82df0a4443eb3d",
+      "validation": "tracked sources hashed"
+    },
+    {
+      "name": "zustand-5",
+      "version": "1.0",
+      "purpose": "Zustand 5 state management patterns.",
+      "license": "Apache-2.0",
+      "source": "skills/zustand-5",
+      "portable": "skills/zustand-5",
+      "agents": [
+        "Codex",
+        "Claude Code",
+        "Gemini CLI"
+      ],
+      "dependencies": [
+        "Git",
+        "See SKILL.md for task-specific runtimes"
+      ],
+      "install": "setup.ps1",
+      "restore": "Restore from the same Git revision and rerun setup",
+      "files": 1,
+      "sha256": "57109b6b56c155e84cbb1c73bb20ff35646f8fd9b1d28ddc12a229fe3b5dc755",
+      "validation": "tracked sources hashed"
+    }
+  ],
+  "external": [],
+  "externalDefaults": {
+    "purpose": "Optional developer skill identified by its catalog name",
+    "portable": "Reference only",
+    "dependencies": "Named host application and original catalog",
+    "install": "Use the host marketplace or authorized source identified by the relative path",
+    "restore": "Select the recorded version, check licensing and compare source digests",
+    "validation": "Inspected and hashed, host activation unverified"
+  },
+  "aliases": [
+    {
+      "entry": "repo/.codex/skills",
+      "kind": "Junction",
+      "target": "repo/skills",
+      "verified": true
+    }
+  ],
+  "externalInventory": "Per-user catalogs, versions and checksums belong in the private workstation inventory."
+}
